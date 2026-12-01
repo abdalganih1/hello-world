@@ -43,10 +43,9 @@ SCENES.hook = (t) => {
 // ---------------------------------------------------------------- 1. THE MYTH: the seedling holds a board — a ghost behind the spy icon
 SCENES.myth = (t) => {
   const a = sceneA(t, "myth"); if (a <= 0) return; const H = 760, X = 540, Y = 1760, m = META.board, w = H * m.w / m.h;
-  SEED("board", X, Y, H, a);
-  const bx = X - w / 2 + w * 0.665, by = Y - H + H * 0.115, bw = w * 0.31, bh = H * 0.84; // the board's face (measured on the cut-out)
-  fillRR(bx, by, bw, bh, 26, "#ffffff", a); const p = pop(t, L0(1) + 0.3, 0.45);
-  withT(bx + bw / 2, by + bh * 0.36, p, p, 0, () => { spy(0, 0, 0.7, a, C.navy); }); const g = pop(t, AT(1, "يعرف") - 0.1, 0.45); withT(bx + bw / 2, by + bh * 0.7, g, g, Math.sin(t * 3) * 0.08, () => T("👻", 0, 0, { size: 110, a }));
+  const x0 = X - w / 2, y0 = Y - H, bx = x0 + w * 0.56, by = y0 + H * 0.35, bw = w * 0.43, bh = H * 0.635; // the board's face (measured on the cut-out)
+  fillRR(bx, by, bw, bh, 20, "#ffffff", a); SEED("board", X, Y, H, a); const p = pop(t, L0(1) + 0.3, 0.45);
+  withT(bx + bw * 0.54, by + bh * 0.34, p, p, 0, () => { spy(0, 0, 0.62, a, C.navy); }); const g = pop(t, AT(1, "يعرف") - 0.1, 0.45); withT(bx + bw * 0.54, by + bh * 0.7, g, g, Math.sin(t * 3) * 0.08, () => T("👻", 0, 0, { size: 100, a }));
 };
 // ---------------------------------------------------------------- 2. THE PROOF: an IP-check page opened in incognito still shows my city and my ISP
 SCENES.proof = (t) => {
@@ -61,10 +60,10 @@ SCENES.proof = (t) => {
 SCENES.truth = (t) => {
   const a = sceneA(t, "truth"); if (a <= 0) return;
   withT(540, 820, 1, 1, 0, () => { fillRR(-110, -200, 220, 400, 40, C.navy, a, 24); fillRR(-94, -176, 188, 352, 26, "#eef4f8", a); T("🕘", 0, -90, { size: 60, a }); T("∅", 0, 20, { size: 90, fam: "mono", color: C.mut, a }); });
-  T("👤", 220, 820, { size: 120, a }); T("أنت", 220, 930, { size: 36, color: C.navy, a }); arrow(320, 820, 400, 820, C.teal, 6, a, 18);
-  const tb = AT(3, "بعدك") - 0.15, p = pop(t, tb, 0.45); withT(860, 820, p, p, 0, () => { T("👤", 0, 0, { size: 120, a: a * clamp(p * 2) }); T("من بعدك", 0, 110, { size: 36, color: C.navy, a: a * clamp(p * 2) }); });
-  if (t > tb) { arrow(760, 820, 680, 820, C.teal, 6, a * P(t, tb, 0.3), 18); const k = pop(t, tb + 0.4, 0.4); withT(860, 690, k, k, 0, () => { circle(0, 0, 36, C.teal, a * clamp(k * 2)); T("✓", 0, 3, { size: 40, color: "#fff", a: a * clamp(k * 2) }); }); }
-  SEED("shrug", 800, 1800, 520, a);
+  T("👤", 860, 820, { size: 120, a }); T("أنت", 860, 930, { size: 36, color: C.navy, a }); arrow(760, 820, 680, 820, C.teal, 6, a, 18);
+  const tb = AT(3, "بعدك") - 0.15, p = pop(t, tb, 0.45); withT(220, 820, p, p, 0, () => { T("👤", 0, 0, { size: 120, a: a * clamp(p * 2) }); T("من بعدك", 0, 110, { size: 36, color: C.navy, a: a * clamp(p * 2) }); });
+  if (t > tb) { arrow(400, 820, 320, 820, C.teal, 6, a * P(t, tb, 0.3), 18); const k = pop(t, tb + 0.4, 0.4); withT(220, 690, k, k, 0, () => { circle(0, 0, 36, C.teal, a * clamp(k * 2)); T("✓", 0, 3, { size: 40, color: "#fff", a: a * clamp(k * 2) }); }); }
+  SEED("shrug", 300, 1800, 520, a);
 };
 // ---------------------------------------------------------------- 4. THE EYES: websites, the ISP, work or university
 SCENES.eyes = (t) => {
