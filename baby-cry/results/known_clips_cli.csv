@@ -1,0 +1,4 @@
+file,known_match,known_segments,predicted,top_class,confidence,cry_detected,belly_pain,burping,discomfort,hungry,tired
+data/known_clips/v1.mp4,True,0.0-5.3:hungry;5.3-9.8:tired;9.8-12.9:burping;12.9-18.0:belly_pain;18.0-24.6:discomfort,uncertain,hungry,0.2817,True,0.0873,0.2103,0.2212,0.2817,0.1996
+data/known_clips/v2.mp4,True,0.0-4.4:hungry;4.4-8.9:tired;9.0-13.2:discomfort;13.3-18.2:belly_pain;18.3-22.92:burping,uncertain,hungry,0.2693,True,0.1261,0.1656,0.2246,0.2693,0.2144
+data/known_clips/v3.mp4,True,0.0-5.3:hungry;5.3-10.0:tired;10.0-16.5:discomfort;16.5-20.2:burping;20.2-25.56:belly_pain,uncertain,hungry,0.4845,True,0.0596,0.1536,0.1746,0.4845,0.1277

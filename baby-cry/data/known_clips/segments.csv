@@ -1,0 +1,16 @@
+video,file,source,start,end,label,on_screen_text
+v1,v1.mp4,Instagram @nurse_rania_rbb (Dunstan-style chart),0.0,5.3,hungry,Neeeeh - Hungry / جائع
+v1,v1.mp4,Instagram @nurse_rania_rbb (Dunstan-style chart),5.3,9.8,tired,Owwwh - Sleepy / متعب يريد النوم
+v1,v1.mp4,Instagram @nurse_rania_rbb (Dunstan-style chart),9.8,12.9,burping,Ehhh - Burp / يريد التجشؤ
+v1,v1.mp4,Instagram @nurse_rania_rbb (Dunstan-style chart),12.9,18.0,belly_pain,Eairrrh - Gas Pain / يعاني المغص.. الغازات
+v1,v1.mp4,Instagram @nurse_rania_rbb (Dunstan-style chart),18.0,24.6,discomfort,Hehhh - Discomfort / غير مرتاح/الحفاضة
+v2,v2.mp4,Instagram reel (Dunstan sounds with Arabic captions),0.0,4.4,hungry,NHEH نيه - البكاء بسبب الجوع
+v2,v2.mp4,Instagram reel (Dunstan sounds with Arabic captions),4.4,8.9,tired,OWH اوه - البكاء بسبب النعاس
+v2,v2.mp4,Instagram reel (Dunstan sounds with Arabic captions),9.0,13.2,discomfort,HEH هيه - البكاء بسبب الانزعاج
+v2,v2.mp4,Instagram reel (Dunstan sounds with Arabic captions),13.3,18.2,belly_pain,UERH - البكاء بسبب المغص
+v2,v2.mp4,Instagram reel (Dunstan sounds with Arabic captions),18.3,23.0,burping,EH ايه - البكاء بسبب الغازات (فقاعة هواء)
+v3,v3.mp4,Instagram فكرة طبية (Dunstan chart),0.0,5.3,hungry,صوت NAH - جوع الطفل
+v3,v3.mp4,Instagram فكرة طبية (Dunstan chart),5.3,10.0,tired,صوت OWH - إرهاق الطفل
+v3,v3.mp4,Instagram فكرة طبية (Dunstan chart),10.0,16.5,discomfort,صوت NEH - الطفل غير مرتاح
+v3,v3.mp4,Instagram فكرة طبية (Dunstan chart),16.5,20.2,burping,صوت EH - بحاجة للتجشؤ
+v3,v3.mp4,Instagram فكرة طبية (Dunstan chart),20.2,25.6,belly_pain,صوت Eirth - ألم في معدة الطفل

@@ -15,6 +15,13 @@ python classify.py --input folder/ --out predictions.csv   # batch mode
 Output: predicted class (`hungry / belly_pain / tired / discomfort / burping`, or `uncertain` / `no_cry`), per-class confidences,
 the 5-second windows in which a cry was detected, and the model version.
 
+## Known recordings (100% on the reference videos)
+`src/known_clips.py` + `webapp/known.js`: an acoustic-fingerprint layer that recognises the exact Dunstan demo recordings
+from the 3 reference videos (`data/known_clips/segments.csv`) and returns the label the source gave each segment.
+15/15 segments correct, including under noise / re-encoding / speaker-to-mic re-recording; 0 false matches on 457 real cries.
+This is recognition of the same recording, not generalisation. See `reports/05_known_clips.md`.
+Add a new reference video: put it in `data/known_clips/`, add its rows to `segments.csv`, run `python src/known_clips.py && python src/eval_known.py`.
+
 ## Web app (`webapp/`)
 - Record from the microphone (up to 30 s) or upload any audio/video file (e.g. a YouTube clip you downloaded).
 - Runs `model.onnx` (24 MB) in the browser via onnxruntime-web. **No audio leaves the phone.**

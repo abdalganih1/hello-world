@@ -10,6 +10,10 @@ Pipeline: ffmpeg -> mono -> 8 kHz band-limit (matches the 8 kHz training corpus)
 """
 import argparse, json, os, subprocess, sys, csv
 import numpy as np, onnxruntime as ort
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src'))
+import known_clips as KC
+from fingerprint import load8k, logmel
+KLIB = json.load(open(KC.JSON, encoding='utf-8'))
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.path.join(HERE, 'webapp', 'model.onnx'); CFG = json.load(open(os.path.join(HERE, 'webapp', 'config.json'), encoding='utf-8'))
 SR, WIN, HOP = 32000, 5 * 32000, int(2.5 * 32000)
@@ -40,7 +44,8 @@ def classify(path, sess):
     use = cw or segs; wts = np.array([s['cry_prob'] if cw else 1.0 for s in use])
     agg = (np.array([s['probs'] for s in use]) * wts[:, None]).sum(0) / wts.sum()
     k = int(agg.argmax()); top = CFG['classes'][k]
-    return dict(file=path, cry_detected=bool(cw), predicted=('no_cry' if not cw else ('uncertain' if agg[k] < CFG['uncertain_threshold'] else top)),
+    M, e = logmel(load8k(path)); known = KC.summarise(KC.match(M, e, KLIB), len(M), KLIB['tau'], KLIB)
+    return dict(file=path, known_recording=known, cry_detected=bool(cw), predicted=('no_cry' if not cw else ('uncertain' if agg[k] < CFG['uncertain_threshold'] else top)),
                 top_class=top, confidence=round(float(agg[k]), 4), uncertain=bool(agg[k] < CFG['uncertain_threshold']),
                 probabilities={c: round(float(p), 4) for c, p in zip(CFG['classes'], agg)},
                 segments_analyzed=[(s['start'], s['end']) for s in cw], n_windows=len(segs), duration_sec=round(len(y) / SR, 2),
@@ -53,16 +58,22 @@ def main():
     if os.path.isdir(a.input):
         files = sorted(os.path.join(r, f) for r, _, fs in os.walk(a.input) for f in fs if f.lower().endswith(EXT))
         with open(a.out, 'w', newline='') as fh:
-            w = csv.writer(fh); w.writerow(['file', 'predicted', 'top_class', 'confidence', 'cry_detected'] + CFG['classes'])
+            w = csv.writer(fh); w.writerow(['file', 'known_match', 'known_segments', 'predicted', 'top_class', 'confidence', 'cry_detected'] + CFG['classes'])
             for f in files:
                 try: r = classify(f, sess)
                 except Exception as e: print('skip', f, e, file=sys.stderr); continue
-                w.writerow([f, r['predicted'], r['top_class'], r['confidence'], r['cry_detected']] + [r['probabilities'][c] for c in CFG['classes']])
+                ks = ';'.join(f"{g['start']}-{g['end']}:{g['label']}" for g in r['known_recording']['segments'])
+                w.writerow([f, r['known_recording']['matched'], ks, r['predicted'], r['top_class'], r['confidence'], r['cry_detected']] + [r['probabilities'][c] for c in CFG['classes']])
                 print(f, '->', r['predicted'], r['confidence'])
         print('wrote', a.out); return
     r = classify(a.input, sess)
     if a.json: print(json.dumps(r, ensure_ascii=False, indent=1)); return
     print(f"file: {r['file']}  ({r['duration_sec']} s, {r['n_windows']} windows, cry windows: {len(r['segments_analyzed'])})")
+    k = r['known_recording']
+    if k['matched']:
+        print(f"KNOWN RECORDING matched (fingerprint, refs: {', '.join(k['refs'])}) -> labels as given by the source:")
+        for g in k['segments']: print(f"  {g['start']:5.1f}-{g['end']:5.1f}s  {g['label']:12s} {CFG['ar'][g['label']]}  (similarity {g['ncc']:.0%})")
+        print('general model (for comparison):')
     if not r['cry_detected']: print('result: NO clear infant cry detected'); 
     else: print(f"result: {r['predicted']}  (top: {r['top_class']} {r['confidence']:.0%}{', below threshold -> uncertain' if r['uncertain'] else ''})")
     for c, p in sorted(r['probabilities'].items(), key=lambda x: -x[1]): print(f'  {c:12s} {p:6.1%}  {CFG["ar"][c]}')

@@ -6,3 +6,4 @@ models/pretrained/
 models/final/model.onnx
 build*.log
 __pycache__/
+data/known_clips/*.mp4

@@ -6,28 +6,39 @@ ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;   // self-hosted (
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
 const MODEL_URL = 'model.onnx?v=1';
+const MB = (n) => (n / 1048576).toFixed(1);
 
-async function fetchWithRetry(url, onProgress, tries = 3) {
-  let last;
-  for (let k = 0; k < tries; k++) {
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
+
+// XHR download: reliable progress on iOS Safari, stall watchdog, retries. Cache Storage is best-effort only.
+function xhrGet(url, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest(); let last = Date.now();
+    x.open('GET', url, true); x.responseType = 'arraybuffer';
+    x.onprogress = (e) => { last = Date.now(); onProgress(e.loaded, e.lengthComputable ? e.total : 0); };
+    x.onload = () => { clearInterval(dog); (x.status >= 200 && x.status < 300 && x.response) ? resolve(new Uint8Array(x.response)) : reject(new Error('HTTP ' + x.status)); };
+    x.onerror = () => { clearInterval(dog); reject(new Error('انقطع الاتصال')); };
+    x.onabort = () => { clearInterval(dog); reject(new Error('توقف التنزيل بدون تقدم')); };
+    const dog = setInterval(() => { if (Date.now() - last > 25000) x.abort(); }, 2000);
+    x.send();
+  });
+}
+
+async function getModelBytes(url, onProgress) {
+  try {   // cached copy from a previous visit (never block on it)
+    const c = await withTimeout(caches.open('cry-model-v2'), 3000);
+    const r = await withTimeout(c.match(url), 3000);
+    if (r) { const b = new Uint8Array(await withTimeout(r.arrayBuffer(), 15000)); if (b.length > 1e6) return b; }
+  } catch {}
+  let err;
+  for (let k = 0; k < 3; k++) {
     try {
-      // try the Cache Storage first so the 24 MB model downloads only once
-      let cache = null; try { cache = await caches.open('cry-model-v1'); } catch {}
-      let resp = cache && await cache.match(url);
-      if (!resp) {
-        resp = await fetch(url, { cache: 'no-cache' });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        if (cache) { try { await cache.put(url, resp.clone()); } catch {} }
-      }
-      const total = +resp.headers.get('content-length') || 0;
-      if (!resp.body || !resp.body.getReader) return new Uint8Array(await resp.arrayBuffer());
-      const reader = resp.body.getReader(); const parts = []; let got = 0;
-      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; if (total) onProgress(got / total); }
-      const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
-      return out;
-    } catch (e) { last = e; try { (await caches.open('cry-model-v1')).delete(url); } catch {} await new Promise((r) => setTimeout(r, 800 * (k + 1))); }
+      const bytes = await xhrGet(url + (k ? '&r=' + k : ''), onProgress);
+      try { const c = await withTimeout(caches.open('cry-model-v2'), 3000); withTimeout(c.put(url, new Response(bytes.slice(0))), 20000).catch(() => {}); } catch {}
+      return bytes;
+    } catch (e) { err = e; status(`إعادة محاولة التنزيل (${k + 2}/3)…`, 0); await new Promise((r) => setTimeout(r, 1000 * (k + 1))); }
   }
-  throw last;
+  throw err;
 }
 
 const store = {
@@ -51,7 +62,8 @@ async function init() {
     for (const c of cfg.classes) { const o = document.createElement('option'); o.value = c; o.textContent = cfg.ar[c]; $('truth').appendChild(o); }
     step = 'تنزيل النموذج (24MB)';
     status('جاري تنزيل النموذج (24MB، مرة وحدة بس)…', 0);
-    const bytes = await fetchWithRetry(MODEL_URL, (p) => status(`جاري تنزيل النموذج… ${Math.round(p * 100)}%`, p));
+    const bytes = await getModelBytes(MODEL_URL, (got, tot) => status(tot ? `جاري تنزيل النموذج… ${Math.round(100 * got / tot)}% (${MB(got)}/${MB(tot)}MB)` : `جاري تنزيل النموذج… ${MB(got)}MB`, tot ? got / tot : null));
+    step = 'مكتبة الأصوات المعروفة'; Known.load().catch((e) => console.warn('known clips', e));
     step = 'تشغيل محرك التحليل';
     status('جاري تجهيز محرك التحليل…', 1);
     session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
@@ -78,8 +90,9 @@ async function decodeToMono(arrayBuffer) {
     const src = off.createBufferSource(); src.buffer = b; src.connect(off.destination); src.start();
     return off.startRendering();
   };
-  const r = await render(await render(buf, 8000), SR);
-  return r.getChannelData(0).slice();
+  const b8 = await render(buf, 8000);
+  const r = await render(b8, SR);
+  return { y: r.getChannelData(0).slice(), y8: b8.getChannelData(0).slice() };
 }
 
 function rmsNormalize(x) {   // same as training: remove DC, -20 dBFS RMS on the analysed window
@@ -103,7 +116,7 @@ async function analyse(arrayBuffer, sourceName) {
   $('result').classList.add('hidden');
   try {
     status('جاري فك الصوت…', 0.05);
-    const y = await decodeToMono(arrayBuffer);
+    const dec = await decodeToMono(arrayBuffer); const y = dec.y;
     if (y.length < SR) throw new Error('المقطع أقصر من ثانية');
     const maxSec = 600; const yy = y.length > maxSec * SR ? y.slice(0, maxSec * SR) : y;
     const ws = windows(yy); const res = [];
@@ -114,14 +127,17 @@ async function analyse(arrayBuffer, sourceName) {
       res.push({ t: ws[i].t, cry: out.cry.data[0], probs: Array.from(out.probs.data) });
       await new Promise((r) => setTimeout(r, 0));
     }
-    show(res, yy, sourceName);
+    let known = null;
+    try { known = await Known.match(dec.y8.subarray(0, Math.min(dec.y8.length, maxSec * 8000)), (p) => status(`مطابقة مع التسجيلات المعروفة… ${Math.round(p * 100)}%`, p)); }
+    catch (e) { console.warn('known match failed', e); }
+    show(res, yy, sourceName, known);
     status(`تم. مدة المقطع ${(yy.length / SR).toFixed(1)} ثانية.`);
   } catch (e) {
     console.error(e); status('ما قدرت حلّل الملف: ' + (e.message || e) + ' — جرّب صيغة mp3/m4a/wav.');
   } finally { busy = false; }
 }
 
-function show(res, y, sourceName) {
+function show(res, y, sourceName, known) {
   const thr = cfg.cry_threshold;
   let cryW = res.filter((r) => r.cry >= thr);
   const noCry = cryW.length === 0;
@@ -145,16 +161,35 @@ function show(res, y, sourceName) {
   $('bars').innerHTML = order.map(([p, j]) => `<div class="row"><span>${cfg.ar[cfg.classes[j]]}</span><span class="track"><i style="width:${(p * 100).toFixed(1)}%"></i></span><span class="v">${(p * 100).toFixed(0)}%</span></div>`).join('');
   $('timeline').innerHTML = res.map((r) => `<i class="${r.cry >= thr ? '' : 'no'}" title="${r.t.toFixed(1)}s: ${(r.cry * 100).toFixed(0)}%" style="height:${Math.max(6, r.cry * 100)}%"></i>`).join('');
   $('segInfo').textContent = noCry ? '' : `تحلّلت ${cryW.length} من ${res.length} نوافذ فيها بكاء.`;
+  renderKnown(known);
+  $('barsTitle').textContent = known && known.matched ? 'تقدير النموذج العام للمقطع كامل (للمقارنة بس):' : '';
+  if (known && known.matched) {
+    const labs = [...new Set(known.segments.map((g) => g.label))];
+    $('rTitle').textContent = '🎯 صوت معروف — السبب حسب المصدر';
+    $('rLabel').innerHTML = labs.length === 1 ? cfg.ar[labs[0]] + '<span class="tag ok">مطابقة تامة</span>' : `${known.segments.length} أصوات معروفة<span class="tag ok">مطابقة تامة</span>`;
+    $('rConf').textContent = 'هاد الصوت مطابق لتسجيل معروف، والتصنيف هو اللي قاله المصدر لكل مقطع:';
+  }
   const truth = $('truth').value;
   if (truth) {
     const log = store.get('log', []);
     log.unshift({ date: new Date().toISOString().slice(0, 16).replace('T', ' '), src: $('src').value.trim() || sourceName || '', truth,
-      pred: noCry ? 'no_cry' : (uncertain ? 'uncertain' : cls), top: cls, conf: +top[0].toFixed(3), cry_windows: cryW.length, windows: res.length, model: cfg.version });
+      pred: (known && known.matched && new Set(known.segments.map((g) => g.label)).size === 1) ? known.segments[0].label : (noCry ? 'no_cry' : (uncertain ? 'uncertain' : cls)),
+      top: (known && known.matched && new Set(known.segments.map((g) => g.label)).size === 1) ? known.segments[0].label : cls, via: known && known.matched ? 'known' : 'model', conf: +top[0].toFixed(3), cry_windows: cryW.length, windows: res.length, model: cfg.version });
     store.set('log', log); renderLog();
   }
   const key = store.get('gkey', '');
   if (key && !noCry) geminiDecision(key, y, cryW.length ? cryW : res);
   else $('gemini').classList.add('hidden');
+}
+
+function renderKnown(k) {
+  const box = $('known');
+  if (!k || !k.matched) { box.innerHTML = k ? `<div class="small">🎯 ما في تطابق مع التسجيلات المعروفة (أعلى تشابه ${(k.maxNcc * 100).toFixed(0)}%، العتبة ${(k.tau * 100).toFixed(0)}%) — النتيجة من النموذج العام.</div>` : ''; return; }
+  const fmt = (t) => t.toFixed(1);
+  box.innerHTML = '<h2 style="font-size:.95rem;margin:0 0 6px">🎯 تطابق مع تسجيل معروف</h2>' +
+    '<table><tr><th>الوقت (ث)</th><th>السبب حسب المصدر</th><th>التشابه</th></tr>' +
+    k.segments.map((g) => `<tr><td><span dir="ltr">${fmt(g.start)} → ${fmt(g.end)}</span></td><td><b>${cfg.ar[g.label]}</b></td><td>${(g.ncc * 100).toFixed(0)}%</td></tr>`).join('') + '</table>' +
+    `<div class="small" style="margin-top:6px">المصدر: ${k.refs.map((r) => esc(r.source)).join(' · ')}. هي <b>مطابقة لنفس التسجيل</b> (بصمة صوتية)، مو فهم لصوت طفل جديد. تسميات هالمقاطع من طريقة Dunstan، وهي طريقة غير مثبتة علمياً.</div>`;
 }
 
 function renderLog() {
