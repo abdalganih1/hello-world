@@ -17,23 +17,34 @@
 
 ## The method: an acoustic fingerprint, not retraining
 Retraining the model on 15 clips would "memorise" them anyway, and it would damage the honest evaluation. So I added a separate layer, `src/known_clips.py` (+ `webapp/known.js`, identical):
-log-mel at 8 kHz (32 bands, 20 ms) → clip the noise floor (file max − 26 dB) → 3-second windows every 0.24 s → normalised cross-correlation (with per-band normalisation) against every position in the library → each match passes on the source's label, aligned frame by frame.
-The library (`webapp/known_clips.json`, 168 KB) holds only spectral fingerprints, no audio. The videos themselves are not uploaded to the repository.
+log-mel at 8 kHz (32 bands, 20 ms) → windows of 0.8 / 1.5 / 2 / 3 s (the longest that fits the clip) every 0.24 s → clip the noise floor **per window** (window max − 26 dB) → per-band mean normalisation → normalised cross-correlation against every position in the library → each match passes on the source's label, aligned frame by frame, then frame voting → segments.
+The library (`webapp/known_clips.json`) holds only spectral fingerprints, no audio. The videos themselves are not uploaded to the repository.
+
+### v2 (fix for cut clips)
+The user cut a short clip out of one video and got a different answer. Two causes: (1) v1 used only 3 s windows, so a clip shorter than 3 s produced **no** window and fell back to the general model; (2) the noise floor was taken from the whole file, so a quiet sound cut on its own got a different floor than in the full video. v2 uses variable window lengths and a per-window floor, with a separate threshold per length.
 
 ## Results (`src/eval_known.py`, `results/known_clips_eval*.csv`)
-Threshold τ = 0.73, chosen above the highest similarity found among **6,018 windows from 457 real cries** from other babies (max 0.672) → **0 false matches**.
+Thresholds per window length, each = (highest similarity among windows of **457 real cries** from other babies) + 0.05: 0.8 s → 0.95, 1.5 s → 0.87, 2 s → 0.78, 3 s → 0.72. **0 false matches** on those cries, and **0 wrong labels in every test below**.
 
-| Test (15 segments) | Segments correct | Frames correct |
-|---|---|---|
-| Original videos | **15/15** | 100% |
-| AAC 32 kbps re-encode | 15/15 | 98.2% |
-| 20 dB quieter | 15/15 | 100% |
-| White noise SNR 20 / 10 / 5 dB | 15/15 each | 100% |
-| Played from a speaker → room (reverb) → mic + noise | 15/15 | 99.8% |
-| 0.37 s offset at the start | 15/15 | 99.6% |
-| Leave-one-video-out (the library without the video under test) | 13/15 | 82% (the v2 colic clip is a different recording that is not in v1/v3) |
+Full videos (15 segments): **15/15** clean, AAC 32 kbps, 20 dB quieter, noise SNR 10 and 5 dB, and played from a speaker into a mic.
 
-The browser (Chromium, live link): all 3 videos give exactly the segments in the table, in about 2.5 s per video. A version re-recorded through a mic with a 1.3 s offset matched correctly too. The real cries and the cat sound: no match.
+Cut clips (3 random cuts per segment and length, 45 per cell):
+
+| Cut length | clean | AAC 32k | noise 10 dB | speaker → mic |
+|---|---|---|---|---|
+| 1.0 s | 44/45 (1 unmatched) | 44/45 | 45/45 | 3/45 (rest unmatched) |
+| 1.5 s | 45/45 | 45/45 | 45/45 | 3/45 |
+| 2.0 s | 45/45 | 45/45 | 45/45 | 39/45 |
+| 3.0 s | 45/45 | 45/45 | 45/45 | 45/45 |
+| 4.0 s | 39/39 | 39/39 | 39/39 | 39/39 |
+| whole segment | 15/15 | 15/15 | 15/15 | 15/15 |
+
+"Unmatched" means the app falls back to the general model and says so; it never shows a wrong known label.
+
+Browser (live link, headless Chromium): cut clips of 2–3 s from each video and a 9 s clip spanning three sounds all give the right labels; the full videos give exactly the segments in the table; a mic re-recording of v3 matches; real cries and a cat sound do not match.
+
+## Live mode in the web app
+After you upload a video or record, it plays in the page and the indicators follow the playback in real time: the big label, the per-class bars, the cry meter, and a coloured timeline of the known segments with a playhead (tap it to seek). Matching runs in a Web Worker and the model runs every 1 s, so results appear while the analysis is still running.
 
 ## Honesty: what does this 100% mean?
 - It means **recognising the same recording**, like Shazam, **not** understanding the cry of a new baby. A new baby will get the general model's result (which is at chance level; see report 04).

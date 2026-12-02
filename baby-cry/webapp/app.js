@@ -103,38 +103,161 @@ function rmsNormalize(x) {   // same as training: remove DC, -20 dBFS RMS on the
   return x;
 }
 
+const HOP_LIVE = SR;   // 1 s hop: finer time resolution for the live indicators
 function windows(y) {
   const out = [];
-  if (y.length <= WIN) { const w = new Float32Array(WIN); for (let i = 0; i < WIN; i++) w[i] = y[i % y.length]; out.push({ t: 0, w }); return out; }
-  for (let s = 0; s + WIN <= y.length; s += HOP) out.push({ t: s / SR, w: y.slice(s, s + WIN) });
-  const last = y.length - WIN; if (out.length && out[out.length - 1].t * SR < last - HOP / 2) out.push({ t: last / SR, w: y.slice(last) });
+  if (y.length <= WIN) { const w = new Float32Array(WIN); for (let i = 0; i < WIN; i++) w[i] = y[i % y.length]; out.push({ t: 0, w, len: y.length / SR }); return out; }
+  for (let s = 0; s + WIN <= y.length; s += HOP_LIVE) out.push({ t: s / SR, w: y.subarray(s, s + WIN), len: 5 });
+  const last = y.length - WIN; if (out[out.length - 1].t * SR < last) out.push({ t: last / SR, w: y.subarray(last), len: 5 });
   return out;
 }
 
-async function analyse(arrayBuffer, sourceName) {
+// ---------------- live state (updated while analysing, read while playing) ----------------
+const COLORS = { hungry: '#e76f51', tired: '#7c6cd6', burping: '#2a9d8f', belly_pain: '#d62839', discomfort: '#d9a400' };
+let live = null;
+
+function knownWorker(y8) {
+  return new Promise((resolve) => {
+    let w;
+    const onWin = (win, i, total) => { live.known.wins.push(win); live.known.prog = (i + 1) / total; live.dirty = true; };
+    try { w = new Worker('known.js?v=4'); } catch (e) { w = null; }
+    if (!w) {   // fallback: main thread
+      Known.match(y8, async (win, i, total) => { onWin(win, i, total); if (i % 3 === 0) await new Promise((r) => setTimeout(r, 0)); })
+        .then((r) => resolve(r.n)).catch(() => resolve(0));
+      return;
+    }
+    w.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'win') onWin(m.win, m.i, m.total);
+      else if (m.type === 'done') { w.terminate(); resolve(m.n); }
+      else if (m.type === 'error') { console.warn('worker', m.message); w.terminate(); resolve(0); }
+    };
+    w.postMessage({ y8 }, [y8.buffer]);
+  });
+}
+
+function setupPlayer(file, kind) {
+  const url = URL.createObjectURL(file);
+  const v = $('player'), a = $('aplayer');
+  [v, a].forEach((p) => { p.pause(); p.removeAttribute('src'); p.load(); });
+  const isVideo = kind === 'video' || (file.type || '').startsWith('video');
+  const p = isVideo ? v : a;
+  v.classList.toggle('hidden', !isVideo); a.classList.toggle('hidden', isVideo);
+  p.src = url; p.currentTime = 0;
+  $('live').classList.remove('hidden');
+  $('legend').innerHTML = cfg.classes.map((c) => `<span><i style="background:${COLORS[c]}"></i>${cfg.ar[c]}</span>`).join('');
+  $('liveBars').innerHTML = cfg.classes.map((c) => `<div class="row" id="lb_${c}"><span>${cfg.ar[c]}</span><span class="track"><i style="width:0%;background:${COLORS[c]}"></i></span><span class="v">–</span></div>`).join('');
+  setTimeout(() => $('live').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  const tryPlay = p.play(); if (tryPlay && tryPlay.catch) tryPlay.catch(() => {});
+  return p;
+}
+
+async function analyse(arrayBuffer, sourceName, file, kind) {
   if (busy || !session) return; busy = true;
   $('result').classList.add('hidden');
+  const player = file ? setupPlayer(file, kind) : null;
+  live = { player, dur: 0, model: [], known: { wins: [], n: 0, prog: 0, done: false }, modelProg: 0, dirty: true, segs: [] };
+  requestAnimationFrame(tick);
   try {
     status('جاري فك الصوت…', 0.05);
     const dec = await decodeToMono(arrayBuffer); const y = dec.y;
-    if (y.length < SR) throw new Error('المقطع أقصر من ثانية');
+    if (y.length < 0.8 * SR) throw new Error('المقطع أقصر من 0.8 ثانية');
     const maxSec = 600; const yy = y.length > maxSec * SR ? y.slice(0, maxSec * SR) : y;
+    live.dur = yy.length / SR;
+    const y8 = dec.y8.slice(0, Math.min(dec.y8.length, maxSec * 8000));
+    live.known.n = Math.max(0, 1 + Math.floor((y8.length - 512) / 160));
+    const knownP = knownWorker(y8).then((n) => { live.known.done = true; live.dirty = true; });
     const ws = windows(yy); const res = [];
     for (let i = 0; i < ws.length; i++) {
-      status(`جاري التحليل… ${i + 1}/${ws.length}`, 0.1 + 0.9 * i / ws.length);
       const w = rmsNormalize(Float32Array.from(ws[i].w));
       const out = await session.run({ wav: new ort.Tensor('float32', w, [1, WIN]) });
-      res.push({ t: ws[i].t, cry: out.cry.data[0], probs: Array.from(out.probs.data) });
+      const r = { t: ws[i].t, len: ws[i].len, cry: out.cry.data[0], probs: Array.from(out.probs.data) };
+      res.push(r); live.model.push(r); live.modelProg = (i + 1) / ws.length; live.dirty = true;
+      status(`جاري التحليل… النموذج ${Math.round(100 * live.modelProg)}% · المطابقة ${Math.round(100 * live.known.prog)}%`, (live.modelProg + live.known.prog) / 2);
       await new Promise((r) => setTimeout(r, 0));
     }
-    let known = null;
-    try { known = await Known.match(dec.y8.subarray(0, Math.min(dec.y8.length, maxSec * 8000)), (p) => status(`مطابقة مع التسجيلات المعروفة… ${Math.round(p * 100)}%`, p)); }
-    catch (e) { console.warn('known match failed', e); }
+    while (!live.known.done) { status(`جاري التحليل… المطابقة مع التسجيلات المعروفة ${Math.round(100 * live.known.prog)}%`, 0.5 + live.known.prog / 2); await new Promise((r) => setTimeout(r, 150)); }
+    await knownP;
+    const segs = Known.segments(live.known.wins, live.known.n); live.segs = segs; live.dirty = true;
+    const hits = live.known.wins.filter((w) => w.ncc >= w.tau);
+    const known = { matched: segs.length > 0, segments: segs, refs: [...new Set(hits.map((w) => w.ref))].map((id) => ({ id, source: Known.sourceOf(id) })),
+                    maxNcc: Math.max(0, ...live.known.wins.map((w) => w.ncc)), tau: (live.known.wins[0] || {}).tau || 0 };
     show(res, yy, sourceName, known);
-    status(`تم. مدة المقطع ${(yy.length / SR).toFixed(1)} ثانية.`);
+    status(`تم. مدة المقطع ${(yy.length / SR).toFixed(1)} ثانية — شغّل المقطع لتشوف التحليل لحظة بلحظة.`);
   } catch (e) {
     console.error(e); status('ما قدرت حلّل الملف: ' + (e.message || e) + ' — جرّب صيغة mp3/m4a/wav.');
   } finally { busy = false; }
+}
+
+// what the analysis says at time t (seconds)
+function stateAt(t) {
+  const out = { known: null, model: null };
+  const K = live.known, f = Math.round(t * 50);
+  if (K.wins.length && f < K.n) {
+    const votes = new Float32Array(5); let best = 0;
+    for (const w of K.wins) {
+      if (!(w.ncc >= w.tau)) continue; const a = Math.round(w.t * 50), i = f - a;
+      if (i < 0 || i >= w.labels.length) continue; const ch = w.labels[i];
+      if (ch !== '.') { votes[+ch] += w.ncc; best = Math.max(best, w.ncc); }
+    }
+    let bl = -1, bv = 0; for (let c = 0; c < 5; c++) if (votes[c] > bv) { bv = votes[c]; bl = c; }
+    // stick to the segment label (smooths the short gaps between bursts)
+    const seg = (live.segs.length ? live.segs : Known.segments(K.wins, K.n)).find((g) => t >= g.start && t <= g.end);
+    if (seg) out.known = { label: seg.label, ncc: seg.ncc, inSeg: true };
+    else if (bl >= 0) out.known = { label: cfg.classes[bl], ncc: best };
+  }
+  const ws = live.model.filter((r) => t >= r.t && t <= r.t + Math.max(r.len, 1));
+  if (ws.length) {
+    const p = new Array(5).fill(0); let cry = 0, W = 0;
+    for (const r of ws) { const c = r.t + r.len / 2, wt = Math.max(0.05, 1 - Math.abs(t - c) / (r.len / 2 + 0.5)); r.probs.forEach((v, j) => p[j] += wt * v); cry += wt * r.cry; W += wt; }
+    out.model = { probs: p.map((v) => v / W), cry: cry / W };
+  }
+  return out;
+}
+
+let lastT = -1;
+function tick() {
+  if (!live) return;
+  const p = live.player, t = p ? p.currentTime : 0;
+  if (live.dirty || Math.abs(t - lastT) > 0.03) { renderLive(t); lastT = t; live.dirty = false; }
+  requestAnimationFrame(tick);
+}
+
+function renderLive(t) {
+  const dur = live.dur || (live.player && live.player.duration) || 1;
+  $('nowTime').textContent = `${t.toFixed(1)} / ${dur.toFixed(1)} s`;
+  const st = stateAt(t);
+  const setBar = (c, v, txt) => { const r = $('lb_' + c); if (!r) return; r.querySelector('i').style.width = (100 * v).toFixed(1) + '%'; r.querySelector('.v').textContent = txt; r.classList.toggle('on', v > 0 && txt !== '–'); };
+  const cryv = st.model ? st.model.cry : 0;
+  $('cryBar').style.width = Math.min(100, 100 * Math.min(1, cryv / Math.max(cfg.cry_threshold * 10, 0.1))).toFixed(0) + '%';
+  $('cryV').textContent = st.model ? (cryv >= cfg.cry_threshold ? 'في بكاء' : 'هادي') : '…';
+  if (st.known) {
+    $('nowSrc').textContent = '🎯 تسجيل معروف'; $('nowSrc').className = 'tag ok';
+    $('nowLabel').textContent = cfg.ar[st.known.label]; $('nowLabel').style.color = COLORS[st.known.label];
+    $('nowSub').textContent = `السبب حسب المصدر · تشابه ${(st.known.ncc * 100).toFixed(0)}%`;
+    cfg.classes.forEach((c) => setBar(c, c === st.known.label ? st.known.ncc : 0, c === st.known.label ? (st.known.ncc * 100).toFixed(0) + '%' : '0%'));
+  } else if (st.model) {
+    const pr = st.model.probs, j = pr.indexOf(Math.max(...pr)), crying = st.model.cry >= cfg.cry_threshold;
+    $('nowSrc').textContent = 'النموذج العام'; $('nowSrc').className = 'tag unc';
+    $('nowLabel').style.color = '';
+    $('nowLabel').textContent = !crying ? 'ما في بكاء هلّق' : (pr[j] < cfg.uncertain_threshold ? 'غير متأكد' : cfg.ar[cfg.classes[j]]);
+    $('nowSub').textContent = !crying ? '' : (pr[j] < cfg.uncertain_threshold ? `أقرب احتمال: ${cfg.ar[cfg.classes[j]]} · ` : '') + 'صوت غير موجود بالمكتبة — تقدير النموذج العام (دقته قريبة من التخمين)';
+    cfg.classes.forEach((c, k) => setBar(c, crying ? pr[k] : pr[k] * 0.25, (pr[k] * 100).toFixed(0) + '%'));
+  } else {
+    $('nowSrc').textContent = ''; $('nowLabel').style.color = ''; $('nowLabel').textContent = 'جاري التحليل…'; $('nowSub').textContent = '';
+    cfg.classes.forEach((c) => setBar(c, 0, '–'));
+  }
+  // timeline: known segments + cry level + analysed region + playhead
+  const segs = live.known.done ? live.segs : Known.segments(live.known.wins, live.known.n);
+  $('tlKnown').innerHTML = segs.map((g) => `<b style="left:${(100 * g.start / dur).toFixed(2)}%;width:${(100 * (g.end - g.start) / dur).toFixed(2)}%;background:${COLORS[g.label]}" title="${cfg.ar[g.label]}"></b>`).join('');
+  const cv = $('tlCry'), ctx = cv.getContext('2d'); const Wd = cv.clientWidth, Ht = cv.clientHeight;
+  if (cv.width !== Wd * 2) { cv.width = Wd * 2; cv.height = Ht * 2; }
+  ctx.clearRect(0, 0, cv.width, cv.height); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--acc') || '#0f766e';
+  for (const r of live.model) { const c = r.t + r.len / 2, x = cv.width * (c - 0.5) / dur, h = cv.height * Math.min(1, r.cry / Math.max(cfg.cry_threshold * 10, 0.1)); ctx.globalAlpha = r.cry >= cfg.cry_threshold ? 0.9 : 0.3; ctx.fillRect(x, cv.height - h, Math.max(2, cv.width / dur * 0.9), h); }
+  ctx.globalAlpha = 1;
+  const analysed = Math.min(1, live.known.done ? 1 : live.known.prog);
+  $('tlDone').style.width = (100 * analysed).toFixed(1) + '%';
+  $('playhead').style.left = (100 * Math.min(1, t / dur)).toFixed(2) + '%';
 }
 
 function show(res, y, sourceName, known) {
@@ -189,7 +312,7 @@ function renderKnown(k) {
   box.innerHTML = '<h2 style="font-size:.95rem;margin:0 0 6px">🎯 تطابق مع تسجيل معروف</h2>' +
     '<table><tr><th>الوقت (ث)</th><th>السبب حسب المصدر</th><th>التشابه</th></tr>' +
     k.segments.map((g) => `<tr><td><span dir="ltr">${fmt(g.start)} → ${fmt(g.end)}</span></td><td><b>${cfg.ar[g.label]}</b></td><td>${(g.ncc * 100).toFixed(0)}%</td></tr>`).join('') + '</table>' +
-    `<div class="small" style="margin-top:6px">المصدر: ${k.refs.map((r) => esc(r.source)).join(' · ')}. هي <b>مطابقة لنفس التسجيل</b> (بصمة صوتية)، مو فهم لصوت طفل جديد. تسميات هالمقاطع من طريقة Dunstan، وهي طريقة غير مثبتة علمياً.</div>`;
+    `<div class="small" style="margin-top:6px">المصدر: ${k.refs.map((r) => esc(r.source || r.id)).join(' · ')}. هي <b>مطابقة لنفس التسجيل</b> (بصمة صوتية)، مو فهم لصوت طفل جديد. تسميات هالمقاطع من طريقة Dunstan، وهي طريقة غير مثبتة علمياً.</div>`;
 }
 
 function renderLog() {
@@ -213,7 +336,8 @@ $('clearBtn').onclick = () => { if (confirm('مسح كل الاختبارات ا
 
 $('file').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
-  analyse(await f.arrayBuffer(), f.name); e.target.value = '';
+  e.target.value = '';
+  analyse(await f.arrayBuffer(), f.name, f);
 });
 
 let rec = null, recTimer = null;
@@ -226,7 +350,8 @@ $('recBtn').onclick = async () => {
     rec.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop()); clearInterval(recTimer);
       $('recBtn').className = 'primary'; $('recBtn').textContent = '🎙️ سجّل من المايك'; rec = null;
-      analyse(await new Blob(chunks, { type: chunks[0] && chunks[0].type }).arrayBuffer(), 'تسجيل مايك');
+      const blob = new Blob(chunks, { type: chunks[0] && chunks[0].type });
+      analyse(await blob.arrayBuffer(), 'تسجيل مايك', blob, 'audio');
     };
     rec.start(); let s = 0;
     $('recBtn').className = 'rec'; $('recBtn').textContent = '⏹️ وقّف (0 ث)';
@@ -267,3 +392,11 @@ async function geminiDecision(key, y, segs) {
 }
 
 init();
+
+// timeline click / drag -> seek
+(() => {
+  const tl = $('tl'); if (!tl) return;
+  const seek = (e) => { if (!live || !live.player) return; const r = tl.getBoundingClientRect(); const x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width; live.player.currentTime = Math.max(0, Math.min(1, x)) * (live.dur || live.player.duration || 0); live.dirty = true; };
+  tl.addEventListener('pointerdown', (e) => { seek(e); tl.setPointerCapture && tl.setPointerCapture(e.pointerId); tl.onpointermove = seek; });
+  tl.addEventListener('pointerup', () => { tl.onpointermove = null; });
+})();

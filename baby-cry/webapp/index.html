@@ -56,6 +56,25 @@ label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:.8rem}
 td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
 .yes{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+#live .playerbox{background:#000;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
+#player{width:100%;max-height:38vh;display:block}
+#live{scroll-margin-top:8px}
+#aplayer{width:100%}
+.now{margin-top:12px}
+.nowtop{display:flex;justify-content:space-between;align-items:center}
+#nowLabel{transition:color .25s}
+.cryrow{margin-top:10px}
+#liveBars .track i,#cryBar{transition:width .25s ease}
+#cryBar{display:block;height:100%;background:var(--acc);border-radius:6px}
+#liveBars .row.on span:first-child{font-weight:700}
+.tl{position:relative;height:46px;margin-top:14px;background:var(--bar2);border-radius:8px;overflow:hidden;cursor:pointer;touch-action:none}
+#tlDone{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--card) 55%,transparent)}
+#tlKnown{position:absolute;left:0;right:0;top:0;height:16px}
+#tlKnown b{position:absolute;top:0;height:100%;opacity:.95}
+#tlCry{position:absolute;left:0;right:0;bottom:0;width:100%;height:30px}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);transform:translateX(-1px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 4px;font-size:.8rem;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
 footer{color:var(--mut);font-size:.75rem;text-align:center;margin-top:24px}
 footer a{color:inherit}
 .hidden{display:none}
@@ -78,6 +97,20 @@ footer a{color:inherit}
   </div>
   <div id="status">جاري تحميل النموذج…</div>
   <div class="prog" id="prog"><i></i></div>
+</section>
+
+<section class="card hidden" id="live">
+  <div class="playerbox"><video id="player" playsinline controls preload="auto"></video><audio id="aplayer" controls class="hidden"></audio></div>
+  <div class="now">
+    <div class="nowtop"><span id="nowTime" class="small" dir="ltr">0.0</span><span id="nowSrc" class="tag"></span></div>
+    <p class="big" id="nowLabel">—</p>
+    <div class="small" id="nowSub"></div>
+  </div>
+  <div class="row cryrow"><span>مستوى البكاء</span><span class="track"><i id="cryBar"></i></span><span class="v" id="cryV">…</span></div>
+  <div class="bars" id="liveBars"></div>
+  <div class="tl" id="tl" dir="ltr"><div id="tlDone"></div><div id="tlKnown"></div><canvas id="tlCry"></canvas><i id="playhead"></i></div>
+  <div class="legend" id="legend"></div>
+  <div class="small">الشريط الملوّن = مقاطع معروفة (السبب حسب المصدر) · الأعمدة الخضرا = مستوى البكاء · اضغط على الشريط لتنقل.</div>
 </section>
 
 <section class="card result hidden" id="result">
@@ -121,7 +154,7 @@ footer a{color:inherit}
 <footer>مشروع تخرج — الحاضنة الذكية · تجهيز م. عبد الغني الحمدي · <a href="https://abdalgani.com">abdalgani.com</a><br><span id="ver"></span></footer>
 </main>
 <script src="ort/ort.wasm.min.js?v=1.20.1"></script>
-<script src="known.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="known.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

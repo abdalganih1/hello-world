@@ -1,9 +1,9 @@
 'use strict';
-// Known-recordings matcher (same algorithm as src/known_clips.py): exact-sound recognition, not generalisation.
+// Known-recordings matcher v2 — same algorithm as src/known_clips.py (per-window noise floor, variable window length).
+// Exact-sound recognition (like Shazam), NOT generalisation. Works in a page or inside a Web Worker.
 const Known = (() => {
-  let lib = null, refs = null;
+  let lib = null, refs = null; const banks = {};
   const N = 512, HALF = 257;
-  // ---- radix-2 real FFT power spectrum ----
   const rev = new Uint16Array(N), cosT = new Float32Array(N / 2), sinT = new Float32Array(N / 2), hann = new Float32Array(N);
   for (let i = 0, j = 0; i < N; i++) { rev[i] = j; let b = N >> 1; while (j & b) { j ^= b; b >>= 1; } j |= b; }
   for (let i = 0; i < N / 2; i++) { cosT[i] = Math.cos(2 * Math.PI * i / N); sinT[i] = -Math.sin(2 * Math.PI * i / N); }
@@ -21,7 +21,7 @@ const Known = (() => {
     }
     for (let k = 0; k < HALF; k++) out[k] = re[k] * re[k] + im[k] * im[k];
   }
-  function logmel(y8k) {     // -> {M: Float32Array(frames*nmel), n}
+  function logmel(y8k) {
     const hop = lib.hop, nm = lib.nmel, n = Math.max(0, 1 + Math.floor((y8k.length - N) / hop));
     const M = new Float32Array(n * nm), P = new Float32Array(HALF), fr = new Float32Array(N);
     for (let t = 0; t < n; t++) {
@@ -30,74 +30,100 @@ const Known = (() => {
     }
     return { M, n };
   }
-  function prep(M, n) {    // floor at file max - FLOOR; loud flag per frame
-    const nm = lib.nmel; let mx = -Infinity; for (const v of M) if (v > mx) mx = v;
-    const fl = mx - lib.floor, X = new Float32Array(M.length), loud = new Uint8Array(n);
-    for (let t = 0; t < n; t++) { let fm = -Infinity; for (let b = 0; b < nm; b++) { const v = M[t * nm + b]; X[t * nm + b] = v > fl ? v : fl; if (v > fm) fm = v; } loud[t] = fm > fl ? 1 : 0; }
-    return { X, loud, n };
-  }
-  async function load() {
+  const frameMax = (X, n, nm) => { const f = new Float32Array(n); for (let t = 0; t < n; t++) { let m = -Infinity; for (let b = 0; b < nm; b++) if (X[t * nm + b] > m) m = X[t * nm + b]; f[t] = m; } return f; };
+
+  async function load(base) {
     if (lib) return lib;
-    lib = await (await fetch('known_clips.json?v=2', { cache: 'no-cache' })).json();
-    const L = lib.win, nm = lib.nmel;
+    lib = await (await fetch((base || '') + 'known_clips.json?v=3', { cache: 'no-cache' })).json();
     refs = lib.refs.map((r) => {
       const q = Uint8Array.from(atob(r.mel), (c) => c.charCodeAt(0));
-      const M = new Float32Array(q.length); for (let i = 0; i < q.length; i++) M[i] = lib.qoff + lib.qscale * q[i];
-      const { X, loud, n } = prep(M, r.frames);
-      const nw = n - L + 1, norm = new Float32Array(Math.max(0, nw)), ok = new Uint8Array(Math.max(0, nw));
-      const s1 = new Float64Array(nm), s2 = new Float64Array(nm); let lc = 0;
-      for (let t = 0; t < n; t++) {
-        for (let b = 0; b < nm; b++) { const v = X[t * nm + b]; s1[b] += v; s2[b] += v * v; } lc += loud[t];
-        if (t >= L) { for (let b = 0; b < nm; b++) { const v = X[(t - L) * nm + b]; s1[b] -= v; s2[b] -= v * v; } lc -= loud[t - L]; }
-        if (t >= L - 1) { let s = 0; for (let b = 0; b < nm; b++) s += s2[b] - s1[b] * s1[b] / L; norm[t - L + 1] = Math.sqrt(Math.max(s, 1e-9)); ok[t - L + 1] = lc / L >= lib.loud_min ? 1 : 0; }
-      }
-      return { id: r.id, source: r.source, X, norm, ok, nw, labels: r.labels, segments: r.segments };
+      const X = new Float32Array(q.length); for (let i = 0; i < q.length; i++) X[i] = lib.qoff + lib.qscale * q[i];
+      const fm = frameMax(X, r.frames, lib.nmel); let mx = -Infinity; for (const v of fm) if (v > mx) mx = v;
+      return { id: r.id, source: r.source, X, n: r.frames, fm, fileMax: mx, labels: r.labels };
     });
     return lib;
   }
-  async function match(y8k, onProgress) {
+  function bank(L) {         // query-independent per-offset stats for window length L
+    if (banks[L]) return banks[L];
+    const nm = lib.nmel;
+    banks[L] = refs.map((R) => {
+      const nw = R.n - L + 1; if (nw <= 0) return null;
+      const fl = new Float32Array(nw), norm = new Float32Array(nw), ok = new Uint8Array(nw);
+      const s1 = new Float64Array(nm), s2 = new Float64Array(nm);
+      for (let j = 0; j < nw; j++) {
+        let wm = -Infinity; for (let i = 0; i < L; i++) if (R.fm[j + i] > wm) wm = R.fm[j + i];
+        const f = wm - lib.floor; fl[j] = f; let loud = 0;
+        for (let i = 0; i < L; i++) if (R.fm[j + i] > f) loud++;
+        ok[j] = (loud / L >= lib.loud_min && wm > R.fileMax - lib.silent) ? 1 : 0;
+        if (!ok[j]) continue;
+        s1.fill(0); s2.fill(0); const o = j * nm;
+        for (let d = 0; d < L * nm; d++) { const v = R.X[o + d] > f ? R.X[o + d] : f; const b = d % nm; s1[b] += v; s2[b] += v * v; }
+        let s = 0; for (let b = 0; b < nm; b++) s += s2[b] - s1[b] * s1[b] / L; norm[j] = Math.sqrt(Math.max(s, 1e-9));
+      }
+      return { nw, fl, norm, ok };
+    });
+    return banks[L];
+  }
+  // match(y8k, onWindow(win, i, total)) -> wins ; each win {t, L, ncc, tau, ref, labels}
+  async function match(y8k, onWindow) {
     await load();
-    const L = lib.win, nm = lib.nmel, D = L * nm;
-    const { M, n } = logmel(y8k); const { X: Q, loud } = prep(M, n);
-    const votes = new Float32Array(n * 5), best = new Float32Array(n), wins = [];
-    const qc = new Float32Array(D), mean = new Float32Array(nm);
+    const nm = lib.nmel, { M, n } = logmel(y8k);
+    const lens = lib.lens.filter((L) => L <= n); if (!lens.length) return { n, wins: [] };
+    const L = lens[lens.length - 1], D = L * nm, B = bank(L), tau = lib.tau[String(L)];
+    const fm = frameMax(M, n, nm); let fileMax = -Infinity; for (const v of fm) if (v > fileMax) fileMax = v;
     const starts = []; for (let s = 0; s + L <= n; s += lib.step) starts.push(s);
+    if (starts[starts.length - 1] !== n - L) starts.push(n - L);
+    const qc = new Float32Array(D), mean = new Float32Array(nm), wins = [];
     for (let wi = 0; wi < starts.length; wi++) {
-      const s = starts[wi]; let lc = 0; for (let t = s; t < s + L; t++) lc += loud[t];
-      if (lc / L < lib.loud_min) { wins.push({ t: s / 50, ncc: 0 }); continue; }
-      mean.fill(0); for (let i = 0; i < L; i++) for (let b = 0; b < nm; b++) mean[b] += Q[(s + i) * nm + b];
-      for (let b = 0; b < nm; b++) mean[b] /= L;
-      let qq = 0; for (let i = 0; i < L; i++) for (let b = 0; b < nm; b++) { const v = Q[(s + i) * nm + b] - mean[b]; qc[i * nm + b] = v; qq += v * v; }
-      qq = Math.sqrt(qq) + 1e-9; for (let d = 0; d < D; d++) qc[d] /= qq;
-      let bn = -1, bk = -1, bj = -1;
-      for (let k = 0; k < refs.length; k++) {
-        const R = refs[k], X = R.X;
-        for (let j = 0; j < R.nw; j++) {
-          if (!R.ok[j]) continue;
-          let dot = 0; const o = j * nm; for (let d = 0; d < D; d++) dot += X[o + d] * qc[d];
-          const nc = dot / R.norm[j]; if (nc > bn) { bn = nc; bk = k; bj = j; }
+      const s = starts[wi]; let wm = -Infinity; for (let i = 0; i < L; i++) if (fm[s + i] > wm) wm = fm[s + i];
+      const f = wm - lib.floor; let loud = 0; for (let i = 0; i < L; i++) if (fm[s + i] > f) loud++;
+      let win = { t: s / 50, L, ncc: 0, tau };
+      if (wm >= fileMax - lib.silent && loud / L >= lib.loud_min) {
+        mean.fill(0);
+        for (let i = 0; i < L; i++) for (let b = 0; b < nm; b++) { const v = M[(s + i) * nm + b]; mean[b] += v > f ? v : f; }
+        for (let b = 0; b < nm; b++) mean[b] /= L;
+        let qq = 0; for (let i = 0; i < L; i++) for (let b = 0; b < nm; b++) { const v0 = M[(s + i) * nm + b]; const v = (v0 > f ? v0 : f) - mean[b]; qc[i * nm + b] = v; qq += v * v; }
+        qq = Math.sqrt(qq) + 1e-9; for (let d = 0; d < D; d++) qc[d] /= qq;
+        let bn = -1, bk = -1, bj = -1;
+        for (let k = 0; k < refs.length; k++) {
+          const Bk = B[k]; if (!Bk) continue; const X = refs[k].X;
+          for (let j = 0; j < Bk.nw; j++) {
+            if (!Bk.ok[j]) continue;
+            const fl = Bk.fl[j], o = j * nm; let dot = 0;
+            for (let d = 0; d < D; d++) { const v = X[o + d]; dot += (v > fl ? v : fl) * qc[d]; }
+            const nc = dot / Bk.norm[j]; if (nc > bn) { bn = nc; bk = k; bj = j; }
+          }
         }
+        win = { t: s / 50, L, ncc: bn, tau, ref: refs[bk].id, refIdx: bk, labels: refs[bk].labels.slice(bj, bj + L) };
       }
-      wins.push({ t: s / 50, ncc: bn, ref: refs[bk].id, ref_t: bj / 50 });
-      if (bn >= lib.tau) {
-        const labs = refs[bk].labels;
-        for (let i = 0; i < L; i++) { const ch = labs[bj + i]; if (ch && ch !== '.') { votes[(s + i) * 5 + (+ch)] += bn; if (bn > best[s + i]) best[s + i] = bn; } }
-      }
-      if (onProgress && wi % 4 === 0) { onProgress((wi + 1) / starts.length); await new Promise((r) => setTimeout(r, 0)); }
+      wins.push(win);
+      if (onWindow) await onWindow(win, wi, starts.length);
     }
-    // frames -> segments
+    return { n, wins };
+  }
+  function segments(wins, n) {   // frame voting -> segments (same as Python summarise)
+    const votes = new Float32Array(n * 5), best = new Float32Array(n);
+    for (const w of wins) {
+      if (!(w.ncc >= w.tau)) continue; const a = Math.round(w.t * 50);
+      for (let i = 0; i < w.labels.length; i++) { const ch = w.labels[i]; if (ch !== '.' && a + i < n) { votes[(a + i) * 5 + (+ch)] += w.ncc; if (w.ncc > best[a + i]) best[a + i] = w.ncc; } }
+    }
     const segs = [];
     for (let t = 0; t < n; t++) {
       let bl = -1, bv = 0; for (let c = 0; c < 5; c++) if (votes[t * 5 + c] > bv) { bv = votes[t * 5 + c]; bl = c; }
-      if (bl < 0) continue;
-      const last = segs[segs.length - 1];
-      if (last && last.c === bl && t - last.e <= 25) { last.e = t; last.ncc = Math.max(last.ncc, best[t]); }
-      else segs.push({ c: bl, s: t, e: t, ncc: best[t] });
+      if (bl < 0) continue; const last = segs[segs.length - 1];
+      if (last && last.c === bl && t - last.e <= 25) { last.e = t; last.ncc = Math.max(last.ncc, best[t]); } else segs.push({ c: bl, s: t, e: t, ncc: best[t] });
     }
-    const out = segs.filter((g) => g.e - g.s >= 25).map((g) => ({ start: g.s / 50, end: (g.e + 1) / 50, label: lib.classes[g.c], ncc: g.ncc }));
-    const hits = wins.filter((w) => w.ncc >= lib.tau);
-    return { matched: out.length > 0, segments: out, refs: [...new Set(hits.map((w) => w.ref))].map((id) => refs.find((r) => r.id === id)),
-             maxNcc: Math.max(0, ...wins.map((w) => w.ncc)), tau: lib.tau };
+    return segs.filter((g) => g.e - g.s >= 20).map((g) => ({ start: g.s / 50, end: (g.e + 1) / 50, label: lib.classes[g.c], ncc: g.ncc }));
   }
-  return { load, match };
+  const sourceOf = (id) => (refs.find((r) => r.id === id) || {}).source;
+  return { load, match, segments, sourceOf, get lib() { return lib; } };
 })();
+if (typeof self !== 'undefined' && typeof window === 'undefined') {   // Web Worker mode
+  self.onmessage = async (e) => {
+    try {
+      const { y8 } = e.data;
+      const r = await Known.match(y8, (win, i, total) => { self.postMessage({ type: 'win', win, i, total }); });
+      self.postMessage({ type: 'done', n: r.n, segments: Known.segments(r.wins, r.n), lib: { classes: Known.lib.classes } });
+    } catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); }
+  };
+}
