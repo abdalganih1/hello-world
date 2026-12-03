@@ -18,7 +18,7 @@ the 5-second windows in which a cry was detected, and the model version.
 ## Known recordings (100% on the reference videos)
 `src/known_clips.py` + `webapp/known.js`: an acoustic-fingerprint layer that recognises the exact Dunstan demo recordings
 from the 3 reference videos (`data/known_clips/segments.csv`) and returns the label the source gave each segment.
-15/15 segments correct, including under noise / re-encoding / speaker-to-mic re-recording; clips cut from the videos are recognised from ~1.5 s (from ~2–3 s when re-recorded through a mic); 0 wrong labels and 0 false matches on 457 real cries.
+15/15 segments correct, including under noise / re-encoding / speaker-to-mic re-recording; clips cut from the videos are recognised from ~1.5 s; videos played from one phone into another phone's mic are recognised via an offset lock (15/15 full videos even with voice processing, record ≥ 10 s); 0 wrong labels and 0 false matches on 457 real cries.
 This is recognition of the same recording, not generalisation. See `reports/05_known_clips.md`.
 Add a new reference video: put it in `data/known_clips/`, add its rows to `segments.csv`, run `python src/known_clips.py && python src/eval_known.py`.
 

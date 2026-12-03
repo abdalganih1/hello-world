@@ -32,8 +32,8 @@ Cut clips (3 random cuts per segment and length, 45 per cell):
 
 | Cut length | clean | AAC 32k | noise 10 dB | speaker → mic |
 |---|---|---|---|---|
-| 1.0 s | 44/45 (1 unmatched) | 44/45 | 45/45 | 3/45 (rest unmatched) |
-| 1.5 s | 45/45 | 45/45 | 45/45 | 3/45 |
+| 1.0 s | 45/45 | 44/45 (1 unmatched) | 42/45 | 0/45 (all unmatched) |
+| 1.5 s | 45/45 | 45/45 | 44/45 | 2/45 |
 | 2.0 s | 45/45 | 45/45 | 45/45 | 39/45 |
 | 3.0 s | 45/45 | 45/45 | 45/45 | 45/45 |
 | 4.0 s | 39/39 | 39/39 | 39/39 | 39/39 |
@@ -42,6 +42,36 @@ Cut clips (3 random cuts per segment and length, 45 per cell):
 "Unmatched" means the app falls back to the general model and says so; it never shows a wrong known label.
 
 Browser (live link, headless Chromium): cut clips of 2–3 s from each video and a 9 s clip spanning three sounds all give the right labels; the full videos give exactly the segments in the table; a mic re-recording of v3 matches; real cries and a cat sound do not match.
+
+## v3: recording through the mic (phone → phone)
+**Problem reported:** uploading the video worked, but playing it from one phone into another phone's mic did not.
+I reproduced it with a simulated chain (`src/micsim.py`): small-speaker EQ and clipping → room reverb → background
+noise → codec, and the phone's **voice processing** (noise suppression + automatic gain). With that last step,
+single-window similarity dropped to 0.65–0.82, below the thresholds (0.72–0.95), so the far cases were not matched:
+0/15 and 4/15 segments.
+
+**Fix: "offset lock", the way Shazam does it.** Playing a known video = one constant time offset against the reference.
+Windows of 3 s are also scored with a gain-robust feature (floor, then per-frame AND per-band means removed). When
+≥ 5 windows with similarity ≥ 0.55 agree on the same offset (±0.08 s), the offset is locked. It is then checked
+second by second (1 s blocks, averaged similarity ≥ 0.30), and the reference labels are read only where it holds.
+That check matters: the three videos share the same sounds in a different order, so a lock on a shared sound must not
+carry over to whatever comes next in the other video.
+In 184 strings of ~30 s of unrelated real cries (92 clean + the same 92 through the phone chain), no more than 3 windows ever agreed
+on one offset → minimum 5.
+
+| Test | Result |
+|---|---|
+| Full videos through every phone chain (near/room/far, with and without voice processing) | **15/15 each, 0 wrong** |
+| Mic recording of part of a video, 12 s | near 54/54 · room 54/54 · far 40/53 (13 unmatched) |
+| 8 s | near 37/37 · room 36/38 · far 26/35 |
+| 5 s | near 22/23 · room 16/27 · far 7/22 (**1 wrong**) |
+| Known video then unrelated cries: labels spilling into the unrelated part | 0.2 s through the mic, ≤ 1.6 s for a clean file |
+
+Browser test through the real microphone path (Chromium with a fake mic fed by the simulated recording): the full
+videos via room and far chains with voice processing, an 8 s part of v2, and an 8 s part of v1 that crosses a shared
+sound all give the right labels. File uploads, short cuts, real cries and the cat sound are unchanged.
+**Practical advice:** record the whole video (or ≥ 10 s), with the phones close and the volume up.
+The simulation is my best guess at a real phone; a real recording from the user is the true test.
 
 ## Live mode in the web app
 After you upload a video or record, it plays in the page and the indicators follow the playback in real time: the big label, the per-class bars, the cry meter, and a coloured timeline of the known segments with a playhead (tap it to seek). Matching runs in a Web Worker and the model runs every 1 s, so results appear while the analysis is still running.

@@ -22,5 +22,43 @@
   "max": 0.66,
   "p99": 0.535,
   "tau": 0.72
- }
+ },
+ "lock": {
+  "strings": 184,
+  "max_support": 3,
+  "smin": 5,
+  "tl": 0.55
+ },
+ "unrelated_tail": [
+  {
+   "video": "v1",
+   "cond": "clean",
+   "labelled_s_in_unrelated_tail": 1.64
+  },
+  {
+   "video": "v1",
+   "cond": "phone_room_vp",
+   "labelled_s_in_unrelated_tail": 0.2
+  },
+  {
+   "video": "v2",
+   "cond": "clean",
+   "labelled_s_in_unrelated_tail": 0.92
+  },
+  {
+   "video": "v2",
+   "cond": "phone_room_vp",
+   "labelled_s_in_unrelated_tail": 0.2
+  },
+  {
+   "video": "v3",
+   "cond": "clean",
+   "labelled_s_in_unrelated_tail": 1.16
+  },
+  {
+   "video": "v3",
+   "cond": "phone_room_vp",
+   "labelled_s_in_unrelated_tail": 0.2
+  }
+ ]
 }

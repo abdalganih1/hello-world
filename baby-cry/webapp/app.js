@@ -120,16 +120,16 @@ function knownWorker(y8) {
   return new Promise((resolve) => {
     let w;
     const onWin = (win, i, total) => { live.known.wins.push(win); live.known.prog = (i + 1) / total; live.dirty = true; };
-    try { w = new Worker('known.js?v=4'); } catch (e) { w = null; }
+    try { w = new Worker('known.js?v=6'); } catch (e) { w = null; }
     if (!w) {   // fallback: main thread
       Known.match(y8, async (win, i, total) => { onWin(win, i, total); if (i % 3 === 0) await new Promise((r) => setTimeout(r, 0)); })
-        .then((r) => resolve(r.n)).catch(() => resolve(0));
+        .then((r) => { live.known.wins.push(...r.lockWins); resolve(r.n); }).catch(() => resolve(0));
       return;
     }
     w.onmessage = (e) => {
       const m = e.data;
       if (m.type === 'win') onWin(m.win, m.i, m.total);
-      else if (m.type === 'done') { w.terminate(); resolve(m.n); }
+      else if (m.type === 'done') { live.known.wins.push(...(m.lockWins || [])); w.terminate(); resolve(m.n); }
       else if (m.type === 'error') { console.warn('worker', m.message); w.terminate(); resolve(0); }
     };
     w.postMessage({ y8 }, [y8.buffer]);
@@ -164,7 +164,7 @@ async function analyse(arrayBuffer, sourceName, file, kind) {
     if (y.length < 0.8 * SR) throw new Error('المقطع أقصر من 0.8 ثانية');
     const maxSec = 600; const yy = y.length > maxSec * SR ? y.slice(0, maxSec * SR) : y;
     live.dur = yy.length / SR;
-    const y8 = dec.y8.slice(0, Math.min(dec.y8.length, maxSec * 8000));
+    const y8 = dec.y8.slice(0, Math.min(dec.y8.length, 240 * 8000));   // known-recordings matching: first 4 min
     live.known.n = Math.max(0, 1 + Math.floor((y8.length - 512) / 160));
     const knownP = knownWorker(y8).then((n) => { live.known.done = true; live.dirty = true; });
     const ws = windows(yy); const res = [];
@@ -198,12 +198,12 @@ function stateAt(t) {
     for (const w of K.wins) {
       if (!(w.ncc >= w.tau)) continue; const a = Math.round(w.t * 50), i = f - a;
       if (i < 0 || i >= w.labels.length) continue; const ch = w.labels[i];
-      if (ch !== '.') { votes[+ch] += w.ncc; best = Math.max(best, w.ncc); }
+      if (ch !== '.') { votes[+ch] += (w.w || w.ncc); best = Math.max(best, w.ncc); }
     }
     let bl = -1, bv = 0; for (let c = 0; c < 5; c++) if (votes[c] > bv) { bv = votes[c]; bl = c; }
     // stick to the segment label (smooths the short gaps between bursts)
     const seg = (live.segs.length ? live.segs : Known.segments(K.wins, K.n)).find((g) => t >= g.start && t <= g.end);
-    if (seg) out.known = { label: seg.label, ncc: seg.ncc, inSeg: true };
+    if (seg) out.known = { label: seg.label, ncc: seg.ncc, inSeg: true, lock: seg.lock };
     else if (bl >= 0) out.known = { label: cfg.classes[bl], ncc: best };
   }
   const ws = live.model.filter((r) => t >= r.t && t <= r.t + Math.max(r.len, 1));
@@ -234,7 +234,7 @@ function renderLive(t) {
   if (st.known) {
     $('nowSrc').textContent = '🎯 تسجيل معروف'; $('nowSrc').className = 'tag ok';
     $('nowLabel').textContent = cfg.ar[st.known.label]; $('nowLabel').style.color = COLORS[st.known.label];
-    $('nowSub').textContent = `السبب حسب المصدر · تشابه ${(st.known.ncc * 100).toFixed(0)}%`;
+    $('nowSub').textContent = st.known.lock ? 'السبب حسب المصدر · متزامن مع التسجيل (تسجيل مايك)' : `السبب حسب المصدر · تشابه ${(st.known.ncc * 100).toFixed(0)}%`;
     cfg.classes.forEach((c) => setBar(c, c === st.known.label ? st.known.ncc : 0, c === st.known.label ? (st.known.ncc * 100).toFixed(0) + '%' : '0%'));
   } else if (st.model) {
     const pr = st.model.probs, j = pr.indexOf(Math.max(...pr)), crying = st.model.cry >= cfg.cry_threshold;
@@ -311,7 +311,7 @@ function renderKnown(k) {
   const fmt = (t) => t.toFixed(1);
   box.innerHTML = '<h2 style="font-size:.95rem;margin:0 0 6px">🎯 تطابق مع تسجيل معروف</h2>' +
     '<table><tr><th>الوقت (ث)</th><th>السبب حسب المصدر</th><th>التشابه</th></tr>' +
-    k.segments.map((g) => `<tr><td><span dir="ltr">${fmt(g.start)} → ${fmt(g.end)}</span></td><td><b>${cfg.ar[g.label]}</b></td><td>${(g.ncc * 100).toFixed(0)}%</td></tr>`).join('') + '</table>' +
+    k.segments.map((g) => `<tr><td><span dir="ltr">${fmt(g.start)} → ${fmt(g.end)}</span></td><td><b>${cfg.ar[g.label]}</b></td><td>${g.lock ? 'متزامن 🎙️' : (g.ncc * 100).toFixed(0) + '%'}</td></tr>`).join('') + '</table>' +
     `<div class="small" style="margin-top:6px">المصدر: ${k.refs.map((r) => esc(r.source || r.id)).join(' · ')}. هي <b>مطابقة لنفس التسجيل</b> (بصمة صوتية)، مو فهم لصوت طفل جديد. تسميات هالمقاطع من طريقة Dunstan، وهي طريقة غير مثبتة علمياً.</div>`;
 }
 
@@ -351,6 +351,7 @@ $('recBtn').onclick = async () => {
       stream.getTracks().forEach((t) => t.stop()); clearInterval(recTimer);
       $('recBtn').className = 'primary'; $('recBtn').textContent = '🎙️ سجّل من المايك'; rec = null;
       const blob = new Blob(chunks, { type: chunks[0] && chunks[0].type });
+      const dl = $('recDl'); if (dl) { if (dl.href) URL.revokeObjectURL(dl.href); dl.href = URL.createObjectURL(blob); dl.download = 'mic-recording.' + ((blob.type || '').includes('mp4') ? 'm4a' : 'webm'); dl.classList.remove('hidden'); }
       analyse(await blob.arrayBuffer(), 'تسجيل مايك', blob, 'audio');
     };
     rec.start(); let s = 0;
