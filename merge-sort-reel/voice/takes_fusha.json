@@ -85,17 +85,17 @@
  "2": {
   "text": "الجواب: Merge Sort. وسرها كلمتان: قسم، ثم ادمج.",
   "pick": {
-   "file": "audio/george/5125170aa283.mp3",
-   "say": "الجَواب: خَوارِزْمِيَّة Merge Sort. وَسِرُّها كَلِمَتان: قَسْسِم، ثُمَّ ادْمُج.",
+   "file": "audio/george/4a365b31ddb1.mp3",
+   "say": "الجَواب: خَوارِزْمِيَّة Merge Sort. وَسِرُّها كَلِمَتان: قَسِّمْ… ثُمَّ ادْمُجْ.",
    "hamza": false,
    "take": 1,
-   "syr": -0.437,
+   "syr": -0.446,
    "SYR": 0.002,
-   "sim": 0.79,
-   "wr": 1.0,
-   "dur": 6.92,
-   "heard": " الجواب، خوارزمية ميرج سوط، وسرها كلمتان، قسم ثم دمج.",
-   "override": "shadda: the s of «قسّم» lasts ~190 ms with the doubled spelling vs ~130 ms with «قَسِّم»"
+   "sim": 1.0,
+   "wr": 0.89,
+   "dur": 7.08,
+   "heard": " الجواب، خوارزمية MergeSort  وسرها كلمتان، قسم ثم إدمج",
+   "override": "owner: read «قَسِّمْ» (shadda + sukun); sibilant ~230 ms, the longest of the four takes"
   },
   "all": [
    {
