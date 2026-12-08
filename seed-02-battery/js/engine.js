@@ -34,8 +34,10 @@ function arrow(x1, y1, x2, y2, col, lw = 6, a = 1, hd = 22) { seg(x1, y1, x2, y2
 const font = (size, weight = 900, fam = "Cairo") => `${weight} ${size}px ${fam === "mono" ? "JBMono" : "Cairo"}, "Noto Color Emoji"`;
 function T(s, x, y, o = {}) {
   const { size = 60, weight = 900, color = C.navy, align = "center", a = 1, fam = "Cairo" } = o; if (a <= 0.001) return;
-  ctx.save(); A(a); ctx.font = font(size, weight, fam); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.direction = isAr(s) ? "rtl" : "ltr"; ctx.fillText(s, x, y); ctx.restore();
+  ctx.save(); A(a); ctx.font = font(size, weight, fam); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.direction = isAr(s) ? "rtl" : "ltr"; ctx.fillText(isAr(s) ? pctIso(s) : s, x, y); ctx.restore();
 }
+// in RTL lines Chromium draws «0%» as «%0»: isolate each number+% as an LTR run
+function pctIso(s) { return String(s).replace(/\d[\d.,]*%/g, (m) => "\u2066" + m + "\u2069"); }
 function measure(s, size, weight = 900, fam = "Cairo") { ctx.save(); ctx.font = font(size, weight, fam); ctx.direction = isAr(s) ? "rtl" : "ltr"; const w = ctx.measureText(s).width; ctx.restore(); return w; }
 function tokens(s) { const out = []; for (const w of s.split(" ")) { const lat = !isAr(w) && /[A-Za-z0-9()]/.test(w); if (lat && out.length && out[out.length - 1].lat) out[out.length - 1].s += " " + w; else out.push({ s: w, lat }); } return out; }
 // one line of words, centred, each word fading/rising in from t0 (Arabic stays whole-word, never letter by letter)
