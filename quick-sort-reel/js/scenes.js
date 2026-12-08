@@ -126,7 +126,9 @@ SCENES.trap = (t) => {
     const p = pop(t, AT(10, "مثل") - 0.05, 0.45); withT(540, 1080, p, p, -0.03, () => { fillRR(-230, -46, 460, 92, 46, C.redSoft, a * nb * clamp(p * 2), 10); T("🐢 = Bubble Sort", 0, 3, { size: 44, fam: "mono", color: C.red, a: a * nb * clamp(p * 2) }); }); }
   const r4 = P(t, L0(11) - 0.05, 0.3); if (r4 > 0) { const k = pop(t, AT(11, "Big") - 0.1, 0.45), sh = imp(t, AT(11, "Big") + 0.1, 0.5) * Math.sin(t * 60) * 12;
     withT(540 + sh, 800, k, k, 0, () => T("O(n²)", 0, 0, { size: 150, color: C.red, fam: "mono", a: a * r4 * clamp(k * 2) }));
-    withT(540, 990, 1, 1, 0, () => { fillRR(-250, -40, 500, 80, 40, C.tealSoft, a * r4 * P(t, AT(11, "Big") + 0.6, 0.3), 8); T("المتوسط: O(n log n)", 0, 3, { size: 38, color: C.teal, a: a * r4 * P(t, AT(11, "Big") + 0.6, 0.3) }); }); }
+    withT(540, 990, 1, 1, 0, () => { fillRR(-250, -40, 500, 80, 40, C.tealSoft, a * r4 * P(t, AT(11, "Big") + 0.6, 0.3), 8); const ma = a * r4 * P(t, AT(11, "Big") + 0.6, 0.3); T("المتوسط:", 140, 3, { size: 38, color: C.teal, a: ma }); T("O(n log n)", -78, 3, { size: 38, fam: "mono", color: C.teal, a: ma }); }); }
+    // before the O(n²) lands: a warning chip on «أسوأ»
+    const wc = pop(t, AT(11, "أسوأ") - 0.05, 0.45) * (1 - P(t, AT(11, "Big") - 0.2, 0.2)); if (wc > 0) withT(540, 820, wc, wc, -0.03, () => { fillRR(-210, -56, 420, 112, 56, C.redSoft, a * clamp(wc * 2), 12); T("⚠️ أسوأ حالة", 0, 4, { size: 54, color: C.red, a: a * clamp(wc * 2) }); });
 };
 // ---- the fix: a random pivot (a die rolls, picks 5) -> two balanced halves
 SCENES.fix = (t) => {
@@ -170,7 +172,7 @@ window.collectSfx = () => {
   PLAN.steps.forEach((s, i) => { ev(s.t0, "swish", i); if (s.del) Object.values(s.del).forEach((d, j) => ev(s.t0 + d + s.dur * 0.5, "tick", j % 7)); ev(s.lockT, "pop", 2 + i); });
   ev(PLAN.done, "found", 4);
   ev(AT(7, "Quick") - 0.1, "pop"); ev(AT(7, "Big") - 0.1, "pop", 1); ev(AT(7, "وبلا") - 0.1, "rise");
-  ev(L0(8), "swish", 3); for (let r = 1; r < 8; r++) ev(AT(9, "فلا") - 0.4 + r * 0.38, "tick", r % 7); ev(AT(10, "نصف"), "rise"); ev(AT(10, "مثل") - 0.05, "no"); ev(AT(11, "Big") - 0.1, "hit");
+  ev(L0(8), "swish", 3); for (let r = 1; r < 8; r++) ev(AT(9, "فلا") - 0.4 + r * 0.38, "tick", r % 7); ev(AT(10, "نصف"), "rise"); ev(AT(10, "مثل") - 0.05, "no"); ev(AT(11, "أسوأ") - 0.05, "no"); ev(AT(11, "Big") - 0.1, "hit");
   ev(AT(12, "اختر") - 0.1, "swish", 2); ev(AT(12, "اختر") + 0.9, "found", 9); ev(AT(12, "اختر") + 1.6, "pop", 3);
   ev(SCN.teaser.t0 + 0.05, "pop"); ev(AT(13, "Reel") + 0.1, "pop", 1); { const tf = AT(13, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(13, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
   TL.scenes.slice(1).forEach((s) => ev(s.t0, "swish", 9));

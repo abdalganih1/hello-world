@@ -401,56 +401,67 @@
   ]
  },
  "11": {
-  "text": "وهذا اسمه أسوأ حالة: Big O of n squared.",
+  "text": "وهذه هي أسوأ حالاتها: يصبح تعقيدها Big O of n squared.",
   "pick": {
-   "file": "audio/george/508a6a7c175e.mp3",
-   "say": "أَسْوَأ حالَة، وَاسْمُها: Big O of n squared.",
+   "file": "audio/george/7ee94875b2f8.mp3",
+   "say": "وَهذِهِ هِيَ أَسْوَأُ حالاتِها: يُصْبِحُ تَعْقيدُها Big O of n squared.",
    "hamza": false,
    "take": 1,
-   "syr": -0.222,
-   "SYR": 0.002,
+   "syr": -0.292,
+   "SYR": 0.004,
    "sim": 1.0,
    "wr": 1.0,
-   "dur": 4.75,
-   "heard": " أسوأ حالة  واسمها  big O of n squared",
-   "override": "shorter take; both variants keep Big O of n squared"
+   "dur": 6.32,
+   "heard": " وهذه هي أسوأ حالاتها، يصبح تعقيدها big O of n squared."
   },
   "all": [
    {
-    "file": "audio/george/8b3b4701dab4.mp3",
-    "say": "وَهذا اسْمُه أَسْوَأ حالَة: Big O of n squared.",
+    "file": "audio/george/7ee94875b2f8.mp3",
+    "say": "وَهذِهِ هِيَ أَسْوَأُ حالاتِها: يُصْبِحُ تَعْقيدُها Big O of n squared.",
     "hamza": false,
     "take": 1,
-    "syr": -0.097,
-    "SYR": 0.003,
-    "sim": 0.7,
-    "wr": 0.44,
-    "dur": 4.75,
-    "heard": " وهذا اسمه أسوأ حالة."
-   },
-   {
-    "file": "audio/george/38a9a486a668.mp3",
-    "say": "وَهذا ما نُسَمّيه أَسْوَأ حالَة: Big O of n squared.",
-    "hamza": false,
-    "take": 1,
-    "syr": -0.183,
-    "SYR": 0.003,
+    "syr": -0.292,
+    "SYR": 0.004,
     "sim": 1.0,
     "wr": 1.0,
-    "dur": 5.15,
-    "heard": " وهذا ما نسميه أسوأ حالة.  Big O of n squared."
+    "dur": 6.32,
+    "heard": " وهذه هي أسوأ حالاتها، يصبح تعقيدها big O of n squared."
    },
    {
-    "file": "audio/george/508a6a7c175e.mp3",
-    "say": "أَسْوَأ حالَة، وَاسْمُها: Big O of n squared.",
+    "file": "audio/george/ed94e9c8fd98.mp3",
+    "say": "وَهذِهِ هِيَ أَسْوَأُ حالاتِها: يُصْبِحُ تَعْقيدُها Big O of n squared.",
     "hamza": false,
-    "take": 1,
-    "syr": -0.222,
+    "take": 2,
+    "syr": -0.319,
     "SYR": 0.002,
-    "sim": 1.0,
+    "sim": 0.91,
+    "wr": 0.91,
+    "dur": 6.48,
+    "heard": " وهذه هي أسوأ حالاتها، يصبح تعقيدها Big O of n²."
+   },
+   {
+    "file": "audio/george/e8e1c4900ce8.mp3",
+    "say": "وَهذِهِ هِيَ أَسْوَأُ حالاتِها، فَيُصْبِحُ تَعْقيدُها: Big O of n squared.",
+    "hamza": false,
+    "take": 1,
+    "syr": -0.204,
+    "SYR": 0.003,
+    "sim": 0.9,
     "wr": 1.0,
-    "dur": 4.75,
-    "heard": " أسوأ حالة  واسمها  big O of n squared"
+    "dur": 6.32,
+    "heard": " وهذه هي أسوأ حالاتها، فيصبح تعقيدها  بيك أو of n squared."
+   },
+   {
+    "file": "audio/george/daa13f9544bf.mp3",
+    "say": "وَهذِهِ هِيَ أَسْوَأُ حالاتِها، فَيُصْبِحُ تَعْقيدُها: Big O of n squared.",
+    "hamza": false,
+    "take": 2,
+    "syr": -0.216,
+    "SYR": 0.004,
+    "sim": 0.9,
+    "wr": 1.0,
+    "dur": 6.48,
+    "heard": " وهذه هي أسوأ حالاتها، فيصبح تعقيدها  بيغ أو of n squared."
    }
   ]
  },
