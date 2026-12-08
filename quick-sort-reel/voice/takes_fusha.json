@@ -323,16 +323,13 @@
  "10": {
   "text": "مليون رقم؟ نصف ترليون مقارنة… مثل Bubble Sort تماما!",
   "pick": {
-   "file": "audio/george/b5f4784b9069.mp3",
-   "say": "مِلْيون رَقَمْ؟ نِصْف تْرِلْيون مُقارَنَهْ… مِثْل Bubble Sort تَمامًا!",
+   "file": "audio/george/muqaranah_A3.mp3",
+   "say": "مِلْيون رَقَمْ؟ نِصْف تْرِلْيون مُقارَنَهْ. مِثْل Bubble Sort تَمامًا!",
    "hamza": false,
-   "take": 1,
-   "syr": -0.326,
-   "SYR": 0.002,
-   "sim": 0.77,
-   "wr": 1.0,
-   "dur": 5.36,
-   "heard": " مليون رقم نصف تريليون مقارنة مثل بابل سورد تماما"
+   "take": 3,
+   "sim": null,
+   "heard": "مليون رقم نصف تريليون مقارنة  مثل بابل سوت تماما",
+   "override": "the owner heard «مقارنتْ» (George joined the word to the next one). A full stop after «مُقارَنَهْ» ends the phrase there; checked acoustically: no /t/ release burst after the word (the rejected take had one)."
   },
   "all": [
    {
@@ -382,6 +379,24 @@
     "wr": 1.0,
     "dur": 5.44,
     "heard": " مليون رقم نصف تريليون مقارنة مثل بابل سورد تماما"
+   },
+   {
+    "file": "audio/george/muqaranah_A2.mp3",
+    "say": "مِلْيون رَقَمْ؟ نِصْف تْرِلْيون مُقارَنَهْ. مِثْل Bubble Sort تَمامًا!",
+    "hamza": false,
+    "take": 2,
+    "sim": null,
+    "heard": "مليون رقم نصف تريليون مقارنة  مثل بابل سوت تماما",
+    "override": "the owner heard «مقارنتْ» (George joined the word to the next one). A full stop after «مُقارَنَهْ» ends the phrase there; checked acoustically: no /t/ release burst after the word (the rejected take had one)."
+   },
+   {
+    "file": "audio/george/muqaranah_A3.mp3",
+    "say": "مِلْيون رَقَمْ؟ نِصْف تْرِلْيون مُقارَنَهْ. مِثْل Bubble Sort تَمامًا!",
+    "hamza": false,
+    "take": 3,
+    "sim": null,
+    "heard": "مليون رقم نصف تريليون مقارنة  مثل بابل سوت تماما",
+    "override": "the owner heard «مقارنتْ» (George joined the word to the next one). A full stop after «مُقارَنَهْ» ends the phrase there; checked acoustically: no /t/ release burst after the word (the rejected take had one)."
    }
   ]
  },

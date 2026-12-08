@@ -1,6 +1,6 @@
 # Quick Sort مع خوارزمو · ريل تعليمي (الخامس بالسلسلة)
 
-ريل عمودي (1080×1920، 30fps، 64.7 ثانية)، بنفس محرك ريلات Linear Search وBinary Search وBubble Sort وMerge Sort.
+ريل عمودي (1080×1920، 30fps، 65.2 ثانية)، بنفس محرك ريلات Linear Search وBinary Search وBubble Sort وMerge Sort.
 الصوت جورج حسب مهارة `george-voice`. الهوك «الغلطة القاتلة»، وهو يلي اختاره المالك. السكريبت الكامل بـ `voice_script.md`، والكابشن بـ `caption.md`.
 
 | المقطع | الصورة |
