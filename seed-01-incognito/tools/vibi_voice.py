@@ -26,6 +26,15 @@ def call(method, url, body=None, raw=False):
 def tts(text, take):
     p = os.path.join(take_dir, hashlib.sha1(json.dumps([text, MODEL, VOICE, SET, take], ensure_ascii=False).encode()).hexdigest()[:12] + ".mp3")
     if os.path.exists(p): return p
+    if os.environ.get("TTS_BACKEND") == "elevenlabs":  # the same voice, model and settings, straight from ElevenLabs (key: ELEVENLABS_API_KEY, never in a file)
+        for k in range(6):
+            try:
+                req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128", method="POST",
+                    data=json.dumps({"text": text, "model_id": MODEL, "language_code": "ar", "voice_settings": SET}, ensure_ascii=False).encode(),
+                    headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"], "Content-Type": "application/json"})
+                open(p, "wb").write(urllib.request.urlopen(req, timeout=180).read()); return p
+            except Exception as e: print("  retry", e, flush=True); time.sleep(3 * (k + 1))
+        raise SystemExit("tts failed: " + text)
     for k in range(6):
         try:
             tid = call("POST", f"{BASE}/v1/text-to-speech/{VOICE}", {"text": text, "provider": "elevenlabs", "model_id": MODEL, "language_code": "ar", "voice_settings": SET})["id"]
