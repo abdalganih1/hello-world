@@ -1,69 +1,30 @@
 {
- "_doc": "مين زرعها براسك؟ #4: «الأرز بيصلّح الموبايل إذا وقع بالمي». Verdict: كاذبة. Rice only dries the surface; water inside stays trapped; in tests open air dried faster than rice (Gazelle 2014); every hour of waiting lets corrosion eat the board; Apple's own support page says don't put an iPhone in rice (small particles can damage it). Analogy: a towel on the door of a flooded house. Fix: power off, don't charge, tap gently port-down, leave in a dry place with airflow; salt water or juice -> repair shop now. Who planted it: an easy old tip, rice in every kitchen, and when the phone survives the rice takes the credit. fusha = what George says, cap = on-screen headline.",
+ "_doc": "مين زرعها براسك؟ #4: «الأرز بيصلّح الموبايل إذا وقع بالمي». Verdict: كاذبة. Rice only dries the surface; water inside stays trapped; in tests open air dried faster than rice (Gazelle 2014); every hour of waiting lets corrosion eat the board; Apple's own support page says don't put an iPhone in rice (small particles can damage it). Fix: power off, don't charge, tap gently port-down, leave in a dry place with airflow; salt water or juice -> repair shop now. Who planted it: an easy old tip, rice in every kitchen, and when the phone survives the rice takes the credit. fusha = what George says, cap = on-screen headline. Short cut (≈40 s): hook in the owner's words, three table rows (inside / corrosion / Apple), fix, who, rating, outro.",
  "lines": [
   {
    "scene": "hook",
-   "text": "وقع هاتفك في الماء، فوضعته في الأرز؟ توقف! هذه الخطوة قد تقتله… فمن زرعها في رأسك؟",
+   "text": "الأرز يصلح الهاتف إذا وقع في الماء؟ توقف! هذه النصيحة قد تقتله… فمن زرعها في رأسك؟",
    "cap": {
-    "k": "حطّيت موبايلك بالرز؟ 🍚",
+    "k": "الأرز بيصلّح الموبايل إذا وقع بالمي",
     "p": "مين زرعها براسك؟",
     "em": "زرعها"
    },
    "fusha": [
-    "وَقَعَ هاتِفُك في الماء، فَوَضَعْتَه في الأَرُزّ؟ تَوَقَّفْ! هذِهِ الخُطْوَة قَدْ تَقْتُلُه… فَمَنْ زَرَعَها في رَأْسِك؟"
+    "الأَرُزّ يُصْلِح الهاتِف إِذا وَقَعَ في الماء؟ تَوَقَّفْ! هذِهِ النَّصيحَة قَدْ تَقْتُلُه… فَمَنْ زَرَعَها في رَأْسِك؟"
    ],
    "instant": true
-  },
-  {
-   "scene": "myth",
-   "text": "الكذبة تقول: الأرز يسحب الماء… فينقذ الهاتف.",
-   "cap": {
-    "k": "الكذبة بتقول:",
-    "p": "الرز بيشفط المي… وبينقذه 🍚",
-    "em": "بينقذه",
-    "pAt": "يسحب"
-   },
-   "fusha": [
-    "الكِذْبَة تَقول: الأَرُزّ يَسْحَب الماء… فَيُنْقِذ الهاتِف."
-   ]
-  },
-  {
-   "scene": "compare",
-   "text": "فلنقارن: ماذا يحدث فعلا داخل الهاتف؟",
-   "cap": {
-    "k": "خلّينا نقارن:",
-    "p": "شو عم يصير جوّا الموبايل؟ 🔍",
-    "em": "جوّا",
-    "pAt": "ماذا"
-   },
-   "fusha": [
-    "فَلْنُقارِن: ماذا يَحْدُث فِعْلًا داخِل الهاتِف؟"
-   ]
   },
   {
    "scene": "compare",
    "text": "الأرز يجفف السطح فقط… أما الماء في الداخل، فيبقى محبوسا.",
    "cap": {
-    "k": "الرز بيشفط؟ 🍚",
+    "k": "الرز بيشفط المي؟ 🍚",
     "p": "بس من برّا… وجوّا المي محبوسة",
     "em": "محبوسة",
     "pAt": "أما"
    },
    "fusha": [
     "الأَرُزّ يُجَفِّف السَّطْح فَقَط… أَمّا الماء في الدّاخِل، فَيَبْقى مَحْبوسًا."
-   ]
-  },
-  {
-   "scene": "compare",
-   "text": "وفي التجارب، جفف الهواء العادي أسرع من الأرز.",
-   "cap": {
-    "k": "والهوا العادي؟ 🌬️",
-    "p": "نشّف أسرع من الرز!",
-    "em": "أسرع",
-    "pAt": "جفف"
-   },
-   "fusha": [
-    "وَفي التَّجارِب، جَفَّفَ الهَواء العادِيّ أَسْرَع مِنَ الأَرُزّ."
    ]
   },
   {
@@ -93,21 +54,8 @@
    ]
   },
   {
-   "scene": "analogy",
-   "text": "الأرز مثل منشفة على باب بيت غارق: تنشف العتبة… والماء ما زال في الداخل.",
-   "cap": {
-    "k": "متل منشفة عباب بيت غرقان 🚪",
-    "p": "بتنشّف العتبة… والمي جوّا",
-    "em": "جوّا",
-    "pAt": "والماء"
-   },
-   "fusha": [
-    "الأَرُزّ مِثْل مِنْشَفَة عَلى باب بَيْت غارِق: تُنَشِّف العَتَبَهْ… وَالماء ما زالَ في الدّاخِل."
-   ]
-  },
-  {
    "scene": "tip",
-   "text": "الحل: أطفئه فورا، ولا تشحنه، وانفضه بلطف ومنفذه للأسفل، ثم اتركه في مكان جاف فيه هواء.",
+   "text": "الحل: أطفئه فورا، ولا تشحنه، واتركه يجف في الهواء.",
    "cap": {
     "k": "الحل؟ 🛠️",
     "p": "طفّيه… لا تشحنه… وخليه بالهوا",
@@ -115,20 +63,20 @@
     "pAt": "أطفئه"
    },
    "fusha": [
-    "الحَلّ: أَطْفِئْه فَوْرًا، وَلا تَشْحَنْه، وَانْفُضْه بِلُطْف وَمَنْفَذُه لِلأَسْفَل، ثُمَّ اتْرُكْه في مَكان جافّ فيه هَواء."
+    "الحَلّ: أَطْفِئْه فَوْرًا، وَلا تَشْحَنْه، وَاتْرُكْه يَجِفّ في الهَواء."
    ]
   },
   {
    "scene": "who",
-   "text": "فمن زرعها؟ نصيحة قديمة تتناقلها الألسن، لأنها سهلة، والأرز في كل مطبخ. وإذا نجا الهاتف… أخذ الأرز الفضل!",
+   "text": "فمن زرعها؟ نصيحة سهلة… وإذا نجا الهاتف، أخذ الأرز الفضل!",
    "cap": {
     "k": "مين زرعها؟",
-    "p": "نصيحة سهلة… والرز بكل مطبخ 🍚",
+    "p": "نصيحة سهلة… والرز أخد الفضل 🏆",
     "em": "سهلة",
-    "pAt": "نصيحة"
+    "pAt": "نصيحه"
    },
    "fusha": [
-    "فَمَنْ زَرَعَها؟ نَصيحَة قَديمَة تَتَناقَلُها الأَلْسُن، لِأَنَّها سَهْلَهْ، وَالأَرُزّ في كُلّ مَطْبَخ. وَإِذا نَجا الهاتِف… أَخَذَ الأَرُزّ الفَضْل!"
+    "فَمَنْ زَرَعَها؟ نَصيحَة سَهْلَهْ… وَإِذا نَجا الهاتِف، أَخَذَ الأَرُزّ الفَضْل!"
    ]
   },
   {

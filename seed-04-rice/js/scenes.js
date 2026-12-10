@@ -23,50 +23,49 @@ function watcher(x, y, ic, lab, a, look) { if (a <= 0) return; withT(x, y, 1, 1,
   fillRR(-50, 22, 100, 50, 25, "#ffffff", a); A(a); ctx.beginPath(); ctx.ellipse(0, 47, 46, 22, 0, 0, 6.2832); ctx.strokeStyle = C.red; ctx.lineWidth = 4; ctx.stroke(); circle(look[0] * 14, 47 + look[1] * 6, 12, C.navy, a); circle(look[0] * 14 + 4, 43 + look[1] * 6, 4, "#fff", a); });
   T(lab, x, y + 150, { size: 34, color: C.navy, a }); }
 // مين زرعها براسك؟ #4 · «الأرز بيصلّح الموبايل إذا وقع بالمي». Same layout as #1-#3: the table (the lie's claim next to the truth,
-// row by row: the water inside, the fastest drying, waiting two days, the makers), a tally of the lie's claims that fell,
-// the flooded-house analogy (a towel on the door), the fix (power off, no charging, tap port-down, air), who planted it
+// row by row: the water inside, waiting two days, the makers), a tally of the lie's claims that fell,
+// the fix (power off, no charging, air), who planted it
 // (an easy old tip, rice in every kitchen, and the rice takes the credit), the rating (needle on «كاذبة», stamp
 // «السرعة بتنقذه… مو الرز»), the next lie + follow.
-// Lines: 0 hook · 1 the lie · 2 let's compare · 3 inside · 4 air · 5 corrosion · 6 Apple · 7 analogy · 8 the fix · 9 who · 10 rating · 11 next + follow
+// Short cut (≈42 s), hook in the owner's own words. Lines: 0 hook · 1 inside · 2 corrosion · 3 Apple · 4 the fix · 5 who · 6 rating · 7 next + follow
 "use strict";
 window.EPISODE = 4;
 window.BADGE_AT = () => L0(1);
 const SEED = (pose, x, y, h, a = 1, o = {}) => K(pose, x, y, h, { a, bob: 1.2, ...o });
 // ---------- the table
-const HY = 548, RY0 = 700, RP = 196, RH = 172;
+const HY = 560, RY0 = 730, RP = 210, RH = 180;
 const COL = { who: { x: 890, w: 270 }, lie: { x: 578, w: 320 }, tru: { x: 226, w: 344 } };
 const ROWS = [
-  { ic: "💧", lab: "المي جوّا", li: 3, w: "السطح", l: "الرز بيشفطها", s: "بتضل محبوسة", sub: "الرز بينشّف البرّا بس" },
-  { ic: "🏆", lab: "أسرع تنشيف", li: 4, w: "جفف", l: "الرز", s: "الهوا بيغلبه", sub: "بالتجارب: الرز آخر واحد" },
-  { ic: "⏱️", lab: "يومين بالرز", li: 5, w: "يأكل", l: "ما في مشكلة", s: "الصدأ عم ياكله", sub: "كل ساعة بتفرق ⚡" },
-  { ic: "🍎", lab: "الشركات", li: 6, w: "تحذر", l: "بتنصح فيه", s: "Apple قالت: لأ", sub: "حبّاته ممكن تأذيه" },
+  { ic: "💧", lab: "المي جوّا", li: 1, w: "السطح", l: "الرز بيشفطها", s: "بتضل محبوسة", sub: "الرز بينشّف البرّا بس" },
+  { ic: "⏱️", lab: "يومين بالرز", li: 2, w: "يأكل", l: "ما في مشكلة", s: "الصدأ عم ياكله", sub: "كل ساعة بتفرق ⚡" },
+  { ic: "🍎", lab: "الشركات", li: 3, w: "تحذر", l: "بتنصح فيه", s: "Apple قالت: لأ", sub: "حبّاته ممكن تأذيه" },
 ];
 const ry = (i) => RY0 + i * RP;
 const revealT = (r) => AT(r.li, r.w) - 0.1;
-const tableA = (t) => P(t, L0(1) - 0.35, 0.4) * (1 - P(t, L0(7) - 0.3, 0.35));
+const tableA = (t) => P(t, L0(1) - 0.35, 0.4) * (1 - P(t, L0(4) - 0.3, 0.35));
 function pill(x, y, s, col, a, sz = 36) { const w = measure(s, sz) + 56; fillRR(x - w / 2, y - 32, w, 64, 32, col, a, 12); T(s, x, y + 3, { size: sz, color: "#fff", a }); }
 function table(t, a) {
   if (a <= 0) return;
   // the frame + column headers
-  fillRR(30, HY - 52, 1020, 4 * RP + 112, 40, "#ffffff", a * 0.92, 26);
-  const hl = pop(t, L0(1) - 0.1, 0.45), ht = pop(t, L0(2) - 0.1, 0.45);
+  fillRR(30, HY - 52, 1020, ROWS.length * RP + 112, 40, "#ffffff", a * 0.92, 26);
+  const hl = pop(t, L0(1) - 0.1, 0.45), ht = pop(t, L0(1) + 0.1, 0.45);
   T("شو؟", COL.who.x + 6, HY + 4, { size: 40, color: C.navy, a: a * clamp(P(t, L0(1) - 0.2, 0.3)) });
   withT(COL.lie.x, HY, hl, hl, 0, () => pill(0, 0, "✗ الكذبة بتقول", C.red, a * clamp(hl * 2)));
   withT(COL.tru.x, HY, ht, ht, 0, () => pill(0, 0, "✓ الحقيقة", C.teal, a * clamp(ht * 2)));
   ROWS.forEach((r, i) => {
     const y = ry(i), ra = a * clamp(P(t, L0(1) - 0.1 + i * 0.12, 0.3)); if (ra <= 0) return;
-    const on = win(t, revealT(r) - 0.2, i < 3 ? revealT(ROWS[i + 1]) - 0.2 : L1(6) + 0.3, 0.2), rv = t >= revealT(r);
+    const on = win(t, revealT(r) - 0.2, i < ROWS.length - 1 ? revealT(ROWS[i + 1]) - 0.2 : L1(3) + 0.3, 0.2), rv = t >= revealT(r);
     // the row's focus band while its line plays
     if (on > 0) fillRR(42, y - RH / 2 - 8, 996, RH + 16, 30, hexA(C.navy, 0.06), ra * on);
     if (i) seg(70, y - RP / 2, 1010, y - RP / 2, hexA(C.navy, 0.08), 3, ra);
     // who: icon + name
     T(r.ic, COL.who.x + 6, y - 28, { size: 58, a: ra }); T(r.lab, COL.who.x + 6, y + 48, { size: r.lab.length > 9 ? 28 : 34, color: C.navy, a: ra });
-    // the lie's cell: «ما بيشوفك 👻» on every row (the claim), filled on «يراك» of line 1
-    const lp = pop(t, AT(1, "يسحب") - 0.15 + i * 0.12, 0.4), la = ra * clamp(lp * 2), X = COL.lie.x, Wl = COL.lie.w;
+    // the lie's cell: the claim on every row, filled as line 1 starts
+    const lp = pop(t, L0(1) + 0.05 + i * 0.12, 0.4), la = ra * clamp(lp * 2), X = COL.lie.x, Wl = COL.lie.w;
     withT(X, y, lp, lp, 0, () => { fillRR(-Wl / 2, -RH / 2 + 18, Wl, RH - 36, 26, "#fdf0f2", la); strokeRR(-Wl / 2, -RH / 2 + 18, Wl, RH - 36, 26, hexA(C.red, 0.35), 3, la); T(r.l, 0, 4, { size: 38, color: C.red, a: la }); });
     // the truth's cell: «؟» until its line, then the answer
     const Xt = COL.tru.x, Wt = COL.tru.w;
-    if (!rv) { const qa = ra * clamp(P(t, L0(2) + 0.1 + i * 0.1, 0.3)); fillRR(Xt - Wt / 2, y - RH / 2 + 18, Wt, RH - 36, 26, hexA(C.teal, 0.07), qa); T("؟", Xt, y + 8, { size: 64, color: hexA(C.teal, 0.45), a: qa }); }
+    if (!rv) { const qa = ra * clamp(P(t, L0(1) + 0.25 + i * 0.1, 0.3)); fillRR(Xt - Wt / 2, y - RH / 2 + 18, Wt, RH - 36, 26, hexA(C.teal, 0.07), qa); T("؟", Xt, y + 8, { size: 64, color: hexA(C.teal, 0.45), a: qa }); }
     else { const p = pop(t, revealT(r), 0.45), ca = ra * clamp(p * 2), col = r.good ? C.teal : C.red;
       withT(Xt, y, p, p, 0, () => { fillRR(-Wt / 2, -RH / 2 + 18, Wt, RH - 36, 26, r.good ? "#e9f7f6" : C.redSoft, ca, 10); strokeRR(-Wt / 2, -RH / 2 + 18, Wt, RH - 36, 26, col, 4, ca);
         T(r.s, 0, -14, { size: 42, color: r.good ? C.teal2 : C.red, a: ca }); T(r.sub, 0, 36, { size: 26, color: C.navy, a: ca * 0.85 }); });
@@ -79,10 +78,10 @@ function table(t, a) {
         T("≠", (X - Wl / 2 + Xt + Wt / 2) / 2, y + 4, { size: 50, fam: "mono", color: C.red, a: ra * v }); }
     }
   });
-  // the tally: how many of the lie's four claims fell
+  // the tally: how many of the lie's claims fell
   const seen = ROWS.filter((r) => !r.ok && t >= revealT(r) + 0.35).length, ta = a * P(t, revealT(ROWS[0]) + 0.2, 0.3);
   if (ta > 0) { const bump = ROWS.reduce((m, r) => Math.max(m, imp(t, revealT(r) + 0.35, 0.4)), 0), s = 1 + 0.12 * bump;
-    withT(610, 1520, s, s, 0, () => { fillRR(-290, -50, 580, 100, 50, C.red, ta, 20); T(`✗ الكذبة غلطت: ${seen} من 4`, 0, 4, { size: 44, color: "#fff", a: ta }); }); }
+    withT(610, 1350, s, s, 0, () => { fillRR(-290, -50, 580, 100, 50, C.red, ta, 20); T(`✗ الكذبة غلطت: ${seen} من ${ROWS.length}`, 0, 4, { size: 44, color: "#fff", a: ta }); }); }
 }
 // ---------- drawings for this episode
 const WATER = "#3aa0e8";
@@ -108,7 +107,7 @@ function stamp(x, y, txt, t, t0, a, w = 640, sz = 64) { const k = P(t, t0, 0.28)
 
 // ---------- hook: the phone splashes into water… gets buried in rice… «✋ وقّف!»
 function hookArt(t) { const a = 1 - P(t, L0(1) - 0.35, 0.35); if (a <= 0) return;
-  const tW = Math.max(0.5, AT(0, "الماء") - 0.35), tR = AT(0, "فوضعته") - 0.15, tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
+  const tW = 0.45, tR = Math.max(tW + 1.2, AT(0, "الماء") + 0.1), tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
   const wa = a * (1 - P(t, tR, 0.35)), ra = a * P(t, tR, 0.35);
   // the water tank
   if (wa > 0) { fillRR(240, 880, 600, 440, 40, "#ffffff", wa * 0.9, 16); strokeRR(240, 880, 600, 440, 40, hexA(WATER, 0.5), 4, wa); waterBox(250, 890, 830, 1310, 960, t, wa); }
@@ -135,48 +134,23 @@ function hookArt(t) { const a = 1 - P(t, L0(1) - 0.35, 0.35); if (a <= 0) return
 }
 function popPill(t, t0, x, y, w, h, s, bg, fg, a, sz = 36) { const k = pop(t, t0, 0.45); if (k <= 0) return; withT(x, y, k, k, 0, () => { fillRR(-w / 2, -h / 2, w, h, h / 2, bg, a * clamp(k * 2), 12); T(s, 0, 3, { size: sz, color: fg, a: a * clamp(k * 2) }); }); }
 
-// ---------- the analogy: a towel on the door of a flooded house dries the doorstep… the water is still inside
-SCENES.analogy = (t) => {
-  const s0 = L0(7) - 0.25, s1 = L0(8) - 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
-  const ap = pop(t, s0 + 0.05, 0.45), q = a * clamp(ap * 2);
-  fillRR(60, 560, 960, 760, 40, "#ffffff", q * 0.92, 20);
-  // the house: walls, roof, a door on the right wall
-  const HX0 = 170, HX1 = 720, HY0 = 760, HY1 = 1150, tF = AT(7, "غارق") - 0.2, lvl = lerp(HY1, 900, eo(P(t, tF, 0.8)));
-  waterBox(HX0 + 8, HY0, HX1 - 8, HY1, lvl, t, q * P(t, tF, 0.2));
-  strokeRR(HX0, HY0, HX1 - HX0, HY1 - HY0, 10, C.navy, 10, q); poly([[HX0 - 40, HY0 + 4], [(HX0 + HX1) / 2, 600], [HX1 + 40, HY0 + 4]], C.navy, 10, q, true, "#eef4f8");
-  fillRR(HX1 - 6, 960, 16, HY1 - 960, 0, "#ffffff", q); fillRR(HX1 - 10, 950, 80, 14, 6, "#8a6a4a", q); // the door opening + lintel
-  seg(HX1, 960, HX1 + 66, 940, "#8a6a4a", 10, q); // the open door leaf
-  seg(60, HY1 + 2, 1020, HY1 + 2, C.line, 4, q);
-  // the doorstep puddle and the towel on «منشفة»; the puddle dries on «تنشف العتبة»
-  const tT = AT(7, "منشفه", "منشفة") - 0.15, tD = AT(7, "تنشف") - 0.1, dry = eo(P(t, tD, 0.9));
-  if (dry < 1) { A(q * (1 - dry)); ctx.beginPath(); ctx.ellipse(850, HY1 + 6, 130 * (1 - dry * 0.7), 22 * (1 - dry * 0.7), 0, 0, 6.2832); ctx.fillStyle = hexA(WATER, 0.45); ctx.fill(); }
-  const tw = pop(t, tT, 0.45); if (tw > 0) withT(800, HY1 - 14, tw, tw, Math.sin(t * 3) * 0.03, () => { fillRR(-90, -18, 180, 36, 10, "#f2b84b", q * clamp(tw * 2), 6); for (let k = -2; k <= 2; k++) fillRR(k * 34 - 4, -18, 8, 36, 2, "#e09a2a", q * clamp(tw * 2)); });
-  if (dry > 0.3) sparkle(850, HY1 - 10, tD + 0.3, { n: 16, r: 140 });
-  popPill(t, tD + 0.4, 880, 1050, 290, 64, "✓ العتبة ناشفة", C.teal, "#fff", a, 32);
-  // …but inside, the water stays
-  const tI = AT(7, "والماء") - 0.1; if (t >= tI) { const k = imp(t, tI, 0.8); halo((HX0 + HX1) / 2, 1030, 300, hexA(C.red, 0.18), q * (0.4 + 0.6 * k)); }
-  popPill(t, tI, (HX0 + HX1) / 2, 1010, 400, 70, "💧 المي لسّا جوّا", C.red, "#fff", a, 34);
-  popPill(t, tI + 0.7, 540, 1265, 560, 76, "🍚 الرز = منشفة عالباب", C.navy, "#fff", a, 36);
-};
-// ---------- the fix: four steps, then the two warnings
-const STEPS = [["⏻", "طفّيه فوراً", "أطفئه"], ["🔌", "لا تشحنه", "تشحنه"], ["👇", "نفضة خفيفة · المنفذ لتحت", "وانفضه"], ["🌬️", "مكان ناشف فيه هوا", "اتركه"]];
+// ---------- the fix: three steps, then the warning
+const STEPS = [["⏻", "طفّيه فوراً", "أطفئه"], ["🔌", "لا تشحنه", "تشحنه"], ["🌬️", "خليه ينشف بالهوا", "يجف"]];
 SCENES.tip = (t) => {
-  const s0 = L0(8) - 0.25, s1 = L0(9) + 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
-  STEPS.forEach(([ic, s, w], i) => { const x = i % 2 ? 305 : 775, y = i < 2 ? 700 : 940, t0 = AT(8, w) - 0.2, k = pop(t, t0, 0.45); if (k <= 0) return;
+  const s0 = L0(4) - 0.25, s1 = L0(5) - 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
+  STEPS.forEach(([ic, s, w], i) => { const x = i === 2 ? 540 : i ? 305 : 775, y = i < 2 ? 700 : 940, t0 = AT(4, w) - 0.2, k = pop(t, t0, 0.45); if (k <= 0) return;
     withT(x, y, k, k, 0, () => { const q = a * clamp(k * 2); fillRR(-220, -100, 440, 200, 34, "#ffffff", q, 16); strokeRR(-220, -100, 440, 200, 34, hexA(C.teal, 0.5), 3, q);
       T(ic, 0, -32, { size: 70, a: q }); if (i === 1) seg(-40, -70, 40, 6, C.red, 9, q);
-      T(s, 0, 58, { size: i === 2 ? 30 : 36, color: C.navy, a: q });
+      T(s, 0, 58, { size: 36, color: C.navy, a: q });
       circle(190, -72, 26, C.teal, q, 6); T(String(i + 1), 190, -70, { size: 28, fam: "mono", color: "#fff", a: q }); }); });
-  const tw = AT(8, "اتركه") + 0.3, tw2 = tw + 0.5;
-  popPill(t, tw, 540, 1130, 660, 80, "🚫 لا سشوار ولا عيدان قطن", C.navy, "#fff", a, 36);
-  popPill(t, tw2, 540, 1240, 860, 84, "🌊 مي بحر أو 🧃 عصير؟ عالصيانة فوراً", C.red, "#fff", a, 34);
+  popPill(t, AT(4, "يجف") + 0.35, 540, 1170, 700, 84, "🚫 لا رز · لا سشوار · لا شحن", C.red, "#fff", a, 36);
 };
 // ---------- who planted it: a forwarded tip, rice in every kitchen, and the rice takes the credit
 SCENES.who = (t) => {
-  const s0 = L0(9) - 0.25, s1 = L0(10) - 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
-  const tN = AT(9, "نصيحه", "نصيحة") - 0.15, tJ = AT(9, "نجا") - 0.2, tC = AT(9, "الفضل") - 0.1, ba = a * (1 - 0.6 * P(t, tJ, 0.4));
+  const s0 = L0(5) - 0.25, s1 = L0(6) - 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
+  const tN = AT(5, "نصيحه", "نصيحة") - 0.15, tJ = AT(5, "نجا") - 0.2, tC = AT(5, "الفضل") - 0.1, ba = a * (1 - 0.6 * P(t, tJ, 0.4));
   // three forwarded bubbles
-  [[650, 640], [430, 780], [650, 920]].forEach(([x, y], i) => { const k = pop(t, tN + i * 0.35, 0.45); if (k <= 0) return; withT(x, y, k, k, 0, () => { const q = ba * clamp(k * 2);
+  [[650, 660], [430, 800]].forEach(([x, y], i) => { const k = pop(t, tN + i * 0.35, 0.45); if (k <= 0) return; withT(x, y, k, k, 0, () => { const q = ba * clamp(k * 2);
     fillRR(-230, -50, 460, 100, 30, i % 2 ? "#e9f7f6" : "#ffffff", q, 14); strokeRR(-230, -50, 460, 100, 30, C.line, 2, q);
     T("↪️ مُعاد توجيهها", 200, -24, { size: 20, color: C.mut, align: "right", a: q }); T("حطّه بالرز! 🍚", 0, 14, { size: 38, color: C.navy, a: q }); }); });
   // the survivor: the phone lives, the trophy flies to the rice… and is struck out
@@ -189,41 +163,39 @@ SCENES.who = (t) => {
 // ---------------------------------------------------------------- the stage: hook art, the table, the seedling
 SCENES.stage = (t) => {
   hookArt(t); table(t, tableA(t));
-  const ea = 1 - eio(P(t, L0(11) - 0.2, 0.5)); if (ea <= 0) return;
-  const pose = t < L0(1) - 0.2 ? "confused" : t < L0(2) - 0.2 ? "board" : t < L0(7) - 0.2 ? "inspect" : t < L0(8) - 0.2 ? "clipboard" : t < L0(9) - 0.2 ? "board" : t < L0(10) - 0.2 ? "shrug" : "clipboard";
-  const sw = [L0(1), L0(2), L0(7), L0(8), L0(9), L0(10)].reduce((m, x) => Math.max(m, imp(t, x - 0.2, 0.4)), 0);
+  const ea = 1 - eio(P(t, L0(7) - 0.2, 0.5)); if (ea <= 0) return;
+  const pose = t < L0(1) - 0.2 ? "confused" : t < L0(4) - 0.2 ? "inspect" : t < L0(5) - 0.2 ? "board" : t < L0(6) - 0.2 ? "shrug" : "clipboard";
+  const sw = [L0(1), L0(4), L0(5), L0(6)].reduce((m, x) => Math.max(m, imp(t, x - 0.2, 0.4)), 0);
   SEED(pose, 150, 1880 - 40 * sw, 380, ea, { sy: 1 + 0.06 * sw });
 };
 // ---------------------------------------------------------------- the rating (same card as #1-#3): the needle stops on «كاذبة»
 SCENES.rate = (t) => {
-  const s0 = L0(10) - 0.3, s1 = L0(11) - 0.2; if (t < s0 || t > s1 + 0.3) return; const a = P(t, s0, 0.3) * (1 - P(t, s1, 0.3));
+  const s0 = L0(6) - 0.3, s1 = L0(7) - 0.2; if (t < s0 || t > s1 + 0.3) return; const a = P(t, s0, 0.3) * (1 - P(t, s1, 0.3));
   fillRR(70, 650, 940, 560, 48, "#ffffff", a * 0.97, 40); strokeRR(70, 650, 940, 560, 48, hexA(C.red, 0.5), 4, a); T("تصنيف الكذبة", 540, 730, { size: 52, color: C.navy, a });
   const X0 = 140, W0 = 800, Y0 = 830; [["كاذبة ✗", C.red], ["تسويقية 📢", C.gold], ["صحيحة ✓", C.teal]].forEach(([s, col], i) => { fillRR(X0 + i * (W0 / 3) + 6, Y0, W0 / 3 - 12, 60, 30, hexA(col, 0.85), a); T(s, X0 + (i + 0.5) * (W0 / 3), Y0 + 100, { size: 34, color: C.navy, a }); });
-  const tk = AT(10, "كاذبه", "كاذبة"), u = eio(P(t, L0(10) + 0.2, Math.max(0.6, tk - L0(10) - 0.1))), wob = Math.sin(t * 14) * 30 * (1 - u), nx = lerp(X0 + W0 - 40, X0 + W0 / 6, u) + wob;
+  const tk = AT(6, "كاذبه", "كاذبة"), u = eio(P(t, L0(6) + 0.2, Math.max(0.6, tk - L0(6) - 0.1))), wob = Math.sin(t * 14) * 30 * (1 - u), nx = lerp(X0 + W0 - 40, X0 + W0 / 6, u) + wob;
   poly([[nx - 22, Y0 - 46], [nx + 22, Y0 - 46], [nx, Y0 - 6]], null, 0, a, true, C.navy); circle(nx, Y0 - 58, 14, C.navy, a);
-  const st = AT(10, "السرعه", "السرعة") - 0.05, k = P(t, st, 0.28), sk = imp(t, st + 0.28, 0.4) * Math.sin(t * 60) * 10;
+  const st = AT(6, "السرعه", "السرعة") - 0.05, k = P(t, st, 0.28), sk = imp(t, st + 0.28, 0.4) * Math.sin(t * 60) * 10;
   if (k > 0) withT(540 + sk, 1090, lerp(2.2, 1, eio(k)), lerp(2.2, 1, eio(k)), -0.1, () => { strokeRR(-350, -70, 700, 140, 24, C.red, 11, a * clamp(k * 2)); strokeRR(-336, -56, 672, 112, 16, C.red, 4, a * clamp(k * 2)); T("السرعة بتنقذه… مو الرز", 0, 6, { size: 50, color: C.red, a: a * clamp(k * 2) }); });
 };
 // ---------------------------------------------------------------- the end: the seedling pulls the lie out by its roots, then the follow card
 SCENES.outro = (t) => {
-  const s0 = L0(11); if (t < s0 - 0.3) return; const e = eo(P(t, s0 - 0.2, 0.5)), tf = AT(11, "تابع") - 0.45, XO = 1 - eio(P(t, tf, 0.35));
+  const s0 = L0(7); if (t < s0 - 0.3) return; const e = eo(P(t, s0 - 0.2, 0.5)), tf = AT(7, "تابع") - 0.45, XO = 1 - eio(P(t, tf, 0.35));
   if (XO > 0) { const pull = Math.sin(t * 22) * 6 * (t < tf ? 1 : 0); SEED("uproot", 540 + pull, 1700 + (1 - e) * 600, 760, XO); }
   if (t > tf) SEED("shrug", 540, 1780 + (1 - eo(P(t, tf, 0.5))) * 500, 640, 1);
-  followOutro(t, 11);
+  followOutro(t, 7);
 };
-SCENES.order = ["stage", "analogy", "tip", "who", "rate", "outro"];
+SCENES.order = ["stage", "tip", "who", "rate", "outro"];
 window.collectSfx = () => {
   const e = [], ev = (t, k, v = 0) => e.push({ t: +t.toFixed(3), k, v });
-  { const tW = Math.max(0.5, AT(0, "الماء") - 0.35), tR = AT(0, "فوضعته") - 0.15, tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
+  { const tW = 0.45, tR = Math.max(tW + 1.2, AT(0, "الماء") + 0.1), tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
     ev(0.02, "hit"); ev(0.05, "pop"); ev(tW, "swish", 1); ev(tW + 0.35, "drop", 0); ev(tW + 0.4, "hit"); ev(tR, "swish", 2); for (let i = 0; i < 8; i++) ev(tR + 0.3 + i * 0.14, "tick", i); ev(tS + 0.28, "hit"); ev(tS + 0.3, "no", 0); ev(tK, "no", 1); }
-  ev(L0(1) - 0.35, "swish", 0); for (let i = 0; i < 4; i++) ev(AT(1, "يسحب") - 0.15 + i * 0.12, "card", i);
-  ev(L0(2) - 0.1, "pop", 2); ev(L0(2) + 0.1, "swish", 1);
+  ev(L0(1) - 0.35, "swish", 0); for (let i = 0; i < ROWS.length; i++) ev(L0(1) + 0.05 + i * 0.12, "card", i);
   ROWS.forEach((r, i) => { ev(revealT(r), "pop", i); ev(revealT(r) + 0.35, r.ok ? "found" : "no", i); });
-  ev(L0(7) - 0.25, "swish", 2); ev(AT(7, "غارق") - 0.2, "rise", 1); ev(AT(7, "منشفه", "منشفة") - 0.15, "pop", 1); ev(AT(7, "تنشف") + 0.3, "found", 2); ev(AT(7, "والماء") - 0.1, "no", 2); ev(AT(7, "والماء") + 0.6, "card", 3);
-  ev(L0(8) - 0.25, "swish", 1); STEPS.forEach(([, , w], i) => ev(AT(8, w) - 0.2, "pop", i)); { const tw = AT(8, "اتركه") + 0.3; ev(tw, "card", 1); ev(tw + 0.5, "no", 3); }
-  ev(L0(9) - 0.25, "swish", 3); for (let i = 0; i < 3; i++) ev(AT(9, "نصيحه", "نصيحة") - 0.15 + i * 0.35, "pop", i); ev(AT(9, "نجا") - 0.2, "card", 2); ev(AT(9, "الفضل") - 0.3, "swish", 2); ev(AT(9, "الفضل") + 0.3, "found", 1); ev(AT(9, "الفضل") + 1.4, "no", 3);
-  ev(L0(10) + 0.2, "swish", 3); ev(AT(10, "السرعه", "السرعة") + 0.23, "hit"); ev(AT(10, "السرعه", "السرعة") + 0.25, "found", 9);
-  { const tf = AT(11, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(11, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
+  ev(L0(4) - 0.25, "swish", 1); STEPS.forEach(([, , w], i) => ev(AT(4, w) - 0.2, "pop", i)); ev(AT(4, "يجف") + 0.35, "no", 3);
+  ev(L0(5) - 0.25, "swish", 3); for (let i = 0; i < 2; i++) ev(AT(5, "نصيحه", "نصيحة") - 0.15 + i * 0.35, "pop", i); ev(AT(5, "نجا") - 0.2, "card", 2); ev(AT(5, "الفضل") - 0.3, "swish", 2); ev(AT(5, "الفضل") + 0.3, "found", 1); ev(AT(5, "الفضل") + 1.4, "no", 3);
+  ev(L0(6) + 0.2, "swish", 3); ev(AT(6, "السرعه", "السرعة") + 0.23, "hit"); ev(AT(6, "السرعه", "السرعة") + 0.25, "found", 9);
+  { const tf = AT(7, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(7, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
   return { total: TL.total, scenes: TL.scenes, events: e.sort((a, b) => a.t - b.t) };
 };
 // ---------- outro: «تابع تكنو إنجاز» as an Instagram-style profile card that gets followed on the beat
