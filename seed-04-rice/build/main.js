@@ -9,7 +9,7 @@ function phone(x, y, s, a, rot = 0, o = {}) { if (a <= 0) return; // o.wet 0..1 
     if (o.ok) { circle(78, -150, 34, C.teal, a * o.ok, 8); T("✓", 78, -147, { size: 40, color: "#fff", a: a * o.ok }); } });
 }
 // a heap of rice grains (upper half-ellipse above cy), drawn grain by grain; h 0..1 grows it
-function riceHeap(cx, cy, rx, ry, h, a, n = 260) { if (a <= 0 || h <= 0) return; const RY = ry * h;
+function riceHeap(cx, cy, rx, ry, h, a, n = 620) { if (a <= 0 || h <= 0) return; const RY = ry * h;
   for (let i = 0; i < n; i++) { const u = rnd(i * 3 + 11) * 2 - 1, v = Math.sqrt(rnd(i * 3 + 12)), mh = RY * Math.sqrt(Math.max(0, 1 - u * u)), x = cx + rx * u * 0.98, y = cy - v * mh;
     withT(x, y, 1, 1, rnd(i * 3 + 13) * 3.14, () => { A(a); ctx.beginPath(); ctx.ellipse(0, 0, 11, 4.5, 0, 0, 6.2832); ctx.fillStyle = i % 5 ? "#fffdf6" : "#f3ead6"; ctx.fill(); ctx.strokeStyle = "#d9ceb3"; ctx.lineWidth = 1.5; ctx.stroke(); }); } }
 function bowl(cx, cy, rx, a) { if (a <= 0) return; A(a); ctx.beginPath(); ctx.ellipse(cx, cy, rx + 26, 120, 0, 0, Math.PI); ctx.closePath(); ctx.fillStyle = C.navy; ctx.fill();
@@ -28,7 +28,7 @@ function hookArt(t) { const a = 1 - P(t, L0(1) - 0.35, 0.35); if (a <= 0) return
   if (wa > 0) { fillRR(240, 880, 600, 440, 40, "#ffffff", wa * 0.9, 16); strokeRR(240, 880, 600, 440, 40, hexA(WATER, 0.5), 4, wa); waterBox(250, 890, 830, 1310, 960, t, wa); }
   // the phone: pops in the air, falls into the water, then is lifted and dropped into the rice
   const p = pop(t, 0.05, 0.5), fall = eio(P(t, tW, 0.45)), lift = eio(P(t, tR, 0.55));
-  let x = 540, y = lerp(660, 1150, fall), s = lerp(0.9, 0.7, fall) * p, rot = lerp(-0.25, 0.35, fall) + Math.sin(t * 2) * 0.04 * (1 - fall);
+  let x = 540, y = lerp(700, 1150, fall), s = lerp(0.9, 0.7, fall) * p, rot = lerp(-0.25, 0.35, fall) + Math.sin(t * 2) * 0.04 * (1 - fall);
   if (lift > 0) { y = lerp(1150, 1130, lift) - Math.sin(lift * Math.PI) * 260; s = lerp(0.7, 0.62, lift); rot = lerp(0.35, -0.12, lift); }
   if (fall > 0 && fall < 1) halo(x, y, 200, hexA(WATER, 0.25), a);
   // splash: droplets thrown up when it hits the surface
@@ -66,7 +66,7 @@ SCENES.analogy = (t) => {
   if (dry < 1) { A(q * (1 - dry)); ctx.beginPath(); ctx.ellipse(850, HY1 + 6, 130 * (1 - dry * 0.7), 22 * (1 - dry * 0.7), 0, 0, 6.2832); ctx.fillStyle = hexA(WATER, 0.45); ctx.fill(); }
   const tw = pop(t, tT, 0.45); if (tw > 0) withT(800, HY1 - 14, tw, tw, Math.sin(t * 3) * 0.03, () => { fillRR(-90, -18, 180, 36, 10, "#f2b84b", q * clamp(tw * 2), 6); for (let k = -2; k <= 2; k++) fillRR(k * 34 - 4, -18, 8, 36, 2, "#e09a2a", q * clamp(tw * 2)); });
   if (dry > 0.3) sparkle(850, HY1 - 10, tD + 0.3, { n: 16, r: 140 });
-  popPill(t, tD + 0.4, 850, HY1 + 80, 300, 64, "✓ العتبة ناشفة", C.teal, "#fff", a, 32);
+  popPill(t, tD + 0.4, 880, 1050, 290, 64, "✓ العتبة ناشفة", C.teal, "#fff", a, 32);
   // …but inside, the water stays
   const tI = AT(7, "والماء") - 0.1; if (t >= tI) { const k = imp(t, tI, 0.8); halo((HX0 + HX1) / 2, 1030, 300, hexA(C.red, 0.18), q * (0.4 + 0.6 * k)); }
   popPill(t, tI, (HX0 + HX1) / 2, 1010, 400, 70, "💧 المي لسّا جوّا", C.red, "#fff", a, 34);
@@ -75,13 +75,13 @@ SCENES.analogy = (t) => {
 // ---------- the fix: four steps, then the two warnings
 const STEPS = [["⏻", "طفّيه فوراً", "أطفئه"], ["🔌", "لا تشحنه", "تشحنه"], ["👇", "نفضة خفيفة · المنفذ لتحت", "وانفضه"], ["🌬️", "مكان ناشف فيه هوا", "اتركه"]];
 SCENES.tip = (t) => {
-  const s0 = L0(8) - 0.25, s1 = L0(9) - 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
+  const s0 = L0(8) - 0.25, s1 = L0(9) + 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
   STEPS.forEach(([ic, s, w], i) => { const x = i % 2 ? 305 : 775, y = i < 2 ? 700 : 940, t0 = AT(8, w) - 0.2, k = pop(t, t0, 0.45); if (k <= 0) return;
     withT(x, y, k, k, 0, () => { const q = a * clamp(k * 2); fillRR(-220, -100, 440, 200, 34, "#ffffff", q, 16); strokeRR(-220, -100, 440, 200, 34, hexA(C.teal, 0.5), 3, q);
       T(ic, 0, -32, { size: 70, a: q }); if (i === 1) seg(-40, -70, 40, 6, C.red, 9, q);
       T(s, 0, 58, { size: i === 2 ? 30 : 36, color: C.navy, a: q });
       circle(190, -72, 26, C.teal, q, 6); T(String(i + 1), 190, -70, { size: 28, fam: "mono", color: "#fff", a: q }); }); });
-  const tw = AT(8, "اتركه") + 0.6, tw2 = Math.max(tw + 0.6, AT(8, "هواء") + 0.2);
+  const tw = AT(8, "اتركه") + 0.3, tw2 = tw + 0.5;
   popPill(t, tw, 540, 1130, 660, 80, "🚫 لا سشوار ولا عيدان قطن", C.navy, "#fff", a, 36);
   popPill(t, tw2, 540, 1240, 860, 84, "🌊 مي بحر أو 🧃 عصير؟ عالصيانة فوراً", C.red, "#fff", a, 34);
 };
@@ -94,7 +94,7 @@ SCENES.who = (t) => {
     fillRR(-230, -50, 460, 100, 30, i % 2 ? "#e9f7f6" : "#ffffff", q, 14); strokeRR(-230, -50, 460, 100, 30, C.line, 2, q);
     T("↪️ مُعاد توجيهها", 200, -24, { size: 20, color: C.mut, align: "right", a: q }); T("حطّه بالرز! 🍚", 0, 14, { size: 38, color: C.navy, a: q }); }); });
   // the survivor: the phone lives, the trophy flies to the rice… and is struck out
-  const pa = pop(t, tJ, 0.45); if (pa > 0) { const q = a * clamp(pa * 2); bowl(330, 1210, 150, q); riceHeap(330, 1210, 150, 150, 1, q, 140); phone(760, 1120, 0.5 * pa, q, 0.06, { ok: 1, ic: "😌" }); }
+  const pa = pop(t, tJ, 0.45); if (pa > 0) { const q = a * clamp(pa * 2); bowl(330, 1210, 150, q); riceHeap(330, 1210, 150, 150, 1, q, 260); phone(760, 1120, 0.5 * pa, q, 0.06, { ok: 1, ic: "😌" }); }
   const tr = eio(P(t, tC - 0.2, 0.6)); if (tr > 0) { const x = lerp(760, 330, tr), y = lerp(960, 1010, tr) - Math.sin(tr * Math.PI) * 80; T("🏆", x, y, { size: 80, a }); }
   popPill(t, tC + 0.3, 540, 1330, 440, 72, "🏆 الفضل للرز؟ 🤔", C.gold, "#fff", a * (1 - P(t, tC + 1.4, 0.3)), 34);
   if (t >= tC + 1.4) { const x = P(t, tC + 1.4, 0.3); seg(250, 1010, lerp(250, 410, x), 1010, C.red, 8, a); }
@@ -134,7 +134,7 @@ window.collectSfx = () => {
   ev(L0(2) - 0.1, "pop", 2); ev(L0(2) + 0.1, "swish", 1);
   ROWS.forEach((r, i) => { ev(revealT(r), "pop", i); ev(revealT(r) + 0.35, r.ok ? "found" : "no", i); });
   ev(L0(7) - 0.25, "swish", 2); ev(AT(7, "غارق") - 0.2, "rise", 1); ev(AT(7, "منشفه", "منشفة") - 0.15, "pop", 1); ev(AT(7, "تنشف") + 0.3, "found", 2); ev(AT(7, "والماء") - 0.1, "no", 2); ev(AT(7, "والماء") + 0.6, "card", 3);
-  ev(L0(8) - 0.25, "swish", 1); STEPS.forEach(([, , w], i) => ev(AT(8, w) - 0.2, "pop", i)); { const tw = AT(8, "اتركه") + 0.6; ev(tw, "card", 1); ev(Math.max(tw + 0.6, AT(8, "هواء") + 0.2), "no", 3); }
+  ev(L0(8) - 0.25, "swish", 1); STEPS.forEach(([, , w], i) => ev(AT(8, w) - 0.2, "pop", i)); { const tw = AT(8, "اتركه") + 0.3; ev(tw, "card", 1); ev(tw + 0.5, "no", 3); }
   ev(L0(9) - 0.25, "swish", 3); for (let i = 0; i < 3; i++) ev(AT(9, "نصيحه", "نصيحة") - 0.15 + i * 0.35, "pop", i); ev(AT(9, "نجا") - 0.2, "card", 2); ev(AT(9, "الفضل") - 0.3, "swish", 2); ev(AT(9, "الفضل") + 0.3, "found", 1); ev(AT(9, "الفضل") + 1.4, "no", 3);
   ev(L0(10) + 0.2, "swish", 3); ev(AT(10, "السرعه", "السرعة") + 0.23, "hit"); ev(AT(10, "السرعه", "السرعة") + 0.25, "found", 9);
   { const tf = AT(11, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(11, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
