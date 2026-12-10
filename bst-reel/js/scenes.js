@@ -73,7 +73,7 @@ SCENES.tree = (t) => {
     withT(TP[i][0], TP[i][1], s, s, 0, () => node(0, 0, v, found ? C.teal : onp ? "#d99a1e" : i === 0 ? C.navy : C.teal2, a * clamp(s * 2) * gone(i), { ring: found ? C.teal : 0, glow: found ? imp(t, tF, 0.9) : 0 })); });
   if (inS && t >= L0(3) + 0.05) { // the probe chip "40" rides next to the current node
     const tg = [s1, s2, s3], k = step, [x, y] = chip(k ? off(TP[PR[k - 1]]) : HOME, off(TP[PR[k]]), eio(P(t, tg[k], 0.35)));
-    const s = pop(t, L0(3) + 0.05, 0.45); withT(x, y, s, s, 0, () => { fillRR(-46, -32, 92, 64, 16, C.gold, a * clamp(s * 2), 8); T("40", 0, 2, { size: 34, fam: "mono", color: "#fff", a: a * clamp(s * 2) }); });
+    const s = pop(t, L0(3) + 0.05, 0.45), cq = a * clamp(s * 2) * (1 - P(t, tF + 0.2, 0.3)); if (cq > 0) withT(x, y, s, s, 0, () => { fillRR(-46, -32, 92, 64, 16, C.gold, cq, 8); T("40", 0, 2, { size: 34, fam: "mono", color: "#fff", a: cq }); });
     if (t >= s1) ring(TP[PR[k]][0], TP[PR[k]][1], 56, C.gold, 5, a * (t >= tF ? 0 : 1));
     const d1 = win(t, AT(3, "أصغر") - 0.1, s2 + 0.4, 0.12); if (d1 > 0) T("⬅️", TP[0][0] - 110, TP[0][1] - 30, { size: 46, a: a * d1 });
     const d2 = win(t, AT(4, "أكبر") - 0.1, s3 + 0.4, 0.12); if (d2 > 0) T("➡️", TP[1][0], TP[1][1] + 75, { size: 40, a: a * d2 });
@@ -126,7 +126,7 @@ SCENES.stick = (t) => {
   popPill(t, tW + 0.6, 470, 1095, 560, 60, "🐢 صارت متل القائمة المرتبطة", C.red, "#fff", a * (1 - P(t, tB, 0.3)), { size: 30 });
   const bal = pop(t, tB + 0.3, 0.5); if (bal > 0) withT(870, 650, bal, bal, Math.sin(t * 3) * 0.08, () => T("⚖️", 0, 0, { size: 70, a: a * clamp(bal * 2) }));
   popPill(t, AT(8, "AVL") - 0.15, 540, 1070, 280, 80, "AVL ⚖️", C.teal, "#fff", a, { size: 40, fam: "mono" });
-  popPill(t, AT(8, "AVL") + 0.45, 210, 660, 230, 56, "⚡ 3 خطوات", C.navy, "#fff", a, { size: 28 });
+  popPill(t, tB + 0.9, 210, 660, 230, 56, "⚡ 3 خطوات", C.navy, "#fff", a, { size: 28 });
 };
 // ---------- line 9: database indexes (a B-Tree)
 const BB = [[540, 800, ["30", "60"]], [250, 950, ["10", "20"]], [540, 950, ["40", "50"]], [830, 950, ["70", "80"]]];
