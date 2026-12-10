@@ -22,7 +22,7 @@ function stamp(x, y, txt, t, t0, a, w = 640, sz = 64) { const k = P(t, t0, 0.28)
 
 // ---------- hook: the phone splashes into water… gets buried in rice… «✋ وقّف!»
 function hookArt(t) { const a = 1 - P(t, L0(1) - 0.35, 0.35); if (a <= 0) return;
-  const tW = Math.max(0.5, AT(0, "الماء") - 0.35), tR = AT(0, "فدفنته") - 0.15, tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
+  const tW = Math.max(0.5, AT(0, "الماء") - 0.35), tR = AT(0, "فوضعته") - 0.15, tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
   const wa = a * (1 - P(t, tR, 0.35)), ra = a * P(t, tR, 0.35);
   // the water tank
   if (wa > 0) { fillRR(240, 880, 600, 440, 40, "#ffffff", wa * 0.9, 16); strokeRR(240, 880, 600, 440, 40, hexA(WATER, 0.5), 4, wa); waterBox(250, 890, 830, 1310, 960, t, wa); }
@@ -128,7 +128,7 @@ SCENES.outro = (t) => {
 SCENES.order = ["stage", "analogy", "tip", "who", "rate", "outro"];
 window.collectSfx = () => {
   const e = [], ev = (t, k, v = 0) => e.push({ t: +t.toFixed(3), k, v });
-  { const tW = Math.max(0.5, AT(0, "الماء") - 0.35), tR = AT(0, "فدفنته") - 0.15, tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
+  { const tW = Math.max(0.5, AT(0, "الماء") - 0.35), tR = AT(0, "فوضعته") - 0.15, tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
     ev(0.02, "hit"); ev(0.05, "pop"); ev(tW, "swish", 1); ev(tW + 0.35, "drop", 0); ev(tW + 0.4, "hit"); ev(tR, "swish", 2); for (let i = 0; i < 8; i++) ev(tR + 0.3 + i * 0.14, "tick", i); ev(tS + 0.28, "hit"); ev(tS + 0.3, "no", 0); ev(tK, "no", 1); }
   ev(L0(1) - 0.35, "swish", 0); for (let i = 0; i < 4; i++) ev(AT(1, "يسحب") - 0.15 + i * 0.12, "card", i);
   ev(L0(2) - 0.1, "pop", 2); ev(L0(2) + 0.1, "swish", 1);
