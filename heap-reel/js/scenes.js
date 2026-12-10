@@ -23,14 +23,14 @@ function patient(x, y, e, v, a, s = 1, glow = 0) { if (a <= 0) return; withT(x, 
 SCENES.hook = (t) => {
   const ha = 1 - P(t, L0(1) - 0.25, 0.35); if (ha <= 0) return;
   const tA = Math.max(0.9, AT(0, "الأخطر", "الاخطر") - 0.1), tJ = Math.max(tA + 0.6, AT(0, "يدخل") - 0.1), tL = AT(0, "حتى") - 0.1, tQ = AT(0, "فكيف") - 0.1;
-  fillRR(40, 560, 1000, 560, 30, "#ffffff", ha * 0.9, 18); T("🏥 الطوارئ", 110, 608, { size: 30, color: C.mut, align: "left", a: ha });
-  T("🚪", 960, 700, { size: 90, a: ha }); seg(80, 805, 1000, 805, C.line, 3, ha);
-  PQ.forEach(([e, v], i) => { const s = pop(t, 0.15 + i * 0.2, 0.45); patient(QX[i], 700, e, v, ha * clamp(s * 2), s); });
-  T("⬅️ حسب الوصول", 600, 850, { size: 28, color: C.mut, a: ha * P(t, 0.8, 0.3) * (1 - P(t, tJ, 0.3)) });
+  fillRR(40, 560, 1000, 560, 30, "#ffffff", ha * 0.9, 18); T("🏥 الطوارئ", 110, 594, { size: 30, color: C.mut, align: "left", a: ha });
+  T("🚪", 960, 715, { size: 90, a: ha }); seg(80, 820, 1000, 820, C.line, 3, ha);
+  PQ.forEach(([e, v], i) => { const s = pop(t, 0.15 + i * 0.2, 0.45); patient(QX[i], 715, e, v, ha * clamp(s * 2), s); });
+  T("⬅️ حسب الوصول", 600, 862, { size: 28, color: C.mut, a: ha * P(t, 0.8, 0.3) * (1 - P(t, tJ, 0.3)) });
   // the ambulance patient: pops in last, then jumps over everyone to the door
-  const s = pop(t, tA, 0.45); if (s > 0) { const u = eio(P(t, tJ, 0.7)), x = lerp(QX[3], 950, u), y = 700 - Math.sin(u * Math.PI) * 170, sc = s * lerp(1, 0.75, u);
-    if (t >= tL) { ctx.save(); ctx.setLineDash([10, 9]); strokeRR(QX[3] - 75, 615, 150, 170, 24, C.mut, 3, ha * 0.6); ctx.restore(); T("وصل آخر", QX[3], 700, { size: 28, color: C.mut, a: ha * P(t, tL, 0.3) }); }
-    patient(x, y, "🚑", 9, ha * clamp(s * 2), sc, imp(t, tA, 0.8) + (u > 0 && u < 1 ? 0.6 : 0)); if (u >= 1) T("👑", 950, 590, { size: 44, a: ha }); }
+  const s = pop(t, tA, 0.45); if (s > 0) { const u = eio(P(t, tJ, 0.7)), x = lerp(QX[3], 950, u), y = 715 - Math.sin(u * Math.PI) * 170, sc = s * lerp(1, 0.75, u);
+    if (t >= tL) { ctx.save(); ctx.setLineDash([10, 9]); strokeRR(QX[3] - 75, 630, 150, 170, 24, C.mut, 3, ha * 0.6); ctx.restore(); T("وصل آخر", QX[3], 715, { size: 28, color: C.mut, a: ha * P(t, tL, 0.3) }); }
+    patient(x, y, "🚑", 9, ha * clamp(s * 2), sc, imp(t, tA, 0.8) + (u > 0 && u < 1 ? 0.6 : 0)); if (u >= 1) T("👑", 950, 610, { size: 44, a: ha }); }
   popPill(t, tJ + 0.5, 540, 925, 440, 70, "🚑 فات أول!", C.red, "#fff", ha, { size: 36 });
   popPill(t, tQ, 540, 1050, 640, 76, "⚡ فوراً… بدون ما يفتّش الكل؟", C.teal, "#fff", ha, { size: 34 });
   KR(t < tJ ? "thinking" : t < tQ ? "surprised" : "thinking", 905, 1800, 310, { a: ha });
