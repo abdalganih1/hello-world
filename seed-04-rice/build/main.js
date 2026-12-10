@@ -62,18 +62,17 @@ SCENES.tip = (t) => {
 };
 // ---------- who planted it: a forwarded tip, rice in every kitchen, and the rice takes the credit
 SCENES.who = (t) => {
-  const s0 = L0(5) - 0.25, s1 = L0(6) - 0.25; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
-  const tN = AT(5, "نصيحه", "نصيحة") - 0.15, tJ = AT(5, "نجا") - 0.2, tC = AT(5, "الفضل") - 0.1, ba = a * (1 - 0.6 * P(t, tJ, 0.4));
+  const s0 = L0(5) - 0.25, s1 = L0(6) - 0.3; if (t < s0 || t > s1 + 0.4) return; const a = P(t, s0, 0.35) * (1 - P(t, s1, 0.35));
+  const tN = AT(5, "نصيحه", "نصيحة") - 0.15, tJ = AT(5, "نجا") - 0.2, tC = AT(5, "الفضل") - 0.1, tA = AT(5, "أخذ") - 0.25, ba = a * (1 - 0.6 * P(t, tJ, 0.4));
   // three forwarded bubbles
   [[650, 660], [430, 800]].forEach(([x, y], i) => { const k = pop(t, tN + i * 0.35, 0.45); if (k <= 0) return; withT(x, y, k, k, 0, () => { const q = ba * clamp(k * 2);
     fillRR(-230, -50, 460, 100, 30, i % 2 ? "#e9f7f6" : "#ffffff", q, 14); strokeRR(-230, -50, 460, 100, 30, C.line, 2, q);
     T("↪️ مُعاد توجيهها", 200, -24, { size: 20, color: C.mut, align: "right", a: q }); T("حطّه بالرز! 🍚", 0, 14, { size: 38, color: C.navy, a: q }); }); });
   // the survivor: the phone lives, the trophy flies to the rice… and is struck out
   const pa = pop(t, tJ, 0.45); if (pa > 0) { const q = a * clamp(pa * 2); bowl(330, 1210, 150, q); riceHeap(330, 1210, 150, 150, 1, q, 260); phone(760, 1120, 0.5 * pa, q, 0.06, { ok: 1, ic: "😌" }); }
-  const tr = eio(P(t, tC - 0.2, 0.6)); if (tr > 0) { const x = lerp(760, 330, tr), y = lerp(960, 1010, tr) - Math.sin(tr * Math.PI) * 80; T("🏆", x, y, { size: 80, a }); }
-  popPill(t, tC + 0.3, 540, 1330, 440, 72, "🏆 الفضل للرز؟ 🤔", C.gold, "#fff", a * (1 - P(t, tC + 1.4, 0.3)), 34);
-  if (t >= tC + 1.4) { const x = P(t, tC + 1.4, 0.3); seg(250, 1010, lerp(250, 410, x), 1010, C.red, 8, a); }
-  popPill(t, tC + 1.5, 540, 1330, 600, 72, "✗ كان رح يعيش بلاه كمان", C.red, "#fff", a, 34);
+  const tr = eio(P(t, tA, 0.5)); if (tr > 0) { const x = lerp(760, 330, tr), y = lerp(960, 1010, tr) - Math.sin(tr * Math.PI) * 80; T("🏆", x, y, { size: 80, a }); }
+  if (t >= tC + 0.15) { const x = P(t, tC + 0.15, 0.25); seg(250, 1010, lerp(250, 410, x), 1010, C.red, 8, a); }
+  popPill(t, tC + 0.1, 540, 1330, 600, 72, "✗ كان رح يعيش بلاه كمان", C.red, "#fff", a, 34);
 };
 // ---------------------------------------------------------------- the stage: hook art, the table, the seedling
 SCENES.stage = (t) => {
@@ -108,7 +107,7 @@ window.collectSfx = () => {
   ev(L0(1) - 0.35, "swish", 0); for (let i = 0; i < ROWS.length; i++) ev(L0(1) + 0.05 + i * 0.12, "card", i);
   ROWS.forEach((r, i) => { ev(revealT(r), "pop", i); ev(revealT(r) + 0.35, r.ok ? "found" : "no", i); });
   ev(L0(4) - 0.25, "swish", 1); STEPS.forEach(([, , w], i) => ev(AT(4, w) - 0.2, "pop", i)); ev(AT(4, "يجف") + 0.35, "no", 3);
-  ev(L0(5) - 0.25, "swish", 3); for (let i = 0; i < 2; i++) ev(AT(5, "نصيحه", "نصيحة") - 0.15 + i * 0.35, "pop", i); ev(AT(5, "نجا") - 0.2, "card", 2); ev(AT(5, "الفضل") - 0.3, "swish", 2); ev(AT(5, "الفضل") + 0.3, "found", 1); ev(AT(5, "الفضل") + 1.4, "no", 3);
+  ev(L0(5) - 0.25, "swish", 3); for (let i = 0; i < 2; i++) ev(AT(5, "نصيحه", "نصيحة") - 0.15 + i * 0.35, "pop", i); ev(AT(5, "نجا") - 0.2, "card", 2); ev(AT(5, "أخذ") - 0.25, "swish", 2); ev(AT(5, "الفضل"), "no", 3);
   ev(L0(6) + 0.2, "swish", 3); ev(AT(6, "السرعه", "السرعة") + 0.23, "hit"); ev(AT(6, "السرعه", "السرعة") + 0.25, "found", 9);
   { const tf = AT(7, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(7, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
   return { total: TL.total, scenes: TL.scenes, events: e.sort((a, b) => a.t - b.t) };
