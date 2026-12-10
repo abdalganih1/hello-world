@@ -46,6 +46,8 @@ tiles = []
 for t in times:
     raw = subprocess.run([FF, "-v", "error", "-ss", f"{t}", "-i", a.video, "-frames:v", "1", "-vf", f"scale={a.width}:-2",
                           "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True).stdout
+    if not raw:  # a seek right at the very end can return no frame
+        continue
     img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         continue
