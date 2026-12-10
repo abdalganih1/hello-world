@@ -58,7 +58,7 @@ description: Produce finished, jaw-dropping vertical videos (Instagram Reels / T
 **سلسلة الريلات التعليمية اسمها «خوارزموسفير» (Khwarizmosphere)، والمالك هو يلي اختار الاسم.** كل ريل بالسلسلة:
 - **الشارة:** فيه شارة «خوارزموسفير · #N» فوق منطقة العناوين (y≈150): بتنط بأول الريل، وبعدين بتصغر وبتخف.
   المرجع: `seriesBadge()` بـ `js/engine.js`، ورقم الحلقة بـ `window.EPISODE` بأول `scenes.js`.
-- **الحلقات لهلق:** Linear Search #1، و Binary Search #2، و Bubble Sort #3، و Merge Sort #4، و Quick Sort #5، و Dijkstra #6 (`dijkstra-reel/`)، و BFS #7 (`bfs-reel/`)، و DFS #8 (`dfs-reel/`)، و Hash Table #9 (`hash-reel/`)، و Recursion #10 (`rec-reel/`)، و Two Pointers #11 (`tp-reel/`)، و Sliding Window #12 (`sw-reel/`)، و Dynamic Programming #13 (`dp-reel/`)، و Greedy #14 (`greedy-reel/`)، و Stack & Queue #15 (`stack-reel/`)، و Linked List #16 (`linked-reel/`).
+- **الحلقات لهلق:** Linear Search #1، و Binary Search #2، و Bubble Sort #3، و Merge Sort #4، و Quick Sort #5، و Dijkstra #6 (`dijkstra-reel/`)، و BFS #7 (`bfs-reel/`)، و DFS #8 (`dfs-reel/`)، و Hash Table #9 (`hash-reel/`)، و Recursion #10 (`rec-reel/`)، و Two Pointers #11 (`tp-reel/`)، و Sliding Window #12 (`sw-reel/`)، و Dynamic Programming #13 (`dp-reel/`)، و Greedy #14 (`greedy-reel/`)، و Stack & Queue #15 (`stack-reel/`)، و Linked List #16 (`linked-reel/`)، و Binary Search Tree #17 (`bst-reel/`).
 - **الخاتمة:** «في الـ Reel القادم. تابع تكنو إنجاز»، مع بطاقة المتابعة (`followOutro()`). **جملة الختام لازم يكون إلها `cap` بـ script.json** (`{"k": "فما الخوارزمية", "p": "التالية؟", "em": "التالية؟", "pAt": "التالية"}`): بدونه العنوان يلي قبلها بيضل ظاهر فوق بطاقة المتابعة (صارت بالحلقة 9 وانصلحت).
 
 **السلسلة التانية «مين زرعها براسك؟»:** كل حلقة بتفضح كذبة تقنية منتشرة.
