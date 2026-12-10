@@ -58,7 +58,7 @@ description: Produce finished, jaw-dropping vertical videos (Instagram Reels / T
 **سلسلة الريلات التعليمية اسمها «خوارزموسفير» (Khwarizmosphere)، والمالك هو يلي اختار الاسم.** كل ريل بالسلسلة:
 - **الشارة:** فيه شارة «خوارزموسفير · #N» فوق منطقة العناوين (y≈150): بتنط بأول الريل، وبعدين بتصغر وبتخف.
   المرجع: `seriesBadge()` بـ `js/engine.js`، ورقم الحلقة بـ `window.EPISODE` بأول `scenes.js`.
-- **الحلقات لهلق:** Linear Search #1، و Binary Search #2، و Bubble Sort #3، و Merge Sort #4، و Quick Sort #5، و Dijkstra #6 (`dijkstra-reel/`)، و BFS #7 (`bfs-reel/`).
+- **الحلقات لهلق:** Linear Search #1، و Binary Search #2، و Bubble Sort #3، و Merge Sort #4، و Quick Sort #5، و Dijkstra #6 (`dijkstra-reel/`)، و BFS #7 (`bfs-reel/`)، و DFS #8 (`dfs-reel/`).
 - **الخاتمة:** «في الـ Reel القادم. تابع تكنو إنجاز»، مع بطاقة المتابعة (`followOutro()`).
 
 **السلسلة التانية «مين زرعها براسك؟»:** كل حلقة بتفضح كذبة تقنية منتشرة.
