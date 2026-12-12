@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دليل موقع خزامى · عرض تفاعلي</title>
+<meta name="description" content="عرض تعليمي تفاعلي: كيف تتبرّع من موقع جمعية خزامى، وكيف تطلب من أطايب خزامى وتوصل طلبك عالواتساب.">
+<meta name="theme-color" content="#1d1838">
+<link rel="icon" href="img/icon-192.png">
+<meta property="og:title" content="دليل موقع خزامى">
+<meta property="og:description" content="كيف تتبرّع، وكيف تطلب من أطايب خزامى، خطوة بخطوة.">
+<meta property="og:image" content="img/logo.png">
+<style>
+@font-face{font-family:Cairo;font-weight:800;src:url(fonts/cairo-800.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Cairo;font-weight:900;src:url(fonts/cairo-900.ttf) format("truetype");font-display:swap}
+:root{
+  --bg:#17132e;--bg2:#241d4a;--ink:#f6f2ff;--mut:#b9b0dc;--lav:#8f84e0;--lav2:#6c62c4;--gold:#e7bd5c;--gold2:#c8963a;
+  --card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--ok:#3ccf8e;
+  --f:Cairo,"Noto Color Emoji",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--f);font-weight:800;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.glow{position:fixed;border-radius:50%;filter:blur(90px);opacity:.55;z-index:0;pointer-events:none}
+.g1{width:55vw;height:55vw;background:#4b3fa6;top:-20vw;right:-15vw}
+.g2{width:45vw;height:45vw;background:#7a4a9c;bottom:-22vw;left:-12vw;opacity:.35}
+.g3{width:30vw;height:30vw;background:#c8963a;bottom:-18vw;right:20vw;opacity:.12}
+
+#app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;gap:18px;padding:14px clamp(14px,2.4vw,40px)}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;cursor:pointer}
+.brand img{width:40px;height:40px;border-radius:50%;background:#fff;padding:3px}
+.brand b{font-size:17px;font-weight:900}
+.brand small{display:block;font-size:11px;color:var(--mut);margin-top:-3px}
+.tabs{display:flex;gap:6px;margin-inline-start:auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:8px 15px;border-radius:999px;font-size:14px;color:var(--mut);white-space:nowrap;border:1px solid transparent;transition:.25s}
+.tab:hover{color:var(--ink);background:var(--card)}
+.tab.on{color:#1d1838;background:linear-gradient(135deg,#f3d58c,var(--gold));box-shadow:0 6px 20px rgba(231,189,92,.25)}
+.tools{display:flex;gap:6px}
+.ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:16px;transition:.2s}
+.ic:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- stage ---------- */
+.stage{position:relative;min-height:0}
+.full,.split{position:absolute;inset:0;transition:opacity .45s,visibility .45s}
+.hide{opacity:0;visibility:hidden;pointer-events:none}
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;padding:0 clamp(16px,4vw,80px);gap:clamp(16px,3vw,60px)}
+.txt{max-width:640px;justify-self:end;width:100%}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:clamp(13px,1.2vw,17px);color:var(--gold);letter-spacing:.2px;margin-bottom:8px}
+.kick i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(231,189,92,.14);border:1px solid rgba(231,189,92,.35);font-size:14px}
+h1.t{font-size:clamp(28px,3.6vw,62px);line-height:1.2;font-weight:900;margin-bottom:clamp(14px,2.2vh,28px)}
+h1.t em{font-style:normal;color:var(--gold)}
+.bl{list-style:none;display:grid;gap:clamp(8px,1.4vh,14px)}
+.bl li{display:flex;gap:14px;align-items:flex-start;padding:clamp(10px,1.5vh,16px) 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);transition:.35s;opacity:.92}
+.bl li .n{flex:none;min-width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(143,132,224,.18);border:1px solid rgba(143,132,224,.35);font-family:var(--f)}
+.bl li b{display:block;font-size:clamp(17px,1.6vw,25px);font-weight:900;line-height:1.35}
+.bl li span{display:block;color:var(--mut);font-size:clamp(13px,1.15vw,17px);line-height:1.6;margin-top:2px}
+.bl.has li{opacity:.42;transform:scale(.985)}
+.bl.has li.on{opacity:1;transform:none;background:linear-gradient(135deg,rgba(143,132,224,.28),rgba(143,132,224,.1));border-color:rgba(231,189,92,.55);box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.bl.has li.on .n{background:linear-gradient(135deg,#f3d58c,var(--gold));color:#1d1838;border-color:transparent}
+.bl.has li.done{opacity:.7}
+.note{margin-top:16px;color:var(--mut);font-size:clamp(13px,1.1vw,16px);display:flex;gap:8px;align-items:center}
+.note b{color:var(--ink)}
+.hint{margin-top:14px;display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(231,189,92,.12);border:1px dashed rgba(231,189,92,.5);color:#f3d58c;font-size:14px;opacity:0;transition:.3s}
+.hint.on{opacity:1}
+.rise>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.rise>*:nth-child(2){animation-delay:.06s}.rise>*:nth-child(3){animation-delay:.12s}.rise>*:nth-child(4){animation-delay:.18s}.rise>*:nth-child(5){animation-delay:.24s}
+.bl.rise2 li{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.bl.rise2 li:nth-child(2){animation-delay:.08s}.bl.rise2 li:nth-child(3){animation-delay:.16s}.bl.rise2 li:nth-child(4){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+
+/* ---------- phone ---------- */
+.pcol{position:relative;height:100%;display:grid;place-items:center;min-height:0}
+.pwrap{position:relative}
+.phone{position:absolute;top:0;left:0;width:418px;height:726px;transform-origin:0 0;border-radius:60px;padding:14px;
+  background:linear-gradient(145deg,#3a3456,#121020 40%,#2a2440);box-shadow:0 0 0 2px #4a4366 inset,0 40px 90px rgba(0,0,0,.55),0 0 120px rgba(143,132,224,.25)}
+.phone:before{content:"";position:absolute;right:-3px;top:150px;width:4px;height:70px;border-radius:3px;background:#3a3456}
+.screen{position:relative;width:390px;height:698px;border-radius:46px;overflow:hidden;background:#faf8ff;isolation:isolate}
+.sbar{position:relative;height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 30px 0 34px;direction:ltr;color:#111;font:700 14px system-ui,-apple-system,sans-serif;background:#fff;z-index:3}
+.sbar .isl{position:absolute;left:50%;top:7px;width:104px;height:28px;margin-left:-52px;border-radius:20px;background:#000}
+.sbar .bt{display:flex;gap:5px;align-items:center}
+.sbar .bt i{display:block;width:24px;height:11px;border:1.5px solid #111;border-radius:3px;position:relative}
+.sbar .bt i:after{content:"";position:absolute;inset:1.5px;right:5px;background:#111;border-radius:1px}
+.vp{position:absolute;top:34px;left:0;width:390px;height:664px;overflow:hidden}
+.vw{position:absolute;inset:0;background:#faf8ff}
+.vw>img{display:block;width:390px;height:664px;object-fit:cover;object-position:top}
+.vw iframe{width:390px;height:664px;border:0;display:block;background:#fff}
+.glare{position:absolute;inset:0;border-radius:46px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.12),transparent 30%);z-index:9}
+.spot{position:absolute;z-index:5;border-radius:14px;pointer-events:none;opacity:0;
+  box-shadow:0 0 0 3px var(--gold),0 0 0 9999px rgba(18,14,40,.58);transition:left .55s cubic-bezier(.3,.9,.3,1),top .55s cubic-bezier(.3,.9,.3,1),width .55s cubic-bezier(.3,.9,.3,1),height .55s cubic-bezier(.3,.9,.3,1),opacity .35s}
+.spot.on{opacity:1}
+.spot:after{content:"";position:absolute;inset:-3px;border-radius:16px;border:3px solid var(--gold);animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.18,1.35);opacity:0}}
+.hit{position:absolute;z-index:7;cursor:pointer;border-radius:14px;display:none}
+.hit.on{display:block}
+.tip{position:absolute;z-index:8;max-width:300px;padding:9px 14px;border-radius:14px;background:#1d1838;color:#fff;font:900 15px/1.4 var(--f);white-space:nowrap;
+  box-shadow:0 12px 30px rgba(0,0,0,.35);border:1.5px solid var(--gold);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none}
+.tip.on{opacity:1;transform:none}
+.tip:before{content:"";position:absolute;left:var(--ax,50%);width:12px;height:12px;background:#1d1838;transform:translateX(-50%) rotate(45deg);border:1.5px solid var(--gold)}
+.tip.below:before{top:-7px;border-right:0;border-bottom:0}
+.tip.above:before{bottom:-7px;border-left:0;border-top:0}
+.finger{position:absolute;z-index:10;width:0;height:0;pointer-events:none;opacity:0}
+.finger .dot{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.55);border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.finger .rip{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:3px solid var(--gold);opacity:0}
+
+/* whatsapp-like chat (generic) */
+.wa{position:absolute;inset:0;display:flex;flex-direction:column;background:#efe7dc;font-family:var(--f)}
+.wa-top{height:58px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:#1f6f5c;color:#fff}
+.wa-top .bk{font-size:28px;line-height:1;margin-left:2px}
+.wa-top img{width:38px;height:38px;border-radius:50%;background:#fff;padding:2px}
+.wa-top b{font-size:15px;display:block}
+.wa-top small{font-size:11px;opacity:.8}
+.wa-body{flex:1;position:relative;padding:14px 12px;background:radial-gradient(circle at 20% 20%,rgba(0,0,0,.035) 2px,transparent 3px) 0 0/26px 26px,#efe7dc;overflow:hidden}
+.wa-day{margin:0 auto 12px;width:max-content;padding:3px 12px;border-radius:8px;background:#fff8e6;color:#776;font-size:11px}
+.wa-bubble{margin-right:auto;margin-left:0;max-width:300px;background:#d9fdd3;border-radius:12px 12px 12px 3px;padding:8px 11px 5px;color:#111;font-size:12.5px;line-height:1.6;white-space:pre-wrap;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+.wa-bubble .meta{display:block;text-align:left;direction:ltr;font-size:10px;color:#667;margin-top:2px}
+.wa-bubble .meta i{font-style:normal;color:#34b7f1;font-weight:900}
+.wa-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px}
+.wa-field{flex:1;background:#fff;border-radius:20px;padding:9px 14px;color:#111;font-size:12.5px;line-height:1.6;white-space:pre-wrap;min-height:40px}
+.wa-field .ph{color:#999}
+.wa-fill{display:block}
+.wa-fill u{text-decoration:none;color:#1f6f5c}
+.wa-fill .cur{display:inline-block;width:2px;height:15px;background:#1f6f5c;vertical-align:middle;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.wa-send{flex:none;width:44px;height:44px;border-radius:50%;background:#1f9e7a;display:grid;place-items:center;color:#fff;font-size:18px}
+
+/* phone home screen */
+.hm{position:absolute;inset:0;background:linear-gradient(160deg,#6a5fd0,#2f2a6b 55%,#191536);padding:26px 22px 0;font-family:system-ui,sans-serif;direction:ltr}
+.hm-g{display:grid;grid-template-columns:repeat(4,66px);justify-content:space-between;row-gap:26px}
+.hm-a{width:66px;text-align:center;color:#fff;font-size:11px}
+.hm-a i{display:block;width:62px;height:62px;margin:0 auto 5px;border-radius:16px;background:var(--c);opacity:.85;box-shadow:inset 0 -8px 16px rgba(0,0,0,.12)}
+.hm-k i{background:#fff url(img/icon-192.png) center/86% no-repeat;opacity:1}
+.hm-k.pop i{animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+.hm-k b{font:900 12px var(--f)}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+.hm-dock{position:absolute;left:14px;right:14px;bottom:14px;height:86px;border-radius:30px;background:rgba(255,255,255,.18);display:flex;justify-content:space-around;align-items:center}
+.hm-dock i{width:58px;height:58px;border-radius:15px;background:var(--c);opacity:.8}
+.hm-note{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:10px;align-items:center;padding:12px;border-radius:22px;background:rgba(250,248,255,.92);color:#111;box-shadow:0 10px 30px rgba(0,0,0,.3);direction:rtl;animation:drop .6s cubic-bezier(.3,1.3,.5,1) both}
+.hm-note img{width:40px;height:40px;border-radius:10px}
+.hm-note b{font:900 14px var(--f);display:block}
+.hm-note span{font:800 12.5px var(--f);color:#444}
+.hm-note small{margin-right:auto;align-self:flex-start;color:#888;font:600 11px system-ui}
+@keyframes drop{from{transform:translateY(-120%)}}
+
+/* ---------- full slides ---------- */
+.full{display:grid;place-items:center;padding:10px clamp(16px,4vw,80px)}
+.sec{width:100%;max-width:1400px}
+.cover{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(20px,4vw,70px);align-items:center}
+.medal{width:clamp(84px,9vw,130px);height:clamp(84px,9vw,130px);border-radius:50%;background:#fff;padding:8%;box-shadow:0 0 0 6px rgba(231,189,92,.35),0 0 60px rgba(231,189,92,.35);margin-bottom:18px;animation:float 6s ease-in-out infinite}
+.medal img{width:100%;height:100%;object-fit:contain}
+@keyframes float{50%{transform:translateY(-8px)}}
+.cover h1{font-size:clamp(34px,5.2vw,88px);line-height:1.12;font-weight:900}
+.cover h1 em{font-style:normal;background:linear-gradient(135deg,#f6dc98,var(--gold) 50%,#c8963a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover p{color:var(--mut);font-size:clamp(15px,1.5vw,22px);line-height:1.8;margin:14px 0 24px;max-width:600px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
+.chip{direction:ltr;padding:8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font:800 15px var(--f)}
+.go{display:inline-flex;align-items:center;gap:12px;padding:16px 30px;border-radius:18px;font-size:clamp(17px,1.5vw,22px);font-weight:900;color:#1d1838;background:linear-gradient(135deg,#f6dc98,var(--gold));box-shadow:0 18px 40px rgba(231,189,92,.3);transition:.2s}
+.go:hover{transform:translateY(-2px)}
+.keys{margin-top:18px;color:var(--mut);font-size:13px}
+.keys kbd{font:800 12px var(--f);padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);margin:0 2px}
+.devs{position:relative;aspect-ratio:16/11;width:100%}
+.lap{position:absolute;left:0;top:6%;width:84%}
+.lap .lid{border-radius:18px 18px 4px 4px;background:#16132a;padding:2.2%;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 2px #3a3456 inset}
+.lap .lid img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:6px}
+.lap .base{height:14px;margin:0 -6%;border-radius:0 0 18px 18px;background:linear-gradient(#3a3456,#1c1830)}
+.mini{position:absolute;right:0;bottom:0;width:30%;aspect-ratio:418/726;border-radius:14%/8%;padding:3.3%;background:linear-gradient(145deg,#3a3456,#121020);box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:11%/6.5%}
+.devs .lap{animation:float 7s ease-in-out infinite}
+.devs .mini{animation:float 6s ease-in-out -2s infinite}
+
+.chap{text-align:center;display:grid;justify-items:center}
+.chap .num{font-size:clamp(14px,1.3vw,18px);color:var(--gold);margin-bottom:10px}
+.chap h1{font-size:clamp(44px,7vw,120px);font-weight:900;line-height:1.1}
+.chap h1 em{font-style:normal;background:linear-gradient(135deg,#f6dc98,var(--gold) 50%,#c8963a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chap p{color:var(--mut);font-size:clamp(16px,1.6vw,24px);margin-top:10px}
+.flow{display:flex;align-items:center;gap:clamp(8px,1.4vw,22px);margin-top:clamp(24px,5vh,60px);flex-wrap:wrap;justify-content:center}
+.flow .st{display:grid;justify-items:center;gap:10px;width:clamp(130px,14vw,210px);padding:clamp(14px,2.4vh,26px) 12px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+.flow .st i{font-style:normal;font-size:clamp(30px,3vw,46px)}
+.flow .st b{font-size:clamp(15px,1.4vw,21px)}
+.flow .st small{color:var(--mut);font-size:clamp(12px,1vw,15px)}
+.flow .ar{font-size:clamp(20px,2vw,32px);color:var(--gold)}
+.rise .flow>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.flow>*:nth-child(2){animation-delay:.15s!important}.flow>*:nth-child(3){animation-delay:.3s!important}.flow>*:nth-child(4){animation-delay:.45s!important}.flow>*:nth-child(5){animation-delay:.6s!important}
+.ringbox{height:clamp(220px,40vh,420px);width:100%;perspective:1500px;display:grid;place-items:center;margin-top:clamp(10px,3vh,40px)}
+.ring{position:relative;width:150px;height:295px;transform-style:preserve-3d;animation:spin 36s linear infinite}
+.ring img{position:absolute;inset:0;width:150px;height:295px;border-radius:16px;backface-visibility:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+@keyframes spin{from{transform:rotateX(-6deg) rotateY(0)}to{transform:rotateX(-6deg) rotateY(-360deg)}}
+@keyframes spinm{from{transform:scale(.62) rotateX(-6deg) rotateY(0)}to{transform:scale(.62) rotateX(-6deg) rotateY(-360deg)}}
+
+.recap{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.5vw,40px)}
+.recap h1{grid-column:1/-1;text-align:center;font-size:clamp(30px,4vw,64px);font-weight:900}
+.recap h1 em{font-style:normal;color:var(--gold)}
+.rc{padding:clamp(16px,2.6vw,34px);border-radius:28px;background:var(--card);border:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}
+.rc h2{font-size:clamp(20px,2vw,32px);font-weight:900;margin-bottom:12px}
+.rc ol{list-style:none;display:grid;gap:10px;counter-reset:s}
+.rc li{counter-increment:s;display:flex;gap:10px;align-items:center;font-size:clamp(14px,1.3vw,19px)}
+.rc li:before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f3d58c,var(--gold));color:#1d1838;font-size:14px}
+.qr{display:grid;justify-items:center;gap:8px}
+.qr img{width:clamp(110px,11vw,170px);border-radius:16px;background:#fff;padding:8px}
+.qr span{direction:ltr;font-size:clamp(12px,1vw,15px);color:var(--mut)}
+.thanks{grid-column:1/-1;text-align:center;color:var(--mut);font-size:clamp(14px,1.3vw,18px)}
+.thanks b{color:var(--ink)}
+.credit{grid-column:1/-1;text-align:center;font-size:12px;color:rgba(185,176,220,.6)}
+.credit a{color:inherit}
+
+.live-tabs{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.live-tabs button{padding:12px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:16px;font-weight:900}
+.live-tabs button.on{background:linear-gradient(135deg,#f3d58c,var(--gold));color:#1d1838;border-color:transparent}
+.live-qr{margin-top:18px;display:flex;gap:16px;align-items:center;color:var(--mut);font-size:15px}
+.live-qr img{width:120px;border-radius:14px;background:#fff;padding:6px}
+
+/* ---------- bottom bar ---------- */
+.bot{display:flex;align-items:center;gap:14px;padding:10px clamp(14px,2.4vw,40px) 16px}
+.nav{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:16px;font-size:16px;font-weight:900;background:var(--card);border:1px solid var(--line);transition:.2s}
+.nav:hover{background:rgba(255,255,255,.12)}
+.nav.nx{background:linear-gradient(135deg,var(--lav),var(--lav2));border-color:transparent;box-shadow:0 10px 26px rgba(108,98,196,.35)}
+.nav:disabled{opacity:.3;cursor:default}
+.mid{flex:1;display:grid;gap:8px;justify-items:center}
+.dots{display:flex;gap:7px}
+.dots i{width:8px;height:8px;border-radius:9px;background:rgba(255,255,255,.22);transition:.3s}
+.dots i.on{width:26px;background:var(--gold)}
+.dots i.done{background:rgba(231,189,92,.5)}
+.prog{width:100%;max-width:560px;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#f3d58c);transition:width .5s}
+.cnt{font-size:13px;color:var(--mut);min-width:54px;text-align:center}
+
+/* ---------- portrait / small ---------- */
+@media (max-width:900px),(orientation:portrait){
+  .top{gap:10px;padding:10px 12px}
+  .brand small,.brand b{display:none}
+  .tab{padding:6px 11px;font-size:13px}
+  .tools .ic.hm-only{display:none}
+  .split{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:stretch;padding:4px 14px 0;gap:6px}
+  .txt{justify-self:stretch;max-width:none}
+  .kick{margin-bottom:2px}
+  h1.t{font-size:clamp(22px,6vw,34px);margin-bottom:8px}
+  .bl.has li:not(.on){display:none}
+  .bl:not(.has) li:nth-child(n+3){display:none}
+  .bl li{padding:9px 12px;gap:10px}
+  .bl li .n{min-width:38px;height:38px;font-size:18px;border-radius:11px}
+  .bl li b{font-size:16px}.bl li span{font-size:13px}
+  .note,.hint,.live-qr{display:none}
+  .live-tabs{margin-top:8px}
+  .live-tabs button{padding:8px 12px;font-size:14px}
+  .cover{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center}
+  .cover p{margin:10px auto 16px}
+  .chips{justify-content:center;margin-bottom:16px}
+  .devs{max-width:420px;order:-1;width:70%}
+  .cover h1{font-size:clamp(28px,8vw,44px)}
+  .medal{display:none}
+  .keys{display:none}
+  .recap{grid-template-columns:minmax(0,1fr)}
+  .ring{transform:scale(.62)}.ringbox{height:300px}
+  .ring{animation-name:spinm}
+  .full{overflow:hidden}
+  .flow .ar{display:none}.flow .st{width:30%;padding:12px 6px}
+  .rc{grid-template-columns:1fr auto;padding:16px}
+  .qr img{width:96px}
+  .bot{padding:8px 12px 12px;gap:8px}
+  .nav{padding:10px 14px;font-size:14px}
+  .nav .lbl{display:none}
+  .cnt{display:none}
+}
+@media (max-height:620px) and (orientation:landscape){
+  .bl li span{display:none}
+  .top{padding:8px 16px}.bot{padding:6px 16px 8px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+
+<div id="app">
+  <header class="top">
+    <div class="brand" data-jump="0"><img src="img/logo.png" alt=""><div><b>دليل موقع خزامى</b><small>عرض تعليمي تفاعلي</small></div></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="tools">
+      <button class="ic" id="snd" title="الصوت (M)">🔊</button>
+      <button class="ic hm-only" id="fs" title="ملء الشاشة (F)">⛶</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="full" id="full"><div class="sec" id="fullIn"></div></section>
+    <section class="split hide" id="split">
+      <div class="txt" id="txt"></div>
+      <div class="pcol" id="pcol">
+        <div class="pwrap" id="pwrap">
+          <div class="phone" id="phone">
+            <div class="screen">
+              <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bt">5G <i></i></span></div>
+              <div class="vp" id="vp">
+                <div class="spot" id="spot"></div>
+                <div class="hit" id="hit"></div>
+                <div class="tip" id="tip"></div>
+                <div class="finger" id="finger"><div class="rip"></div><div class="dot"></div></div>
+              </div>
+              <div class="glare"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bot">
+    <button class="nav" id="prev">→ <span class="lbl">السابق</span></button>
+    <div class="mid"><div class="dots" id="dots"></div><div class="prog"><i id="prog"></i></div></div>
+    <span class="cnt" id="cnt"></span>
+    <button class="nav nx" id="next"><span class="lbl">التالي</span> ←</button>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================ content */
+// Button rectangles are in the phone viewport's own pixels (390 × 664), measured on the live site.
+const R = {
+  navStore:[72,12,145,42], menu:[18,12,46,42], donate:[20,590,351,52],
+  copy:[74,260,81,44], toast1:[45,528,300,48], bank:[44,404,302,206],
+  tiles:[62,416,266,76], zakat:[242,418,80,70], toast2:[70,528,250,48],
+  qr:[22,72,346,388],
+  browse:[16,452,358,52], ask:[16,514,358,50],
+  order1:[30,377,98,42], add7:[134,375,42,42], bar1:[88,575,288,74], fist:[319,350,42,42],
+  view:[98,597,105,44], qty:[18,116,104,46], total:[18,514,354,46], send:[20,565,350,52]
+};
+const MSG_HEAD = "السلام عليكم 🌿\nأرغب بطلب من جمعية خزامى:\n\n1) أقراص تمر × 1 = 6,000 ل.س\n2) معمول فستق × 1 = 10,000 ل.س\n\nالمجموع: 16,000 ل.س\n\n";
+const NAME = "أبو محمد", ADDR = "استلام من مقرّ الجمعية";
+
+const CH = [
+  {t:"البداية", s:0}, {t:"التبرّع", s:2}, {t:"أطايب خزامى", s:7}, {t:"واتساب", s:11}, {t:"التطبيق", s:12}, {t:"جرّب بنفسك", s:13}
+];
+
+const S = [
+  {k:"cover"},
+  {k:"phone", kick:["👀","khuzama.cc"], t:"الموقع <em>بنظرة وحدة</em>",
+    bl:[["🛍️","أطايب خزامى","زر المتجر فوق: حلويات ومعمول من إنتاج الجمعية"],["☰","القائمة","كل الأقسام: من نحن، المشاريع، القصص، التبرّع"],["💜","تبرّع الآن","أقصر طريق لقسم التبرّع"]],
+    note:"بيشتغل عالموبايل والكمبيوتر، وبيتثبّت كتطبيق.",
+    st:[{s:"h_hero"},{spot:"navStore",tip:"أطايب خزامى",b:0},{spot:"menu",tip:"القائمة",b:1},{spot:"donate",tip:"تبرّع الآن",b:2}]},
+
+  {k:"chap", n:"القسم الأول", t:"كيف <em>تتبرّع</em>؟", p:"3 خطوات من موبايلك… وتبرّعك بيوصل لأسرة محتاجة",
+    flow:[["👆","تبرّع الآن","من أول الصفحة"],["📋","انسخ الرقم","شام كاش أو بنك البركة"],["🏷️","اختار النوع","زكاة · صدقة · كفالة"]]},
+  {k:"phone", kick:["1","التبرّع · الخطوة الأولى"], t:"اكبس <em>«تبرّع الآن»</em>",
+    bl:[["👆","من أول الصفحة","الزر البنفسجي تحت التعريف بالجمعية"],["⬇️","بينزلك لقسم التبرّع","كل طرق التبرّع بمكان واحد"]],
+    st:[{s:"h_hero",spot:"donate",tip:"اكبس هون",tap:1,b:0},{s:"h_sham",a:"scroll",b:1}]},
+  {k:"phone", kick:["2","التبرّع · الخطوة التانية"], t:"انسخ رقم <em>شام كاش</em>",
+    bl:[["📋","كبسة «نسخ»","الرقم بينسخ لحاله، ما في داعي تكتبه"],["📱","افتح تطبيق شام كاش","تحويل ← الصق الرقم ← حط المبلغ"],["🏦","أو حوّل عالبنك","رقم حساب الجمعية ببنك البركة كمان بينسخ بكبسة"]],
+    st:[{s:"h_sham",spot:"copy",tip:"نسخ",tap:1,b:0},{s:"h_sham_copied",a:"fade",spot:"toast1",tip:"انتسخ الرقم ✓",b:1},{s:"h_sham",a:"fade",spot:"bank",tip:"بنك البركة",b:2}]},
+  {k:"phone", kick:["3","التبرّع · الخطوة التالتة"], t:"اختار <em>نوع تبرّعك</em>",
+    bl:[["🏷️","لكل تبرّع رمز","00 زكاة · 01 صدقة · 02 كفالة أيتام"],["👆","اكبس عالنوع","رمزه بينسخ لحاله"],["📝","الصقه بملاحظة التحويل","هيك بيروح تبرّعك للمكان اللي اخترته"]],
+    st:[{s:"h_codes",a:"scroll",spot:"tiles",tip:"زكاة · صدقة · كفالة",b:0},{spot:"zakat",tip:"زكاة",tap:1,b:1},{s:"h_codes_sel",a:"fade",spot:"toast2",tip:"انتسخ رمز الزكاة: 00",b:2}]},
+  {k:"phone", kick:["📷","طريقة أسرع"], t:"أو <em>امسح الباركود</em>",
+    bl:[["📷","من تطبيق شام كاش","امسح الباركود وكمّل التحويل"],["💾","عم تتصفّح من نفس الموبايل؟","احفظ صورة الباركود وافتحها من التطبيق"]],
+    note:"💜 تبرّعك، مهما كان صغير، بيوصل لأسرة محتاجة.",
+    st:[{s:"h_qr",a:"scroll",spot:"qr",tip:"امسح من شام كاش"}]},
+
+  {k:"chap", n:"القسم التاني", t:"<em>أطايب خزامى</em>", p:"حلويات ومعمول بيتي طازج من إنتاج الجمعية… وكل طلب بيدعم أسرة", ring:1},
+  {k:"phone", kick:["1","المتجر · الخطوة الأولى"], t:"ادخل <em>أطايب خزامى</em>",
+    bl:[["🛍️","الزر فوق بكل الصفحات","«أطايب خزامى» بالشريط العلوي"],["🔗","أو افتحه مباشرة","store.khuzama.cc"],["💬","عندك سؤال؟","«اسألنا عبر واتساب» من أول صفحة المتجر"]],
+    st:[{s:"h_hero",spot:"navStore",tip:"اكبس هون",tap:1,b:0},{s:"s_hero",a:"push",spot:"browse",tip:"تصفّح المنتجات",b:1},{spot:"ask",tip:"اسألنا عبر واتساب",b:2}]},
+  {k:"phone", kick:["2","المتجر · الخطوة التانية"], t:"اختار <em>أصنافك</em>",
+    bl:[["🖼️","كل صنف بصورته وسعره","معمول، أقراص، فطائر، بيتزا…"],["⚡","«اطلب» = طلب سريع","صنف واحد؟ بتنفتح واتساب برسالة جاهزة"],["🛍️","زر الكيس = حط بالسلّة","لتطلب كذا صنف بطلب واحد"]],
+    st:[{s:"s_grid",a:"scroll",b:0},{spot:"order1",tip:"اطلب",b:1},{spot:"add7",tip:"حط بالسلّة",tap:1,b:2},{s:"s_add1",a:"fade",spot:"bar1",tip:"صار بسلّتك صنف",b:2},{s:"s_add2",a:"scroll",spot:"fist",tip:"وصنف تاني ✓",b:2}]},
+  {k:"phone", kick:["3","المتجر · الخطوة التالتة"], t:"راجع <em>سلّتك</em>",
+    bl:[["🧺","«عرض السلّة»","الشريط تحت بيوريك عدد الأصناف والمجموع"],["➕","عدّل الكمية","زيد أو نقّص أو شيل صنف"],["🧾","المجموع جاهز","بتعرف حسابك قبل ما ترسل"]],
+    st:[{s:"s_add2",spot:"view",tip:"عرض السلّة",tap:1,b:0},{s:"s_cart",a:"sheet",spot:"qty",tip:"− الكمية +",b:1},{spot:"total",tip:"المجموع",b:2}]},
+  {k:"phone", kick:["4","المتجر · الخطوة الأخيرة"], t:"أرسل الطلب <em>عبر واتساب</em>",
+    bl:[["💬","كبسة وحدة","«أرسل الطلب عبر واتساب»"],["📝","الرسالة جاهزة","الأصناف والكميات والمجموع مكتوبين"],["✍️","زيد اسمك وعنوانك","أو كيف بدك تستلم طلبك"],["✅","أرسل","والجمعية بتتواصل معك لتأكيد الطلب"]],
+    st:[{s:"s_cart",spot:"send",tip:"أرسل الطلب عبر واتساب",tap:1,b:0},{s:"wa0",a:"push",spot:".wa-field",tip:"الرسالة جاهزة",b:1},{s:"wa1",a:"none",spot:".wa-fill",tip:"اسمك وعنوانك",b:2},{spot:".wa-send",tip:"إرسال",tap:1,b:3},{s:"wa2",a:"fade",spot:".wa-bubble",tip:"وصل طلبك ✓✓",b:3}]},
+  {k:"phone", kick:["📲","خطوة إضافية"], t:"خلّي خزامى <em>تطبيق</em> على موبايلك",
+    bl:[["🤖","أندرويد","بيطلعلك «ثبّت التطبيق» أول ما تفوت عالموقع"],["🍎","آيفون","من Safari: مشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»"],["🔔","فعّل الإشعارات","ليوصلك كل جديد من الجمعية"]],
+    st:[{s:"home0",b:0},{s:"home1",a:"none",spot:".hm-k",tip:"خزامى",b:1},{s:"home2",a:"none",spot:".hm-note",tip:"إشعار من الجمعية",b:2}]},
+  {k:"live", kick:["✨","الموقع الحقيقي"], t:"هلّق <em>جرّب بنفسك</em>",
+    bl:[["👆","الموقع شغّال جوّا الموبايل","مرّق واكبس متل ما بتعمل على موبايلك"]],
+    st:[{s:"live"}]},
+  {k:"recap"}
+];
+
+/* ============================================================ helpers */
+const $ = id => document.getElementById(id);
+const vp = $("vp"), spot = $("spot"), hit = $("hit"), tip = $("tip"), finger = $("finger");
+let cur = {s:-1, p:0}, curView = null, curState = null, busy = false, liveUrl = "https://khuzama.cc";
+const esc = s => s;
+
+function totalSteps(){ return S.reduce((a, x) => a + (x.st ? x.st.length : 1), 0); }
+function globalIndex(si, pi){ let n = 0; for (let i = 0; i < si; i++) n += S[i].st ? S[i].st.length : 1; return n + pi; }
+// each step inherits state from previous steps in the same slide
+function stateAt(si, pi){ const st = S[si].st; if (!st) return null; for (let i = pi; i >= 0; i--) if (st[i].s) return st[i].s; return null; }
+
+/* ============================================================ sound */
+let AC = null, soundOn = true;
+function ac(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(f, d, type, g, delay){
+  if (!soundOn) return; const a = ac(); if (!a) return; const t = a.currentTime + (delay || 0);
+  const o = a.createOscillator(), v = a.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g || .08, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(v).connect(a.destination); o.start(t); o.stop(t + d + .02);
+}
+const sfx = {
+  tap(){ tone(1300, .07, "sine", .09); tone(700, .09, "triangle", .05); },
+  slide(){ tone(587, .25, "sine", .045); tone(880, .3, "sine", .035, .06); },
+  ok(){ tone(1175, .25, "sine", .06); tone(1568, .35, "sine", .05, .08); },
+  send(){ tone(660, .12, "sine", .06); tone(990, .2, "sine", .06, .08); tone(1320, .3, "sine", .05, .16); }
+};
+$("snd").onclick = () => { soundOn = !soundOn; $("snd").textContent = soundOn ? "🔊" : "🔇"; };
+
+/* ============================================================ views inside the phone */
+function makeView(name){
+  const v = document.createElement("div"); v.className = "vw"; v.dataset.state = name;
+  if (name === "live") {
+    v.innerHTML = '<iframe title="موقع خزامى" src="' + liveUrl + '" allow="clipboard-write"></iframe>';
+  } else if (name.startsWith("wa")) {
+    const filled = name !== "wa0";
+    const fill = '<span class="wa-fill">الاسم: ' + (filled ? '<u class="ty" data-t="' + NAME + '"></u>' : '') + '\nالعنوان أو طريقة الاستلام: ' + (filled ? '<u class="ty" data-t="' + ADDR + '"></u><i class="cur"></i>' : '') + '</span>';
+    const msgFull = MSG_HEAD + "الاسم: " + NAME + "\nالعنوان أو طريقة الاستلام: " + ADDR;
+    v.innerHTML = '<div class="wa"><div class="wa-top"><span class="bk">‹</span><img src="img/logo.png" alt=""><div><b>جمعية خزامى</b><small>متجر أطايب خزامى</small></div></div>' +
+      '<div class="wa-body"><div class="wa-day">اليوم</div>' + (name === "wa2" ? '<div class="wa-bubble">' + msgFull + '<span class="meta">9:41 <i>✓✓</i></span></div>' : '') + '</div>' +
+      '<div class="wa-in"><div class="wa-field">' + (name === "wa2" ? '<span class="ph">اكتب رسالة</span>' : MSG_HEAD + fill) + '</div><div class="wa-send">➤</div></div></div>';
+  } else if (name.startsWith("home")) {
+    const cols = ["#ff8a65","#4fc3f7","#81c784","#ffd54f","#ba68c8","#4db6ac","#f06292","#7986cb","#a1887f","#90a4ae","#aed581","#ffb74d","#64b5f6","#e57373","#9575cd","#4dd0e1"];
+    let g = ""; for (let i = 0; i < 16; i++) {
+      if (i === 9 && name !== "home0") g += '<div class="hm-a hm-k' + (name === "home1" ? " pop" : "") + '"><i></i><b>خزامى</b></div>';
+      else if (i === 9) g += '<div class="hm-a"></div>';
+      else g += '<div class="hm-a"><i style="--c:' + cols[i] + '"></i></div>';
+    }
+    v.innerHTML = '<div class="hm"><div class="hm-g">' + g + '</div><div class="hm-dock"><i style="--c:#66bb6a"></i><i style="--c:#42a5f5"></i><i style="--c:#ef5350"></i><i style="--c:#ffca28"></i></div>' +
+      (name === "home2" ? '<div class="hm-note"><img src="img/icon-192.png" alt=""><div><b>جمعية خزامى</b><span>🎉 افتُتح موقع خزامى! اكبس وادخل</span></div><small>الآن</small></div>' : '') + '</div>';
+  } else {
+    v.innerHTML = '<img src="img/' + name + '.jpg" alt="" draggable="false">';
+  }
+  return v;
+}
+function typeIn(v){
+  const els = v.querySelectorAll(".ty"); let delay = 250;
+  els.forEach(el => { const t = el.dataset.t; for (let i = 1; i <= t.length; i++) setTimeout(() => { el.textContent = t.slice(0, i); if (i % 2) tone(1800 + (i % 5) * 60, .03, "square", .012); }, delay + i * 55); delay += t.length * 55 + 300; });
+}
+function showState(name, anim){
+  if (name === curState && curView) return Promise.resolve();
+  const old = curView, v = makeView(name); vp.insertBefore(v, spot);
+  curView = v; curState = name;
+  if (name === "wa1") typeIn(v);
+  const D = 650, E = "cubic-bezier(.45,0,.2,1)";
+  let a1 = null, a0 = null;
+  if (!old || anim === "none") { if (old) old.remove(); return Promise.resolve(); }
+  if (anim === "scroll") {
+    a1 = v.animate([{transform:"translateY(100%)"},{transform:"none"}], {duration:D, easing:E});
+    a0 = old.animate([{transform:"none"},{transform:"translateY(-100%)"}], {duration:D, easing:E, fill:"forwards"});
+  } else if (anim === "push") {
+    a1 = v.animate([{opacity:0, transform:"scale(1.06)"},{opacity:1, transform:"none"}], {duration:D, easing:E});
+    a0 = old.animate([{opacity:1},{opacity:0, transform:"scale(.96)"}], {duration:D, easing:E, fill:"forwards"});
+  } else if (anim === "sheet") {
+    a1 = v.animate([{transform:"translateY(100%)", boxShadow:"0 -20px 40px rgba(0,0,0,0)"},{transform:"none", boxShadow:"0 -20px 40px rgba(0,0,0,.25)"}], {duration:D, easing:"cubic-bezier(.2,.9,.3,1)"});
+  } else {
+    a1 = v.animate([{opacity:0},{opacity:1}], {duration:anim === "fade" ? 380 : 300});
+  }
+  return a1.finished.then(() => { old.remove(); });
+}
+
+/* ============================================================ spotlight, tip, finger */
+function rectOf(spec){
+  if (!spec) return null;
+  if (R[spec]) return R[spec];
+  const el = curView && curView.querySelector(spec); if (!el) return null;
+  let x = 0, y = 0, e = el; while (e && e !== curView) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+  return [x - 4, y - 4, el.offsetWidth + 8, el.offsetHeight + 8];
+}
+function setSpot(step){
+  const r = rectOf(step && step.spot);
+  if (!r) { spot.classList.remove("on"); tip.classList.remove("on"); hit.classList.remove("on"); return; }
+  const [x, y, w, h] = r;
+  Object.assign(spot.style, {left:x + "px", top:y + "px", width:w + "px", height:h + "px"}); spot.classList.add("on");
+  Object.assign(hit.style, {left:x + "px", top:y + "px", width:w + "px", height:h + "px"}); hit.classList.add("on");
+  tip.textContent = step.tip || ""; tip.classList.toggle("on", !!step.tip);
+  const below = y + h / 2 < 300; tip.classList.toggle("below", below); tip.classList.toggle("above", !below);
+  const tw = tip.offsetWidth, cx = x + w / 2, left = Math.max(8, Math.min(390 - 8 - tw, cx - tw / 2));
+  tip.style.left = left + "px"; tip.style.setProperty("--ax", Math.max(14, Math.min(tw - 14, cx - left)) + "px");
+  if (below) { tip.style.top = (y + h + 14) + "px"; tip.style.bottom = "auto"; }
+  else { tip.style.bottom = (664 - y + 14) + "px"; tip.style.top = "auto"; }
+}
+function tapAt(spec){
+  const r = rectOf(spec); if (!r) return Promise.resolve();
+  const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
+  finger.style.left = cx + "px"; finger.style.top = cy + "px";
+  const dot = finger.querySelector(".dot"), rip = finger.querySelector(".rip");
+  finger.animate([{opacity:0, transform:"translate(40px,50px)"},{opacity:1, transform:"none", offset:.45},{opacity:1, transform:"none", offset:.8},{opacity:0, transform:"none"}], {duration:900, easing:"ease-out"});
+  setTimeout(sfx.tap, 380);
+  dot.animate([{transform:"scale(1)"},{transform:"scale(1)", offset:.42},{transform:"scale(.72)", offset:.55},{transform:"scale(1)"}], {duration:900});
+  rip.animate([{opacity:0, transform:"scale(.6)"},{opacity:0, transform:"scale(.6)", offset:.45},{opacity:1, transform:"scale(1)", offset:.55},{opacity:0, transform:"scale(2.4)"}], {duration:900});
+  return new Promise(res => setTimeout(res, 620));
+}
+
+/* ============================================================ text side + full slides */
+function renderText(sl){
+  const bl = sl.bl.map((b, i) => '<li data-i="' + i + '"><span class="n">' + b[0] + '</span><div><b>' + b[1] + '</b><span>' + b[2] + '</span></div></li>').join("");
+  let extra = "";
+  if (sl.k === "live") extra = '<div class="live-tabs"><button data-live="https://khuzama.cc" class="on">🏠 موقع الجمعية</button><button data-live="https://store.khuzama.cc">🛍️ أطايب خزامى</button></div>' +
+    '<div class="live-qr"><img id="lq" src="img/qr-site.svg" alt=""><div>امسح الكود<br>وجرّب من موبايلك</div></div>';
+  $("txt").innerHTML = '<div class="rise"><div class="kick"><i>' + sl.kick[0] + '</i>' + sl.kick[1] + '</div><h1 class="t">' + sl.t + '</h1></div>' +
+    '<ul class="bl rise2" id="bl">' + bl + '</ul>' + (sl.note ? '<div class="note">' + sl.note + '</div>' : '') +
+    '<div class="hint" id="hint">👆 اكبس عالزر المضوّي بالموبايل</div>' + extra;
+  document.querySelectorAll("[data-live]").forEach(b => b.onclick = () => {
+    liveUrl = b.dataset.live; document.querySelectorAll("[data-live]").forEach(x => x.classList.toggle("on", x === b));
+    $("lq").src = liveUrl.includes("store") ? "img/qr-store.svg" : "img/qr-site.svg";
+    curState = null; showState("live", "push"); sfx.slide();
+  });
+}
+function markBullets(step){
+  const ul = $("bl"); if (!ul) return; const b = step && step.b != null ? step.b : -1;
+  ul.classList.toggle("has", b >= 0);
+  ul.querySelectorAll("li").forEach((li, i) => { li.classList.toggle("on", i === b); li.classList.toggle("done", b >= 0 && i < b); });
+  $("hint").classList.toggle("on", !!(step && step.tap));
+}
+function renderFull(sl){
+  const f = $("fullIn"); let h = "";
+  if (sl.k === "cover") {
+    h = '<div class="cover rise"><div><div class="medal"><img src="img/logo.png" alt="خزامى"></div>' +
+      '<div class="kick"><i>💜</i>جمعية خزامى الخيرية · حماه</div>' +
+      '<h1>دليلك لموقع <em>خزامى</em></h1>' +
+      '<p>كيف تتبرّع، وكيف تطلب من أطايب خزامى، وكيف يوصل طلبك عالواتساب… خطوة بخطوة، وعالموقع الحقيقي.</p>' +
+      '<div class="chips"><span class="chip">khuzama.cc</span><span class="chip">store.khuzama.cc</span></div>' +
+      '<button class="go" data-act="next">ابدأ العرض ←</button>' +
+      '<div class="keys"><kbd>←</kbd> <kbd>مسافة</kbd> التالي · <kbd>→</kbd> السابق · <kbd>F</kbd> ملء الشاشة</div></div>' +
+      '<div class="devs"><div class="lap"><div class="lid"><img src="img/d_home.jpg" alt=""></div><div class="base"></div></div><div class="mini"><img src="img/h_hero.jpg" alt=""></div></div></div>';
+  } else if (sl.k === "chap") {
+    h = '<div class="chap rise"><div class="num">' + sl.n + '</div><h1>' + sl.t + '</h1><p>' + sl.p + '</p>';
+    if (sl.flow) h += '<div class="flow">' + sl.flow.map((x, i) => (i ? '<span class="ar">←</span>' : '') + '<div class="st"><i>' + x[0] + '</i><b>' + x[1] + '</b><small>' + x[2] + '</small></div>').join("") + '</div>';
+    if (sl.ring) { let r = ""; for (let i = 0; i < 11; i++) r += '<img src="img/card' + i + '.jpg" alt="" style="transform:rotateY(' + (i * 360 / 11) + 'deg) translateZ(300px)">'; h += '<div class="ringbox"><div class="ring">' + r + '</div></div>'; }
+    h += '</div>';
+  } else if (sl.k === "recap") {
+    h = '<div class="recap rise"><h1>بالمختصر… <em>سهلة كتير</em></h1>' +
+      '<div class="rc"><div><h2>💜 لتتبرّع</h2><ol><li>اكبس «تبرّع الآن»</li><li>انسخ رقم شام كاش أو بنك البركة</li><li>اختار نوع التبرّع وحوّل</li></ol></div><div class="qr"><img src="img/qr-site.svg" alt=""><span>khuzama.cc</span></div></div>' +
+      '<div class="rc"><div><h2>🛍️ لتطلب</h2><ol><li>ادخل «أطايب خزامى»</li><li>حط أصنافك بالسلّة</li><li>أرسل الطلب عبر واتساب</li></ol></div><div class="qr"><img src="img/qr-store.svg" alt=""><span>store.khuzama.cc</span></div></div>' +
+      '<div class="thanks">إيدٍ وحدة ما بتصفّق… <b>بس أسرة وحدة منبنيها سوا 💜</b></div>' +
+      '<div class="credit">تصميم: عبد الغني الحمدي · <a href="https://abdalgani.com" target="_blank" rel="noopener">abdalgani.com</a></div></div>';
+  }
+  f.innerHTML = h;
+  f.querySelectorAll('[data-act="next"]').forEach(b => b.onclick = next);
+}
+
+/* ============================================================ navigation */
+function go(si, pi, how){
+  si = Math.max(0, Math.min(S.length - 1, si)); const sl = S[si];
+  const nSt = sl.st ? sl.st.length : 1; pi = Math.max(0, Math.min(nSt - 1, pi));
+  const slideChanged = si !== cur.s; const forward = globalIndex(si, pi) > globalIndex(cur.s < 0 ? 0 : cur.s, cur.p);
+  const prevSlide = cur.s; cur = {s:si, p:pi};
+  const isPhone = sl.k === "phone" || sl.k === "live";
+  $("full").classList.toggle("hide", isPhone); $("split").classList.toggle("hide", !isPhone);
+  if (slideChanged) {
+    sfx.slide();
+    if (isPhone) renderText(sl); else renderFull(sl);
+  }
+  let p = Promise.resolve();
+  if (isPhone) {
+    const step = sl.st[pi], state = stateAt(si, pi);
+    const prevStep = !slideChanged && forward ? sl.st[pi - 1] : null;
+    let anim = "fade";
+    if (forward && how !== "jump") { anim = step.s ? (step.a || (slideChanged ? (S[prevSlide] && (S[prevSlide].k === "phone") ? "scroll" : "fade") : "fade")) : "none"; }
+    if (slideChanged && (!S[prevSlide] || S[prevSlide].k !== "phone" && S[prevSlide].k !== "live")) anim = "none";
+    setSpot(null);
+    p = showState(state, anim).then(() => {
+      if (cur.s !== si || cur.p !== pi) return;
+      markBullets(step); setSpot(step);
+      if (step.s === "wa2") sfx.send(); else if (/copied|sel/.test(step.s || "")) sfx.ok();
+    });
+    markBullets(step);
+  }
+  updateChrome();
+  history.replaceState(null, "", "#" + (si + 1) + (pi ? "." + (pi + 1) : ""));
+  return p;
+}
+async function next(){
+  if (busy) return; const sl = S[cur.s];
+  if (sl.st && cur.p < sl.st.length - 1) {
+    const step = sl.st[cur.p];
+    if (step.tap) { busy = true; tip.classList.remove("on"); await tapAt(step.spot); busy = false; }
+    go(cur.s, cur.p + 1);
+  } else if (cur.s < S.length - 1) {
+    const step = sl.st && sl.st[cur.p];
+    if (step && step.tap) { busy = true; tip.classList.remove("on"); await tapAt(step.spot); busy = false; }
+    go(cur.s + 1, 0);
+  }
+}
+function prev(){
+  if (busy) return;
+  if (cur.p > 0) go(cur.s, cur.p - 1, "back");
+  else if (cur.s > 0) { const ps = S[cur.s - 1]; go(cur.s - 1, ps.st ? ps.st.length - 1 : 0, "back"); }
+}
+function updateChrome(){
+  const sl = S[cur.s], n = sl.st ? sl.st.length : 1;
+  $("dots").innerHTML = n > 1 ? Array.from({length:n}, (_, i) => '<i class="' + (i === cur.p ? "on" : i < cur.p ? "done" : "") + '"></i>').join("") : "";
+  $("prog").style.width = (100 * (globalIndex(cur.s, cur.p) + 1) / totalSteps()) + "%";
+  $("cnt").textContent = (cur.s + 1) + " / " + S.length;
+  $("prev").disabled = cur.s === 0 && cur.p === 0;
+  $("next").disabled = cur.s === S.length - 1;
+  let ci = 0; CH.forEach((c, i) => { if (cur.s >= c.s) ci = i; });
+  document.querySelectorAll(".tab").forEach((t, i) => t.classList.toggle("on", i === ci));
+}
+$("tabs").innerHTML = CH.map((c, i) => '<button class="tab" data-jump="' + c.s + '">' + c.t + '</button>').join("");
+document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => go(+b.dataset.jump, 0, "jump"));
+$("next").onclick = next; $("prev").onclick = prev;
+hit.onclick = next;
+
+addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("iframe")) return;
+  const k = e.key;
+  if (["ArrowLeft", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); next(); }
+  else if (["ArrowRight", "ArrowUp", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === "Home") go(0, 0, "jump");
+  else if (k === "End") go(S.length - 1, 0, "jump");
+  else if (k === "f" || k === "F" || k === "ب") toggleFs();
+  else if (k === "m" || k === "M") $("snd").click();
+});
+// swipe: in RTL the next page comes from the left, so a swipe to the right moves forward
+let sx = null, sy = null;
+addEventListener("touchstart", e => { if (e.target.closest(".vp")) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+addEventListener("touchend", e => {
+  if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) dx > 0 ? next() : prev();
+}, {passive:true});
+
+function toggleFs(){ if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+$("fs").onclick = toggleFs;
+
+/* ============================================================ phone fit */
+function fit(){
+  const c = $("pcol"), W = c.clientWidth, H = c.clientHeight;
+  const s = Math.max(.3, Math.min(W / 440, (H - 16) / 740, 1.25));
+  $("phone").style.transform = "scale(" + s + ")";
+  $("pwrap").style.width = (418 * s) + "px"; $("pwrap").style.height = (726 * s) + "px";
+}
+new ResizeObserver(fit).observe($("pcol")); addEventListener("resize", fit);
+
+/* ============================================================ background petals */
+(function bg(){
+  const c = $("bg"), x = c.getContext("2d"); let W, H, P = [];
+  function size(){ const d = Math.min(2, devicePixelRatio || 1); W = c.width = innerWidth * d; H = c.height = innerHeight * d; P = Array.from({length:Math.round(innerWidth / 22)}, (_, i) => ({x:Math.random() * W, y:Math.random() * H, r:(1 + Math.random() * 2.6) * d, v:(.15 + Math.random() * .45) * d, ph:Math.random() * 6, g:Math.random() < .25})); }
+  size(); addEventListener("resize", size);
+  (function loop(t){
+    x.clearRect(0, 0, W, H);
+    for (const p of P) {
+      p.y -= p.v; p.x += Math.sin(t / 1800 + p.ph) * .3; if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+      const a = .25 + .25 * Math.sin(t / 900 + p.ph);
+      x.fillStyle = p.g ? "rgba(231,189,92," + a + ")" : "rgba(180,170,255," + a + ")";
+      x.beginPath(); x.ellipse(p.x, p.y, p.r, p.r * 1.7, Math.sin(p.ph + t / 3000), 0, 7); x.fill();
+    }
+    requestAnimationFrame(loop);
+  })(0);
+})();
+
+/* ============================================================ start */
+// preload every screenshot so taps never wait on the network
+["h_hero","h_sham","h_sham_copied","h_codes","h_codes_sel","h_qr","s_hero","s_grid","s_add1","s_add2","s_cart"].forEach(n => { const i = new Image(); i.src = "img/" + n + ".jpg"; });
+(function start(){
+  const m = location.hash.match(/^#(\d+)(?:\.(\d+))?/);
+  fit(); go(m ? +m[1] - 1 : 0, m && m[2] ? +m[2] - 1 : 0, "jump");
+})();
+</script>
+</body>
+</html>
