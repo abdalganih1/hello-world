@@ -6,7 +6,7 @@ the target, every open device celebrates and redirects to https://khuzama.cc.
 
 - `start.khuzama.cc` — the ribbon page (`public/index.html`)
 - `admin.khuzama.cc` — emergency panel (`public/admin.html`): +1/+5/set count, change target, open now, reset round.
-  Protected by the `ADMIN_KEY` Worker secret.
+  Open, no password (owner request: emergency use only).
 - Target defaults to 5 (`DEFAULT_TARGET`); change it live from the admin panel.
 
-Deploy: `npx wrangler deploy` (then `npx wrangler secret put ADMIN_KEY` once).
+Deploy: `npx wrangler deploy`.

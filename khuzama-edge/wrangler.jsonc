@@ -1,0 +1,11 @@
+{
+  "name": "khuzama-edge",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "khuzama.cc/*", "zone_name": "khuzama.cc" },
+    { "pattern": "www.khuzama.cc/*", "zone_name": "khuzama.cc" },
+    { "pattern": "store.khuzama.cc/*", "zone_name": "khuzama.cc" }
+  ]
+}

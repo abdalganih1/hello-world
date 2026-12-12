@@ -41,7 +41,7 @@ body.locked #login{display:block}body.locked #panel{display:none}
 #log{font-size:.8rem;color:var(--muted);text-align:center;min-height:1.2em;margin-top:6px}
 </style>
 </head>
-<body class="locked">
+<body>
 <div class="wrap">
   <header><img src="/logo.png" alt=""><div><b>لوحة تحكم قصّ الشريط</b><span>للحالات الطارئة فقط · start.khuzama.cc</span></div></header>
 
@@ -84,7 +84,7 @@ body.locked #login{display:block}body.locked #panel{display:none}
       </div>
       <div id="log"></div>
     </div>
-    <div class="links"><a href="https://start.khuzama.cc" target="_blank">فتح صفحة الشريط</a> · <a href="#" id="out">خروج</a></div>
+    <div class="links"><a href="https://start.khuzama.cc" target="_blank">فتح صفحة الشريط</a></div>
   </div>
 </div>
 <script>
@@ -112,7 +112,6 @@ body.locked #login{display:block}body.locked #panel{display:none}
   $("#tgb").onclick = () => $("#tgv").value && call("target", +$("#tgv").value).catch(() => {});
   $("#open").onclick = () => confirm("فتح الموقع الآن وتحويل كل المتصلين إلى khuzama.cc؟") && call("open").catch(() => {});
   $("#reset").onclick = () => confirm("إعادة العداد إلى 0 والسماح للجميع بالقصّ من جديد؟") && call("reset").catch(() => {});
-  $("#out").onclick = (e) => { e.preventDefault(); localStorage.removeItem("kz_admin"); KEY = ""; document.body.classList.add("locked"); };
 
   let ws, liveOn = false;
   function live() {
@@ -120,7 +119,7 @@ body.locked #login{display:block}body.locked #panel{display:none}
     const go = () => { ws = new WebSocket("wss://" + location.host + "/ws"); ws.onmessage = (e) => { try { const d = JSON.parse(e.data); if (d.type === "state") show(d); } catch {} }; ws.onclose = () => setTimeout(go, 1500); };
     go(); setInterval(() => { try { ws.send("ping"); } catch {} }, 25000);
   }
-  if (KEY) login();
+  live(); call("add", 0).catch(() => {});
 })();
 </script>
 </body>

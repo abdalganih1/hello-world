@@ -152,7 +152,6 @@ export default {
 
     if (p === "/api/admin") {
       if (!isAdmin) return json({ ok: false, error: "not found" }, 404);
-      if (!safeEqual(req.headers.get("x-admin-key"), env.ADMIN_KEY)) return json({ ok: false, error: "unauthorized" }, 401);
       return stub.fetch(req);
     }
 
