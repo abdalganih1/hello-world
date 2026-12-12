@@ -1,6 +1,7 @@
 // خزامى · start.khuzama.cc — shared live ribbon-cutting counter.
 // One Durable Object ("main") holds the count and pushes every change to all open devices over WebSocket.
 import { DurableObject } from "cloudflare:workers";
+import { sendPush } from "./webpush.js";
 
 const MAIN_SITE = "https://khuzama.cc";
 const json = (d, s = 200) =>
@@ -20,6 +21,12 @@ export class Launch extends DurableObject {
         openedAt: 0,
         epoch: 1,
       };
+      if (this.s.autoPush === undefined) this.s.autoPush = true;
+      const sql = ctx.storage.sql;
+      sql.exec(`CREATE TABLE IF NOT EXISTS subs (id TEXT PRIMARY KEY, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+                origin TEXT, created INTEGER, last_ok INTEGER)`);
+      sql.exec(`CREATE TABLE IF NOT EXISTS campaigns (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, url TEXT, created INTEGER,
+                total INTEGER DEFAULT 0, sent INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, removed INTEGER DEFAULT 0, cursor TEXT DEFAULT '', done INTEGER DEFAULT 0)`);
     });
   }
 
@@ -46,8 +53,72 @@ export class Launch extends DurableObject {
     return false;
   }
 
+  // ---------- web push ----------
+  subCount() { return this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM subs").one().n; }
+  async queuePush(title, body, url) {
+    const total = this.subCount();
+    const id = this.ctx.storage.sql.exec("INSERT INTO campaigns (title, body, url, created, total) VALUES (?, ?, ?, ?, ?) RETURNING id",
+      title, body, url, Date.now(), total).one().id;
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 50);
+    return { id, total };
+  }
+  async onOpened() {
+    if (!this.s.autoPush || this.s.pushedEpoch === this.s.epoch) return;
+    this.s.pushedEpoch = this.s.epoch;
+    await this.save();
+    await this.queuePush("🎉 افتُتح موقع خزامى!", "شكراً لكل من قصّ الشريط. اضغط هنا وادخل موقع جمعية خزامى الخيرية الجديد.", MAIN_SITE);
+  }
+  async alarm() {
+    const sql = this.ctx.storage.sql;
+    const c = sql.exec("SELECT * FROM campaigns WHERE done = 0 ORDER BY id LIMIT 1").toArray()[0];
+    if (!c) return;
+    const BATCH = 40;
+    const subs = sql.exec("SELECT * FROM subs WHERE id > ? ORDER BY id LIMIT ?", c.cursor, BATCH).toArray();
+    const payload = { title: c.title, body: c.body, url: c.url || MAIN_SITE, tag: "kz-" + c.id };
+    const res = await Promise.allSettled(subs.map((sub) => sendPush(sub, payload, this.env)));
+    let sent = 0, failed = 0, removed = 0;
+    res.forEach((r, i) => {
+      const st = r.status === "fulfilled" ? r.value : 0;
+      if (st >= 200 && st < 300) { sent++; sql.exec("UPDATE subs SET last_ok = ? WHERE id = ?", Date.now(), subs[i].id); }
+      else if (st === 404 || st === 410) { removed++; sql.exec("DELETE FROM subs WHERE id = ?", subs[i].id); }
+      else failed++;
+    });
+    const done = subs.length < BATCH ? 1 : 0;
+    sql.exec("UPDATE campaigns SET sent = sent + ?, failed = failed + ?, removed = removed + ?, cursor = ?, done = ? WHERE id = ?",
+      sent, failed, removed, subs.length ? subs[subs.length - 1].id : c.cursor, done, c.id);
+    const more = !done || sql.exec("SELECT COUNT(*) AS n FROM campaigns WHERE done = 0").one().n > 0;
+    if (more) await this.ctx.storage.setAlarm(Date.now() + 100);
+  }
+  pushStats() {
+    const sql = this.ctx.storage.sql;
+    return {
+      subs: this.subCount(),
+      byOrigin: sql.exec("SELECT origin, COUNT(*) AS n FROM subs GROUP BY origin").toArray(),
+      campaigns: sql.exec("SELECT id, title, body, url, created, total, sent, failed, removed, done FROM campaigns ORDER BY id DESC LIMIT 10").toArray(),
+      autoPush: this.s.autoPush,
+    };
+  }
+
   async fetch(req) {
     const url = new URL(req.url);
+
+    if (url.pathname === "/api/push/subscribe" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const sub = b.sub || {};
+      const endpoint = String(sub.endpoint || ""), p256dh = String(sub.keys?.p256dh || ""), auth = String(sub.keys?.auth || "");
+      if (!/^https:\/\/[^\s]{10,900}$/.test(endpoint) || !/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,30}$/.test(auth))
+        return json({ ok: false, error: "bad subscription" }, 400);
+      const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint)))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+      const origin = String(b.origin || "").slice(0, 60);
+      this.ctx.storage.sql.exec(`INSERT INTO subs (id, endpoint, p256dh, auth, origin, created) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, origin = excluded.origin`, id, endpoint, p256dh, auth, origin, Date.now());
+      return json({ ok: true });
+    }
+    if (url.pathname === "/api/push/unsubscribe" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      this.ctx.storage.sql.exec("DELETE FROM subs WHERE endpoint = ?", String(b.endpoint || ""));
+      return json({ ok: true });
+    }
 
     if (url.pathname === "/ws") {
       if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
@@ -74,11 +145,25 @@ export class Launch extends DurableObject {
       const opened = this.checkOpen();
       await this.save();
       this.broadcast({ event: opened ? "open" : "cut", n });
+      if (opened) await this.onOpened();
       return json({ ok: true, n, ...this.snap() });
     }
 
     if (url.pathname === "/api/admin" && req.method === "POST") {
-      const { action, value } = await req.json().catch(() => ({}));
+      const { action, value, title, body, link } = await req.json().catch(() => ({}));
+      if (action === "pushstats") return json({ ok: true, ...this.snap(), push: this.pushStats() });
+      if (action === "push") {
+        const t = String(title || "").trim().slice(0, 120), bd = String(body || "").trim().slice(0, 400);
+        let u = String(link || "").trim() || MAIN_SITE;
+        if (!/^https:\/\//.test(u)) return json({ ok: false, error: "الرابط لازم يبدأ بـ https://" }, 400);
+        if (!t) return json({ ok: false, error: "اكتب عنوان الإشعار" }, 400);
+        const q = await this.queuePush(t, bd, u);
+        return json({ ok: true, queued: q, ...this.snap(), push: this.pushStats() });
+      }
+      if (action === "autopush") {
+        this.s.autoPush = !!value; await this.save();
+        return json({ ok: true, ...this.snap(), push: this.pushStats() });
+      }
       const v = Math.trunc(Number(value));
       let event = "admin";
       switch (action) {
@@ -117,7 +202,8 @@ export class Launch extends DurableObject {
       if (action !== "open" && action !== "reset" && this.checkOpen()) event = "open";
       await this.save();
       this.broadcast({ event });
-      return json({ ok: true, ...this.snap() });
+      if (event === "open") await this.onOpened();
+      return json({ ok: true, ...this.snap(), push: this.pushStats() });
     }
 
     return json({ ok: false, error: "not found" }, 404);
@@ -149,6 +235,18 @@ export default {
     const p = url.pathname;
 
     if (p === "/ws" || p === "/api/state" || p === "/api/cut") return stub.fetch(req);
+
+    if (p.startsWith("/api/push/")) {
+      const origin = req.headers.get("Origin") || "";
+      const cors = /^https:\/\/((www|store|start)\.)?khuzama\.cc$/.test(origin)
+        ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type", vary: "Origin" }
+        : {};
+      if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      let res = p === "/api/push/key" ? json({ key: env.VAPID_PUBLIC }) : await stub.fetch(req);
+      res = new Response(res.body, res);
+      for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+      return res;
+    }
 
     if (p === "/api/admin") {
       if (!isAdmin) return json({ ok: false, error: "not found" }, 404);

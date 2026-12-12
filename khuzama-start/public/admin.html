@@ -38,6 +38,11 @@ body.locked #login{display:block}body.locked #panel{display:none}
 #err{color:var(--red);font-size:.9rem;margin-top:8px;min-height:1.2em;text-align:center}
 .links{text-align:center;font-size:.85rem;margin-top:6px}
 .links a{color:var(--lav-deep)}
+textarea{font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:12px;padding:.8rem;background:#fff;resize:vertical}
+.tg{display:flex;gap:.5rem;align-items:center;margin-top:12px;font-size:.92rem;color:var(--ink);cursor:pointer}
+.tg input{width:20px;height:20px;flex:none}
+.cmp{border-top:1px solid var(--line);padding:9px 0;font-size:.86rem}
+.cmp b{display:block;font-size:.95rem}.cmp .st{color:var(--muted)}
 #log{font-size:.8rem;color:var(--muted);text-align:center;min-height:1.2em;margin-top:6px}
 </style>
 </head>
@@ -84,6 +89,20 @@ body.locked #login{display:block}body.locked #panel{display:none}
       </div>
       <div id="log"></div>
     </div>
+    <div class="card" id="push">
+      <h3>🔔 الإشعارات</h3>
+      <div class="big" style="gap:.5rem"><span id="ps" style="font-size:3rem;font-weight:800;color:var(--lav-deep)">0</span><span class="of">جهاز وافق على الإشعارات</span></div>
+      <div class="meta" id="po"></div>
+      <label class="tg"><input type="checkbox" id="auto"> إرسال إشعار «افتُتح موقع خزامى» تلقائياً لحظة اكتمال العدد</label>
+      <button class="gold" id="preset" style="width:100%;margin-top:10px">🎉 أرسل إشعار الافتتاح الآن</button>
+      <h3 style="margin-top:16px">إشعار مخصّص</h3>
+      <input id="pt" maxlength="120" placeholder="العنوان (مثلاً: حملة كسوة الشتاء بدأت)" style="width:100%;text-align:right">
+      <textarea id="pb" maxlength="400" rows="3" placeholder="نص الإشعار" style="width:100%;margin-top:8px"></textarea>
+      <input id="pl" dir="ltr" placeholder="https://khuzama.cc" style="width:100%;margin-top:8px">
+      <button class="pri" id="psend" style="width:100%;margin-top:8px">إرسال للجميع</button>
+      <div id="pc"></div>
+    </div>
+
     <div class="links"><a href="https://start.khuzama.cc" target="_blank">فتح صفحة الشريط</a></div>
   </div>
 </div>
@@ -95,11 +114,23 @@ body.locked #login{display:block}body.locked #panel{display:none}
     $("#c").textContent = s.count; $("#t").textContent = s.target; $("#v").textContent = s.viewers ?? 0; $("#ep").textContent = s.epoch;
     const st = $("#st"); st.textContent = s.opened ? "✓ مفتوح — يتم التحويل" : "مغلق — بانتظار القصّ"; st.className = "pill " + (s.opened ? "ok" : "no");
   };
-  async function call(action, value) {
-    const r = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json", "x-admin-key": KEY }, body: JSON.stringify({ action, value }) });
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  let pollT = null;
+  function showPush(p) {
+    if (!p) return;
+    $("#ps").textContent = p.subs; $("#auto").checked = !!p.autoPush;
+    $("#po").innerHTML = p.byOrigin.map((o) => `<span class="pill">${esc(o.origin || "?")}: ${o.n}</span>`).join("");
+    $("#pc").innerHTML = (p.campaigns.length ? '<h3 style="margin-top:16px">آخر الإشعارات المرسلة</h3>' : "") + p.campaigns.map((c) =>
+      `<div class="cmp"><b>${esc(c.title)}</b>${c.body ? esc(c.body) + "<br>" : ""}<span class="st">${new Date(c.created).toLocaleString("ar-SY")} · ` +
+      (c.done ? `✓ وصل ${c.sent} من ${c.total}` : `⏳ جارٍ الإرسال ${c.sent}/${c.total}`) + (c.removed ? ` · ${c.removed} اشتراك منتهي حُذف` : "") + (c.failed ? ` · ${c.failed} فشل` : "") + `</span></div>`).join("");
+    clearTimeout(pollT);
+    if (p.campaigns.some((c) => !c.done)) pollT = setTimeout(() => call("pushstats").catch(() => {}), 2000);
+  }
+  async function call(action, value, extra = {}) {
+    const r = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json", "x-admin-key": KEY }, body: JSON.stringify({ action, value, ...extra }) });
     if (r.status === 401) { localStorage.removeItem("kz_admin"); document.body.classList.add("locked"); $("#err").textContent = "كلمة السر غير صحيحة"; throw 0; }
     const d = await r.json(); if (!d.ok) { $("#log").textContent = "خطأ: " + (d.error || ""); throw 0; }
-    show(d); $("#log").textContent = "تم ✓ " + new Date().toLocaleTimeString("ar-SY"); return d;
+    show(d); showPush(d.push); $("#log").textContent = "تم ✓ " + new Date().toLocaleTimeString("ar-SY"); return d;
   }
   async function login() {
     KEY = $("#key").value.trim() || KEY; if (!KEY) return;
@@ -119,7 +150,16 @@ body.locked #login{display:block}body.locked #panel{display:none}
     const go = () => { ws = new WebSocket("wss://" + location.host + "/ws"); ws.onmessage = (e) => { try { const d = JSON.parse(e.data); if (d.type === "state") show(d); } catch {} }; ws.onclose = () => setTimeout(go, 1500); };
     go(); setInterval(() => { try { ws.send("ping"); } catch {} }, 25000);
   }
-  live(); call("add", 0).catch(() => {});
+  $("#auto").onchange = () => call("autopush", $("#auto").checked ? 1 : 0).catch(() => {});
+  const sendPush = (title, body, link) => call("push", 0, { title, body, link }).then((d) => { $("#log").textContent = `أُرسل الإشعار إلى ${d.queued.total} جهاز ✓`; });
+  $("#preset").onclick = () => confirm("إرسال إشعار «🎉 افتُتح موقع خزامى!» لكل الأجهزة المشتركة؟") &&
+    sendPush("🎉 افتُتح موقع خزامى!", "شكراً لكل من قصّ الشريط. اضغط هنا وادخل موقع جمعية خزامى الخيرية الجديد.", "https://khuzama.cc").catch(() => {});
+  $("#psend").onclick = () => {
+    const t = $("#pt").value.trim(); if (!t) return alert("اكتب عنوان الإشعار");
+    if (!confirm(`إرسال «${t}» لكل الأجهزة المشتركة؟`)) return;
+    sendPush(t, $("#pb").value.trim(), $("#pl").value.trim() || "https://khuzama.cc").then(() => { $("#pt").value = ""; $("#pb").value = ""; $("#pl").value = ""; }).catch(() => {});
+  };
+  live(); call("pushstats").catch(() => {});
 })();
 </script>
 </body>

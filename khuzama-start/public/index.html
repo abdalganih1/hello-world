@@ -159,6 +159,18 @@ body.open .opened .card{transform:scale(1)}
 .opened h2{font-size:clamp(1.6rem,1.2rem + 3vw,3rem);color:var(--lav-deep);font-weight:800}
 .opened p{margin-top:.6rem;font-size:clamp(1rem,.9rem + .6vw,1.3rem);color:var(--ink-2);font-weight:600}
 .opened a{pointer-events:auto;display:inline-block;margin-top:1rem;background:var(--lav-deep);color:#fff;text-decoration:none;font-weight:700;padding:.7rem 1.4rem;border-radius:99px}
+#nt{position:fixed;left:50%;bottom:calc(var(--sab) + 12px);transform:translate(-50%,170%);z-index:40;width:min(430px,calc(100vw - 20px));
+  background:#fffdf9;border:1px solid var(--gold-line);border-radius:20px;padding:14px;box-shadow:0 22px 60px -16px rgba(70,50,80,.6);
+  transition:transform .55s cubic-bezier(.2,1.3,.4,1);touch-action:manipulation}
+#nt.on{transform:translate(-50%,0)}
+#nt .nt-r{display:flex;gap:12px;align-items:center}
+#nt .bell{font-size:2rem;width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:14px;background:#f2f0f8;animation:ring 1.6s ease-in-out infinite}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-14deg)}}
+#nt b{display:block;font-size:1.05rem}#nt small{display:block;color:var(--muted);font-size:.86rem;margin-top:2px;line-height:1.5}
+#nt .nt-a{display:flex;gap:8px;margin-top:12px}
+#nt button{flex:1;font:inherit;font-weight:700;border:0;border-radius:12px;padding:.75rem;font-size:1rem;cursor:pointer}
+#nt .go{background:var(--lav-deep);color:#fff;box-shadow:0 6px 16px -6px rgba(91,95,170,.7)}
+#nt .no{flex:.5;background:#f2f0f8;color:var(--lav-ink)}
 .offline{position:fixed;bottom:calc(var(--sab) + 6px);right:8px;font-size:.72rem;color:var(--muted);z-index:7;opacity:0;transition:opacity .3s}
 body.off .offline{opacity:1}
 </style>
@@ -218,6 +230,10 @@ body.off .offline{opacity:1}
     <p id="redir">شكراً لكل من قصّ الشريط… جارٍ نقلك إلى الموقع</p>
     <a href="https://khuzama.cc" id="golink">ادخل الموقع الآن</a>
   </div>
+</div>
+<div id="nt" role="dialog" aria-label="تفعيل الإشعارات">
+  <div class="nt-r"><div class="bell">🔔</div><div><b>بدك نخبّرك لحظة الافتتاح؟</b><small>فعّل الإشعارات ليصلك افتتاح موقع خزامى وأخبار الجمعية أولاً بأول.</small></div></div>
+  <div class="nt-a"><button class="go">فعّل الإشعارات</button><button class="no">لا شكراً</button></div>
 </div>
 <canvas id="fx"></canvas>
 <div id="toast" role="status"></div>
@@ -447,6 +463,7 @@ body.off .offline{opacity:1}
       S.count = d.count ?? S.count; S.epoch = d.epoch ?? S.epoch; S.target = d.target ?? S.target;
       if (d.already) toast("قصصتَ الشريط من قبل 😊");
       else if (d.n) toast(`✂ رائع! أنت رقم ${d.n}`);
+      if (d.n && !d.opened) setTimeout(() => dispatchEvent(new CustomEvent("kz:cut")), 1600);
       render();
       if (d.opened) celebrate(false);
     } catch {
@@ -467,6 +484,40 @@ body.off .offline{opacity:1}
     const tick = () => { if (!opening) return; red.textContent = `شكراً لكل من قصّ الشريط… ننقلك إلى الموقع خلال ${n}`; if (n-- <= 0) location.replace(MAIN); else setTimeout(tick, 1000); };
     setTimeout(tick, quick ? 300 : 1200);
   }
+})();
+</script>
+<script>
+(() => {
+  const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  if (!ok) return;
+  const reg = navigator.serviceWorker.register("/sw.js").catch(() => null);
+  const card = document.getElementById("nt");
+  const b64 = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  async function subscribe() {
+    const r = await reg; if (!r) return false;
+    await navigator.serviceWorker.ready;
+    let sub = await r.pushManager.getSubscription();
+    if (!sub) {
+      const { key } = await (await fetch("/api/push/key")).json();
+      sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+    }
+    await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON(), origin: location.host }) });
+    return true;
+  }
+  if (Notification.permission === "granted") subscribe().catch(() => {});
+  addEventListener("kz:cut", () => {
+    if (Notification.permission !== "default" || document.body.classList.contains("open")) return;
+    card.classList.add("on");
+  });
+  card.querySelector(".no").onclick = () => card.classList.remove("on");
+  card.querySelector(".go").onclick = async () => {
+    const btn = card.querySelector(".go"); btn.textContent = "لحظة…";
+    try {
+      const p = await Notification.requestPermission();
+      if (p === "granted") { await subscribe(); btn.textContent = "✓ تم التفعيل"; setTimeout(() => card.classList.remove("on"), 1200); }
+      else card.classList.remove("on");
+    } catch { card.classList.remove("on"); }
+  };
 })();
 </script>
 </body>

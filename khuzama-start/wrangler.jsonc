@@ -12,7 +12,7 @@
     "bindings": [{ "name": "LAUNCH", "class_name": "Launch" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Launch"] }],
-  "vars": { "DEFAULT_TARGET": "5" },
+  "vars": { "DEFAULT_TARGET": "5", "VAPID_PUBLIC": "BIiPMfjz09_GFZROYpJ2pecFkFrgrdtW_Ff-xkAulCOpy-Zmd50DlOnQgq3mJW9hiBYH2eCJw8Bgl5tmZ3y86vg" },
   "routes": [
     { "pattern": "start.khuzama.cc", "custom_domain": true },
     { "pattern": "admin.khuzama.cc", "custom_domain": true }
