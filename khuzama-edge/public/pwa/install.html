@@ -1,0 +1,56 @@
+<style>
+#kz-ins{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translate(-50%,160%);z-index:2147483000;
+  width:min(440px,calc(100vw - 20px));direction:rtl;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Geeza Pro",system-ui,sans-serif;
+  background:#fffdf9;border:1px solid #e8d8aa;border-radius:20px;box-shadow:0 18px 50px -14px rgba(70,50,80,.5);padding:14px 14px 12px;
+  transition:transform .55s cubic-bezier(.2,1.3,.4,1);color:#241e2a}
+#kz-ins.on{transform:translate(-50%,0)}
+#kz-ins .r{display:flex;align-items:center;gap:12px}
+#kz-ins img{width:54px;height:54px;border-radius:14px;box-shadow:0 2px 8px rgba(70,50,80,.18);flex:none}
+#kz-ins .r b{display:block;font-size:1.02rem;line-height:1.35}
+#kz-ins small{display:block;color:#6b6270;font-size:.84rem;margin-top:2px;line-height:1.45}
+#kz-ins .x{position:absolute;top:6px;left:8px;border:0;background:none;font-size:1.3rem;color:#968d9a;cursor:pointer;padding:4px 8px;line-height:1}
+#kz-ins .a{display:flex;gap:8px;margin-top:12px}
+#kz-ins .a button{flex:1;font:inherit;font-weight:700;border:0;border-radius:12px;padding:.72rem;cursor:pointer;font-size:.98rem}
+#kz-ins .go{background:#5b5faa;color:#fff;box-shadow:0 6px 16px -6px rgba(91,95,170,.7)}
+#kz-ins .no{background:#f2f0f8;color:#454985;flex:.55!important}
+#kz-ins .how{margin-top:10px;background:#f2f0f8;border-radius:12px;padding:.6rem .75rem;font-size:.9rem;line-height:1.7;color:#454985;display:none}
+#kz-ins.ios .how,#kz-ins.manual .how{display:block}
+#kz-ins.ios .go,#kz-ins.manual .go{display:none}
+#kz-ins .how b{display:inline;font-weight:800}
+#kz-ins .how svg.sh{display:inline-block!important;vertical-align:-4px;width:18px!important;height:18px!important;margin:0 2px}
+#kz-ins.ios .no,#kz-ins.manual .no{flex:1!important}
+</style>
+<div id="kz-ins" role="dialog" aria-label="تثبيت تطبيق خزامى">
+  <button class="x" aria-label="إغلاق">×</button>
+  <div class="r"><img src="/pwa/icon-192.png" alt=""><div><b>ثبّت تطبيق خزامى على جهازك</b><small>افتح الجمعية بلمسة من شاشتك الرئيسية، أسرع وبدون متصفح.</small></div></div>
+  <div class="how" id="kz-how"></div>
+  <div class="a"><button class="go">تثبيت التطبيق</button><button class="no">لاحقاً</button></div>
+</div>
+<script>
+(function(){
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) return;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function(){});
+  try { if (sessionStorage.getItem("kz_ins_no")) return; } catch(e){}
+  var box = document.getElementById("kz-ins"), how = document.getElementById("kz-how"), deferred = null, shown = false;
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|Snapchat|TikTok|WhatsApp/i.test(ua), android = /Android/i.test(ua), mobile = ios || android;
+  var SHARE = '<svg class="sh" viewBox="0 0 24 24" fill="none" stroke="#454985" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  function show(mode){
+    box.classList.remove("ios","manual");
+    if (mode === "ios") { box.classList.add("ios"); how.innerHTML = inApp
+        ? "افتح هذه الصفحة في متصفح <b>Safari</b> (من قائمة ⋯ اختر «فتح في المتصفح»)، ثم اضغط زر المشاركة " + SHARE + " واختر <b>«إضافة إلى الشاشة الرئيسية»</b>."
+        : "اضغط زر المشاركة " + SHARE + " في أسفل المتصفح، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ➕"; }
+    else if (mode === "manual") { box.classList.add("manual"); how.innerHTML = inApp
+        ? "افتح الصفحة في متصفح <b>Chrome</b> (من قائمة ⋮ اختر «فتح في المتصفح»)، ثم من قائمة ⋮ اختر <b>«تثبيت التطبيق»</b>."
+        : "من قائمة المتصفح ⋮ في الأعلى اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>."; }
+    if (!shown) { shown = true; setTimeout(function(){ box.classList.add("on"); }, 60); }
+  }
+  function hide(remember){ box.classList.remove("on"); if (remember) { try { sessionStorage.setItem("kz_ins_no","1"); } catch(e){} } }
+  addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferred = e; show("prompt"); });
+  addEventListener("appinstalled", function(){ hide(true); });
+  box.querySelector(".go").onclick = function(){ if (!deferred) return show("manual"); deferred.prompt(); deferred.userChoice.then(function(c){ deferred = null; if (c.outcome === "accepted") hide(true); }); };
+  box.querySelector(".no").onclick = function(){ hide(true); };
+  box.querySelector(".x").onclick = function(){ hide(true); };
+  setTimeout(function(){ if (deferred || shown) return; if (ios) show("ios"); else if (mobile) show("manual"); }, ios ? 1500 : 3000);
+})();
+</script>
