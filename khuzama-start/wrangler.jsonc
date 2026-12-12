@@ -1,0 +1,22 @@
+{
+  "name": "khuzama-start",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LAUNCH", "class_name": "Launch" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Launch"] }],
+  "vars": { "DEFAULT_TARGET": "5" },
+  "routes": [
+    { "pattern": "start.khuzama.cc", "custom_domain": true },
+    { "pattern": "admin.khuzama.cc", "custom_domain": true }
+  ],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

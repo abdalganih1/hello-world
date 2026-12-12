@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة التحكم · قصّ الشريط · خزامى</title>
+<link rel="icon" href="/logo.png">
+<style>
+:root{--ink:#241e2a;--muted:#6b6270;--paper:#faf7f2;--lav-deep:#5b5faa;--lav-wash:#f2f0f8;--gold:#c9a84c;--gold-deep:#a3823a;--red:#c8102e;--line:#e7e0d3;
+  --f:"Segoe UI",Tahoma,"Noto Sans Arabic","Geeza Pro",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--f);background:var(--paper);color:var(--ink);min-height:100dvh;padding:calc(env(safe-area-inset-top) + 18px) 16px 30px}
+.wrap{max-width:520px;margin:0 auto}
+header{display:flex;align-items:center;gap:.7rem;margin-bottom:18px}
+header img{height:44px}
+header b{display:block;font-size:1.15rem}
+header span{font-size:.85rem;color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 6px 24px -16px rgba(70,50,80,.4)}
+.big{display:flex;align-items:baseline;justify-content:center;gap:.6rem;font-variant-numeric:tabular-nums}
+.big #c{font-size:4.6rem;font-weight:800;color:var(--lav-deep);line-height:1}
+.big .of{color:var(--muted);font-weight:700}
+.big #t{font-size:2.4rem;font-weight:800;color:var(--gold-deep)}
+.meta{display:flex;justify-content:center;gap:1rem;margin-top:8px;font-size:.9rem;color:var(--muted);flex-wrap:wrap}
+.pill{padding:.2rem .7rem;border-radius:99px;background:var(--lav-wash);font-weight:700}
+.pill.ok{background:#e3f4ea;color:#1f7a45}.pill.no{background:#fbe7ea;color:var(--red)}
+h3{font-size:.95rem;margin-bottom:10px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:.85rem 1rem;cursor:pointer;flex:1;min-width:70px;font-size:1.05rem;
+  background:var(--lav-wash);color:var(--lav-deep);transition:transform .1s}
+button:active{transform:scale(.96)}
+button.pri{background:var(--lav-deep);color:#fff}
+button.gold{background:var(--gold);color:#fff}
+button.danger{background:#fbe7ea;color:var(--red)}
+input{font:inherit;font-size:1.05rem;border:1px solid var(--line);border-radius:12px;padding:.8rem;flex:1;min-width:0;background:#fff;text-align:center}
+#login{display:none}
+body.locked #login{display:block}body.locked #panel{display:none}
+#err{color:var(--red);font-size:.9rem;margin-top:8px;min-height:1.2em;text-align:center}
+.links{text-align:center;font-size:.85rem;margin-top:6px}
+.links a{color:var(--lav-deep)}
+#log{font-size:.8rem;color:var(--muted);text-align:center;min-height:1.2em;margin-top:6px}
+</style>
+</head>
+<body class="locked">
+<div class="wrap">
+  <header><img src="/logo.png" alt=""><div><b>لوحة تحكم قصّ الشريط</b><span>للحالات الطارئة فقط · start.khuzama.cc</span></div></header>
+
+  <div class="card" id="login">
+    <h3>أدخل كلمة السر</h3>
+    <div class="row"><input id="key" type="password" autocomplete="current-password" placeholder="كلمة السر"><button class="pri" id="go">دخول</button></div>
+    <div id="err"></div>
+  </div>
+
+  <div id="panel">
+    <div class="card">
+      <div class="big"><span id="c">0</span><span class="of">من</span><span id="t">5</span></div>
+      <div class="meta"><span class="pill" id="st">مغلق</span><span>👀 <b id="v">0</b> متصل</span><span>الجولة <b id="ep">1</b></span></div>
+    </div>
+
+    <div class="card">
+      <h3>زيادة / إنقاص العداد يدوياً</h3>
+      <div class="row">
+        <button data-add="1" class="pri">+1</button>
+        <button data-add="5" class="pri">+5</button>
+        <button data-add="10" class="pri">+10</button>
+        <button data-add="-1">−1</button>
+      </div>
+      <div class="row" style="margin-top:8px"><input id="setv" type="number" min="0" inputmode="numeric" placeholder="ضبط العداد على رقم"><button id="setb">ضبط</button></div>
+    </div>
+
+    <div class="card">
+      <h3>العدد المطلوب للافتتاح</h3>
+      <div class="row">
+        <button data-target="5">5</button><button data-target="20">20</button><button data-target="50">50</button>
+      </div>
+      <div class="row" style="margin-top:8px"><input id="tgv" type="number" min="1" inputmode="numeric" placeholder="رقم آخر"><button id="tgb">تعيين</button></div>
+    </div>
+
+    <div class="card">
+      <h3>تحكم كامل</h3>
+      <div class="row">
+        <button class="gold" id="open">🎉 افتح الموقع الآن</button>
+        <button class="danger" id="reset">↺ إعادة الجولة من الصفر</button>
+      </div>
+      <div id="log"></div>
+    </div>
+    <div class="links"><a href="https://start.khuzama.cc" target="_blank">فتح صفحة الشريط</a> · <a href="#" id="out">خروج</a></div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  let KEY = localStorage.getItem("kz_admin") || "";
+  const show = (s) => {
+    $("#c").textContent = s.count; $("#t").textContent = s.target; $("#v").textContent = s.viewers ?? 0; $("#ep").textContent = s.epoch;
+    const st = $("#st"); st.textContent = s.opened ? "✓ مفتوح — يتم التحويل" : "مغلق — بانتظار القصّ"; st.className = "pill " + (s.opened ? "ok" : "no");
+  };
+  async function call(action, value) {
+    const r = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json", "x-admin-key": KEY }, body: JSON.stringify({ action, value }) });
+    if (r.status === 401) { localStorage.removeItem("kz_admin"); document.body.classList.add("locked"); $("#err").textContent = "كلمة السر غير صحيحة"; throw 0; }
+    const d = await r.json(); if (!d.ok) { $("#log").textContent = "خطأ: " + (d.error || ""); throw 0; }
+    show(d); $("#log").textContent = "تم ✓ " + new Date().toLocaleTimeString("ar-SY"); return d;
+  }
+  async function login() {
+    KEY = $("#key").value.trim() || KEY; if (!KEY) return;
+    try { await call("add", 0); localStorage.setItem("kz_admin", KEY); document.body.classList.remove("locked"); $("#err").textContent = ""; live(); } catch {}
+  }
+  $("#go").onclick = login; $("#key").onkeydown = (e) => e.key === "Enter" && login();
+  document.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => call("add", +b.dataset.add).catch(() => {})));
+  document.querySelectorAll("[data-target]").forEach((b) => (b.onclick = () => call("target", +b.dataset.target).catch(() => {})));
+  $("#setb").onclick = () => $("#setv").value !== "" && call("set", +$("#setv").value).catch(() => {});
+  $("#tgb").onclick = () => $("#tgv").value && call("target", +$("#tgv").value).catch(() => {});
+  $("#open").onclick = () => confirm("فتح الموقع الآن وتحويل كل المتصلين إلى khuzama.cc؟") && call("open").catch(() => {});
+  $("#reset").onclick = () => confirm("إعادة العداد إلى 0 والسماح للجميع بالقصّ من جديد؟") && call("reset").catch(() => {});
+  $("#out").onclick = (e) => { e.preventDefault(); localStorage.removeItem("kz_admin"); KEY = ""; document.body.classList.add("locked"); };
+
+  let ws, liveOn = false;
+  function live() {
+    if (liveOn) return; liveOn = true;
+    const go = () => { ws = new WebSocket("wss://" + location.host + "/ws"); ws.onmessage = (e) => { try { const d = JSON.parse(e.data); if (d.type === "state") show(d); } catch {} }; ws.onclose = () => setTimeout(go, 1500); };
+    go(); setInterval(() => { try { ws.send("ping"); } catch {} }, 25000);
+  }
+  if (KEY) login();
+})();
+</script>
+</body>
+</html>
