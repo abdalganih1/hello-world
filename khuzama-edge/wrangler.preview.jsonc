@@ -1,0 +1,9 @@
+{
+  // PREVIEW ONLY: same code as khuzama-edge, on workers.dev, reading the Pages site directly. No khuzama.cc routes.
+  "name": "khuzama-edge-preview",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
+  "vars": { "ORIGIN": "https://khuzama-gateway.pages.dev" }
+}

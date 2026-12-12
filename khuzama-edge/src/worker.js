@@ -8,6 +8,15 @@ const HEAD_TAGS =
   '<link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">' +
   '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">' +
   '<meta name="apple-mobile-web-app-title" content="خزامى"><meta name="apple-mobile-web-app-status-bar-style" content="default">';
+// Sham Cash card (donate section only): show and copy the Sham Cash account code instead of the phone number.
+// The phone number stays everywhere else on the site (contact, WhatsApp, FAQ…).
+const SHAM_CARD =
+  '<span class="copy-val">0981398553</span>\n' +
+  '                <button type="button" class="copy-btn" data-copy="0981398553" data-label="رقم شام كاش" aria-label="نسخ رقم شام كاش 0981398553">';
+const SHAM_CODE = "b32baf8986bcb8078b0b8606090e547e";
+const SHAM_CARD_NEW =
+  '<span class="copy-val" style="font-size:clamp(.8rem,.55rem + 1.2vw,1.15rem);letter-spacing:0;overflow-wrap:anywhere;word-break:break-all">' + SHAM_CODE + '</span>\n' +
+  '                <button type="button" class="copy-btn" data-copy="' + SHAM_CODE + '" data-label="رمز حساب شام كاش" aria-label="نسخ رمز حساب شام كاش">';
 const OWN = new Set(["/manifest.webmanifest", "/sw.js"]);
 
 export default {
@@ -20,7 +29,8 @@ export default {
       return out;
     }
     if (url.pathname === "/pwa/install.html") return new Response("Not found", { status: 404 });
-    const res = await fetch(req);
+    // ORIGIN is set only on the preview worker (khuzama-edge-preview): it reads the Pages site directly.
+    const res = await fetch(env.ORIGIN ? new Request(env.ORIGIN + url.pathname + url.search, req) : req);
     const type = res.headers.get("content-type") || "";
     if (req.method !== "GET") return res;
     if (type.includes("application/json")) {
@@ -33,7 +43,7 @@ export default {
     }
     if (!type.includes("text/html")) return res;
     let html = await res.text();
-    html = html.replace(NAV_DONATE, NAV_STORE).replaceAll("خزامة", "خزامى");
+    html = html.replace(NAV_DONATE, NAV_STORE).replace(SHAM_CARD, SHAM_CARD_NEW).replaceAll("خزامة", "خزامى");
     if (!html.includes('rel="manifest"')) {
       const banner = await (await env.ASSETS.fetch(new URL("/pwa/install.html", url))).text();
       html = html.replace("</head>", HEAD_TAGS + "</head>").replace("</body>", banner + "</body>");
