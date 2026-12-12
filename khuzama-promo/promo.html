@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>خزامى · فيديو الافتتاح</title>
+<style>
+@font-face{font-family:Cairo;font-weight:800;src:url(assets/cairo-800.ttf)}
+@font-face{font-family:Cairo;font-weight:900;src:url(assets/cairo-900.ttf)}
+@font-face{font-family:JB;font-weight:800;src:url(assets/jbmono-800.ttf)}
+:root{--gold:#e2c36b;--gold2:#c9a84c;--lav:#8b85c1;--lav2:#5b5faa;--lavL:#c9c4f5;--cream:#fbf6ea;--ink:#241e2a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:clip;background:#000}
+#stage{position:fixed;left:0;top:0;width:1920px;height:1080px;overflow:clip;contain:paint;background:#0b0918;
+  font-family:Cairo,"Noto Color Emoji",sans-serif;font-weight:800;color:#f6f1ff;perspective:2200px}
+canvas{position:absolute;left:0;top:0}
+#bg{width:1920px;height:1080px}
+#world{position:absolute;inset:0;transform-style:preserve-3d}
+#fx{width:1920px;height:1080px;pointer-events:none}
+#grain{width:1920px;height:1080px;opacity:.07;mix-blend-mode:overlay}
+#vig{position:absolute;inset:0;background:radial-gradient(120% 95% at 50% 48%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.scene{position:absolute;inset:0;display:none;transform-style:preserve-3d}
+.abs{position:absolute}
+.w{display:inline-block;white-space:pre}
+.t-xl{font-size:92px;font-weight:900;line-height:1.25}
+.t-l{font-size:68px;font-weight:900;line-height:1.3}
+.t-m{font-size:46px;line-height:1.4}
+.t-s{font-size:32px;line-height:1.45;color:#d9d3f2}
+.gold{background:linear-gradient(180deg,#fff2c2,#e2c36b 45%,#b98f2e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lavt{color:var(--lavL)}
+.center{left:0;right:0;text-align:center}
+.mono{font-family:JB,monospace;direction:ltr}
+
+/* phone */
+.phone{position:absolute;width:418px;height:762px;left:0;top:0;transform-origin:50% 50%;transform-style:preserve-3d}
+.phone .frame{position:absolute;inset:0;border-radius:64px;background:linear-gradient(145deg,#3b355a,#15121f 40%,#2a2540);
+  box-shadow:0 0 0 2px #4b4470,0 40px 90px -20px rgba(0,0,0,.8),0 0 60px rgba(139,133,193,.25)}
+.phone .screen{position:absolute;left:14px;top:14px;width:390px;height:734px;border-radius:52px;overflow:hidden;background:#faf7f2}
+.phone .status{position:absolute;left:0;right:0;top:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 34px;
+  font:800 17px JB,monospace;color:#241e2a;direction:ltr;background:#faf7f2;z-index:5}
+.phone .island{position:absolute;left:50%;top:11px;width:118px;height:33px;margin-left:-59px;background:#000;border-radius:20px;z-index:6}
+.phone .view{position:absolute;left:0;top:44px;width:390px;height:664px;overflow:hidden;background:#faf7f2}
+.phone .bar{position:absolute;left:0;right:0;bottom:0;height:26px;background:#faf7f2;z-index:5}
+.phone .bar::after{content:"";position:absolute;left:50%;bottom:9px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#241e2a}
+.phone .st{position:absolute;left:0;top:0;width:390px;height:664px;opacity:0}
+.phone .tiles{position:absolute;left:0;top:0;width:390px;opacity:0}
+.phone .tiles img{position:absolute;left:0;width:390px}
+.phone .hdr{position:absolute;left:0;top:0;width:390px;opacity:0;z-index:3}
+.phone .glare{position:absolute;left:14px;top:14px;width:390px;height:734px;border-radius:52px;overflow:hidden;pointer-events:none;z-index:8}
+.phone .glare i{position:absolute;top:-30%;width:160px;height:160%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:rotate(18deg)}
+.finger{position:absolute;left:0;top:0;width:74px;height:74px;z-index:9;opacity:0;pointer-events:none}
+.finger svg{position:absolute;left:-14px;top:-6px;width:74px;height:74px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.ripple{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:5px solid rgba(91,95,170,.85);background:rgba(139,133,193,.25);opacity:0;z-index:8}
+
+/* laptop */
+.laptop{position:absolute;left:0;top:0;width:1000px;height:640px;transform-style:preserve-3d}
+.laptop .lid{position:absolute;left:0;top:0;width:1000px;height:600px;border-radius:26px;background:#17141f;box-shadow:0 0 0 2px #3b355a,0 40px 100px -30px rgba(0,0,0,.9)}
+.laptop .lid img{position:absolute;left:22px;top:22px;width:956px;height:556px;object-fit:cover;object-position:top;border-radius:8px}
+.laptop .base{position:absolute;left:-60px;top:598px;width:1120px;height:30px;border-radius:0 0 30px 30px;background:linear-gradient(180deg,#b9b4d6,#6f6990);box-shadow:0 20px 40px rgba(0,0,0,.6)}
+
+.medal{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle at 45% 38%,#fff,#fbf6ea 60%,#efe4c8);
+  box-shadow:0 0 0 7px #e2c36b,0 0 0 13px rgba(226,195,107,.25),0 0 120px 30px rgba(201,168,76,.45),0 0 260px 80px rgba(139,133,193,.35);overflow:hidden}
+.medal img{position:absolute;left:50%;top:52%;width:70%;transform:translate(-50%,-50%)}
+.medal .sweep{position:absolute;top:-20%;left:0;width:120px;height:140%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);transform:rotate(20deg)}
+
+.urlbar{position:absolute;left:510px;top:470px;width:900px;height:120px;border-radius:60px;background:rgba(255,255,255,.96);
+  box-shadow:0 0 0 3px rgba(226,195,107,.7),0 30px 80px -20px rgba(0,0,0,.7),0 0 80px rgba(139,133,193,.5);display:flex;align-items:center;direction:ltr;padding:0 48px;gap:26px}
+.urlbar .lock{width:44px;height:44px}
+.urlbar .txt{font:800 60px JB,monospace;color:#241e2a;letter-spacing:1px}
+.urlbar .cur{width:5px;height:62px;background:#5b5faa;margin-left:4px}
+
+.card{position:absolute;width:330px;border-radius:26px;overflow:hidden;background:#faf7f2;box-shadow:0 0 0 3px rgba(226,195,107,.65),0 30px 60px -20px rgba(0,0,0,.8)}
+.card img{display:block;width:330px}
+.chip{position:absolute;padding:8px 26px;border-radius:40px;background:linear-gradient(180deg,#f3dc95,#c9a84c);color:#241e2a;font-size:30px;font-weight:900;white-space:nowrap;
+  box-shadow:0 10px 24px -8px rgba(0,0,0,.6)}
+
+.steps{position:absolute;right:110px;top:300px;width:760px}
+.step{display:flex;align-items:center;gap:30px;height:150px;transform-origin:100% 50%}
+.step .n{flex:none;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:900 52px Cairo;color:#241e2a;
+  background:radial-gradient(circle at 40% 35%,#fff3c8,#e2c36b 55%,#a9842f);box-shadow:0 0 0 5px rgba(226,195,107,.25),0 12px 30px -10px rgba(0,0,0,.7)}
+.step b{display:block;font-size:50px;font-weight:900;line-height:1.25}
+.step small{display:block;font-size:32px;color:#cfc8ee;font-weight:800;line-height:1.4}
+.hd{position:absolute;right:110px;top:120px;text-align:right}
+.lens{position:absolute;width:330px;height:330px;border-radius:50%;overflow:hidden;background-repeat:no-repeat;background-color:#faf7f2;
+  box-shadow:0 0 0 6px #e2c36b,0 0 0 12px rgba(226,195,107,.25),0 30px 70px -20px rgba(0,0,0,.8)}
+.big3{position:absolute;width:200px;height:170px;border-radius:30px;background:#fffdf7;color:#241e2a;text-align:center;box-shadow:0 0 0 4px rgba(226,195,107,.7),0 24px 50px -16px rgba(0,0,0,.8)}
+.big3 .c{font:800 76px JB,monospace;color:#a3823a;line-height:1.25;margin-top:16px}
+.big3 .l{font-size:34px;font-weight:900}
+.ring3d{position:absolute;left:960px;top:625px;width:0;height:0;transform-style:preserve-3d}
+.ring3d img{position:absolute;width:190px;margin-left:-95px;margin-top:-230px;border-radius:22px;box-shadow:0 0 0 3px rgba(226,195,107,.6),0 20px 40px rgba(0,0,0,.6);backface-visibility:hidden}
+.bubble{position:absolute;width:440px;border-radius:30px 30px 30px 8px;background:#effae9;color:#1b2b1b;padding:24px 28px;font-size:27px;line-height:1.55;
+  box-shadow:0 0 0 3px rgba(31,157,85,.6),0 30px 60px -20px rgba(0,0,0,.8)}
+.bubble .h{display:flex;align-items:center;gap:12px;font-size:26px;color:#1f7a45;margin-bottom:6px}
+.home{position:absolute;inset:0;background:linear-gradient(160deg,#8b85c1,#5b5faa 45%,#2d2a5a)}
+.home .ic{position:absolute;width:64px;height:64px;border-radius:16px}
+.home .lb{position:absolute;width:90px;text-align:center;font-size:13px;color:#fff;margin-left:-13px}
+.notif{position:absolute;left:12px;right:12px;top:10px;height:96px;border-radius:24px;background:rgba(255,255,255,.93);display:flex;gap:12px;align-items:center;padding:0 16px;
+  box-shadow:0 14px 30px rgba(0,0,0,.35);color:#241e2a}
+.notif img{width:52px;height:52px;border-radius:12px}
+.notif b{display:block;font-size:19px}.notif small{display:block;font-size:15px;color:#555}
+.credit{position:absolute;left:0;right:0;bottom:34px;text-align:center;font-size:26px;color:#cfc8ee;font-weight:800}
+.credit .mono{font-size:24px;color:#e2c36b}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <div id="world">
+
+    <!-- 1 HOOK -->
+    <section class="scene" id="s-hook">
+      <div class="abs t-xl" id="hk1" style="right:150px;top:330px;width:900px;text-align:right">إيدٍ وحدة ما بتصفّق…</div>
+      <div class="abs t-xl" id="hk2" style="right:150px;top:500px;width:1000px;text-align:right">بس أسرة وحدة… <span class="gold">منبنيها سوا</span></div>
+    </section>
+
+    <!-- 2 LOGO -->
+    <section class="scene" id="s-logo">
+      <div class="medal" id="medal1" style="left:760px;top:150px"><img src="assets/logo_t.png" alt=""><i class="sweep"></i></div>
+      <div class="abs t-xl center" id="lg1" style="top:610px">جمعية <span class="gold">خزامى</span> الخيرية</div>
+      <div class="abs t-m center lavt" id="lg2" style="top:760px">حماه · منذ 2021 · للأسرة والإنسان</div>
+    </section>
+
+    <!-- 3 URL -->
+    <section class="scene" id="s-url">
+      <div class="abs t-l center" id="ur1" style="top:120px">اليوم… صار لخزامى <span class="gold">بيت جديد</span> على الإنترنت</div>
+      <div class="urlbar" id="urlbar">
+        <svg class="lock" viewBox="0 0 24 24" fill="none" stroke="#1f9d55" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span class="txt" id="urltxt"></span><span class="cur" id="urlcur"></span>
+      </div>
+      <div class="laptop" id="laptop"><div class="lid"><img src="assets/shots/d_home.jpg" alt=""></div><div class="base"></div></div>
+      <div id="ph-url"></div>
+    </section>
+
+    <!-- 4 TOUR -->
+    <section class="scene" id="s-tour">
+      <div class="abs t-l center" id="to1" style="top:40px">جولة سريعة… <span class="gold">khuzama.cc</span></div>
+      <div id="tourcards"></div>
+      <div id="ph-tour"></div>
+    </section>
+
+    <!-- 5 DONATE -->
+    <section class="scene" id="s-don">
+      <div class="abs center" id="dn-title" style="top:360px"><div class="t-xl" style="font-size:130px">كيف <span class="gold">بتتبرّع؟</span></div>
+        <div class="t-m lavt">بثلاث خطوات… من موبايلك</div></div>
+      <div class="hd" id="dn-hd"><div class="t-l">كيف <span class="gold">بتتبرّع؟</span></div></div>
+      <div class="steps" id="dn-steps">
+        <div class="step"><div class="n">1</div><div><b>اكبس «تبرّع الآن»</b><small>من أول صفحة بالموقع</small></div></div>
+        <div class="step"><div class="n">2</div><div><b>اختار الطريقة وانسخ الرقم</b><small>شام كاش · بنك البركة · أو امسح الباركود</small></div></div>
+        <div class="step"><div class="n">3</div><div><b>حدّد نوع تبرّعك</b><small>زكاة · صدقة · كفالة أيتام</small></div></div>
+      </div>
+      <div class="lens" id="dn-lens"></div>
+      <div class="chip" id="dn-lenschip">انسخ الرقم بكبسة</div>
+      <div class="card" id="dn-qr" style="width:260px"><img src="assets/qr_card.jpg" style="width:260px" alt=""></div>
+      <div class="chip" id="dn-qrchip">أو امسح الباركود</div>
+      <div class="big3" id="b0"><div class="c">00</div><div class="l">زكاة</div></div>
+      <div class="big3" id="b1"><div class="c">01</div><div class="l">صدقة</div></div>
+      <div class="big3" id="b2"><div class="c">02</div><div class="l">كفالة أيتام</div></div>
+      <div class="abs center t-xl" id="dn-end" style="top:450px;font-size:96px">تبرّعك… بيوصل <span class="gold">لأسرة محتاجة</span></div>
+      <div id="ph-don"></div>
+    </section>
+
+    <!-- 6 STORE -->
+    <section class="scene" id="s-store">
+      <div class="abs center" id="st-title" style="top:70px"><div class="gold" style="font-size:170px;font-weight:900;line-height:1.2">أطايب خزامى</div>
+        <div class="t-m">حلويات ومعمول بيتي <span class="gold">طازج</span>… من إنتاج الجمعية</div></div>
+      <div class="ring3d" id="ring"></div>
+      <div class="abs center t-m lavt" id="st-count" style="top:985px">11 صنفاً على المائدة · اطلب أونلاين</div>
+      <div class="hd" id="st-hd"><div class="t-l">كيف <span class="gold">بتطلب؟</span></div></div>
+      <div class="steps" id="st-steps">
+        <div class="step"><div class="n">1</div><div><b>اختار الصنف واكبس 🛍</b><small>بينضاف للسلّة فوراً</small></div></div>
+        <div class="step"><div class="n">2</div><div><b>افتح السلّة وراجع طلبك</b><small>عدّل الكمية متل ما بدك</small></div></div>
+        <div class="step"><div class="n">3</div><div><b>أرسل الطلب عبر واتساب</b><small>رسالة جاهزة بالأصناف والسعر</small></div></div>
+      </div>
+      <div class="abs" id="st-total" style="left:50px;top:400px;width:420px;text-align:center">
+        <div class="t-s">المجموع</div><div class="mono gold" id="st-num" style="font-size:96px;line-height:1.2">0</div><div class="t-s">ل.س</div></div>
+      <div class="bubble" id="st-bubble"><div class="h">💬 طلب جديد · أطايب خزامى</div>السلام عليكم 🌿<br>أرغب بطلب من جمعية خزامى:<br>• أقراص تمر × 1<br>• معمول فستق × 1<br><b>المجموع: 16,000 ل.س</b></div>
+      <div class="abs center t-xl" id="st-end" style="top:450px;font-size:96px">وكل طلب… <span class="gold">بيدعم أسرة</span> 💜</div>
+      <div id="ph-store"></div>
+    </section>
+
+    <!-- 7 APP -->
+    <section class="scene" id="s-app">
+      <div class="abs t-l" id="ap1" style="right:150px;top:330px;width:820px;text-align:right">ثبّت <span class="gold">تطبيق خزامى</span><br>على موبايلك 📲</div>
+      <div class="abs t-m lavt" id="ap2" style="right:150px;top:560px;width:820px;text-align:right">ووصلك كل جديد… بإشعار 🔔</div>
+      <div id="ph-app"></div>
+    </section>
+
+    <!-- 8 FINALE -->
+    <section class="scene" id="s-fin">
+      <div class="abs center gold" id="fn-count" style="top:250px;font-size:420px;font-weight:900;line-height:1.3"></div>
+      <div class="medal" id="medal2" style="left:810px;top:70px;width:300px;height:300px"><img src="assets/logo_t.png" alt=""><i class="sweep"></i></div>
+      <div class="abs center" id="fn-url" style="top:400px;font:800 150px JB,monospace;direction:ltr;letter-spacing:2px"></div>
+      <div class="abs center t-m" id="fn-store" style="top:610px"><span class="mono" style="color:#e2c36b">store.khuzama.cc</span> · أطايب خزامى</div>
+      <div class="abs center t-l" id="fn-tag" style="top:740px;text-shadow:0 4px 24px rgba(10,6,30,.95),0 0 40px rgba(10,6,30,.8)">يدٌ واحدة لا تُصفّق… <span class="gold">وأسرةٌ واحدة نبنيها معاً</span></div>
+      <div class="credit" id="fn-credit">تصميم: عبد الغني الحمدي · <span class="mono">abdalgani.com</span></div>
+    </section>
+  </div>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <canvas id="grain" width="960" height="540"></canvas>
+  <div id="vig"></div>
+  <div id="flash"></div>
+  <div id="black"></div>
+</div>
+
+<script>
+// ---------------------------------------------------------------- helpers
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, x) => a + (b - a) * x;
+const E = {
+  out: (x) => 1 - Math.pow(1 - x, 3), in: (x) => x * x * x,
+  io: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+  back: (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+  expo: (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x)),
+  el: (x) => (x === 0 || x === 1 ? x : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1),
+};
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const $ = (s) => document.querySelector(s);
+const show = (el, on) => { el.style.display = on ? "block" : "none"; };
+const tf = (el, s) => { el.style.transform = s; };
+const op = (el, v) => { el.style.opacity = v; };
+let TL, T = 0;
+
+// split into word spans (Arabic stays joined inside each word)
+function splitWords(el) {
+  const walk = (node) => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) {
+        const parts = n.textContent.split(/(\s+)/).filter((x) => x.length);
+        const frag = document.createDocumentFragment();
+        for (const p of parts) { if (/^\s+$/.test(p)) frag.appendChild(document.createTextNode(p)); else { const s = document.createElement("span"); s.className = "w"; s.textContent = p; frag.appendChild(s); } }
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && !n.classList.contains("w")) {
+        if (n.classList.contains("gold")) { n.classList.add("w"); } else walk(n);
+      }
+    }
+  };
+  walk(el);
+  el._w = [...el.querySelectorAll(".w")];
+}
+// words rise in one by one; out fades whole element
+function words(el, t, t0, step = 0.18, dur = 0.5, t1 = 1e9, outDur = 0.4) {
+  const o = 1 - P(t, t1, t1 + outDur);
+  op(el, o);
+  el._w.forEach((w, i) => {
+    const p = P(t, t0 + i * step, t0 + i * step + dur);
+    const e = E.back(p);
+    w.style.opacity = clamp(p * 1.6);
+    w.style.transform = `translateY(${(1 - e) * 46}px) scale(${0.85 + 0.15 * e})`;
+  });
+}
+
+// ---------------------------------------------------------------- phone
+const PH = {};
+function makePhone(hostId, states, opts = {}) {
+  const host = document.getElementById(hostId);
+  const ph = document.createElement("div"); ph.className = "phone";
+  ph.innerHTML = `<div class="frame"></div><div class="screen"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="view"></div><div class="bar"></div><div class="island"></div></div><div class="glare"><i></i></div>`;
+  host.appendChild(ph);
+  const view = ph.querySelector(".view");
+  const st = {};
+  for (const k of states) { const im = document.createElement("img"); im.className = "st"; im.src = `assets/shots/${k}.jpg`; view.appendChild(im); st[k] = im; }
+  let tiles = null, hdr = null;
+  if (opts.tiles) {
+    tiles = document.createElement("div"); tiles.className = "tiles";
+    const m = TL.shots.tiles;
+    for (let i = 0; i < m.n; i++) { const im = document.createElement("img"); im.src = `assets/tile${String(i).padStart(2, "0")}.jpg`; im.style.top = (i * m.h / 2) + "px"; tiles.appendChild(im); }
+    view.appendChild(tiles);
+    hdr = document.createElement("img"); hdr.className = "hdr"; hdr.src = "assets/shots/header.jpg"; view.appendChild(hdr);
+  }
+  const extra = document.createElement("div"); extra.style.cssText = "position:absolute;inset:0;z-index:4"; view.appendChild(extra);
+  const finger = document.createElement("div"); finger.className = "finger";
+  finger.innerHTML = `<svg viewBox="0 0 64 64"><path d="M26 6c3 0 5 2 5 5v18l3-1c3-1 6 1 6 4l1 1c3-1 6 1 6 4l1 1c3-1 6 1 6 4v10c0 7-6 12-13 12H32c-4 0-7-2-9-5L12 41c-2-2-1-5 1-6 2-2 5-1 7 1l1 1V11c0-3 2-5 5-5z" fill="#fff" stroke="#241e2a" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  const ripple = document.createElement("div"); ripple.className = "ripple";
+  view.appendChild(ripple); view.appendChild(finger);
+  const o = { el: ph, view, st, tiles, hdr, extra, finger, ripple, glare: ph.querySelector(".glare i") };
+  PH[hostId] = o; return o;
+}
+// place phone by center (stage px) and scale
+function placePhone(p, x, y, s = 1.15, ry = 0, rx = 0, rz = 0, o = 1) {
+  p.el.style.left = (x - 209) + "px"; p.el.style.top = (y - 381) + "px";
+  tf(p.el, `rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${s})`); op(p.el, o);
+  p._x = x; p._y = y; p._s = s;
+}
+// view coordinates (css px of the 390x664 site view) -> stage px (unrotated phone)
+const toStage = (p, vx, vy) => [p._x + (vx - 195) * p._s, p._y + (vy + 58 - 381) * p._s];
+// crossfade between states: list of [key, tIn, dur]
+function states(p, t, list, slide = false) {
+  let cur = null;
+  for (const k in p.st) op(p.st[k], 0);
+  for (let i = 0; i < list.length; i++) {
+    const [k, t0, d = 0.25] = list[i];
+    if (t >= t0) cur = i;
+  }
+  if (cur === null) return;
+  const [k, t0, d = 0.25] = list[cur];
+  const a = P(t, t0, t0 + d);
+  if (cur > 0 && a < 1) {
+    const prev = p.st[list[cur - 1][0]]; op(prev, 1); prev.style.transform = slide ? `translateY(${-E.io(a) * 664}px)` : "none";
+  }
+  const im = p.st[k]; op(im, slide && cur > 0 ? 1 : (cur === 0 ? 1 : E.out(a)));
+  im.style.transform = slide && cur > 0 ? `translateY(${(1 - E.io(a)) * 664}px)` : "none";
+  im.style.zIndex = 2;
+  for (const kk in p.st) if (kk !== k) p.st[kk].style.zIndex = 1;
+}
+function glare(p, t, t0) { const a = P(t, t0, t0 + 1.1); p.glare.style.left = lerp(-260, 560, E.io(a)) + "px"; op(p.glare, a > 0 && a < 1 ? 1 : 0); }
+// finger taps: [{t, x, y}] in view css px
+function fingerTaps(p, t, taps) {
+  op(p.finger, 0); op(p.ripple, 0);
+  for (const tp of taps) {
+    if (t < tp.t - 0.7 || t > tp.t + 0.75) continue;
+    const a = E.out(P(t, tp.t - 0.7, tp.t - 0.1)), r = E.in(P(t, tp.t + 0.25, tp.t + 0.75));
+    const press = t > tp.t - 0.06 && t < tp.t + 0.16 ? 0.84 : 1;
+    const dx = lerp(80, 0, a) + r * 70, dy = lerp(120, 0, a) + r * 110;
+    p.finger.style.left = (tp.x + dx - 6) + "px"; p.finger.style.top = (tp.y + dy - 4) + "px";
+    tf(p.finger, `scale(${press})`); op(p.finger, Math.min(a * 1.5, 1 - r));
+    const rp = P(t, tp.t, tp.t + 0.55);
+    if (rp > 0 && rp < 1) { p.ripple.style.left = tp.x + "px"; p.ripple.style.top = tp.y + "px"; tf(p.ripple, `scale(${0.3 + rp * 1.2})`); op(p.ripple, 1 - rp); }
+  }
+}
+const rc = (r) => ({ x: r[0] + r[2] / 2, y: r[1] + r[3] / 2 });
+
+// ---------------------------------------------------------------- background canvas
+const bg = $("#bg").getContext("2d");
+function energyAt(t) { const e = TL.energy; let v = e[0][1]; for (let i = 0; i < e.length - 1; i++) if (t >= e[i][0]) { const n = e[i + 1]; v = lerp(e[i][1], n[1], P(t, n[0] - 0.8, n[0])); } if (t >= e[e.length - 1][0]) v = e[e.length - 1][1]; return v; }
+function warmAt(t) { return P(t, 50.5, 52) * (1 - P(t, 69.5, 70.5)); }
+function drawBg(t) {
+  const W = 1920, H = 1080, warm = warmAt(t), fin = P(t, 76, 77);
+  const g = bg.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, `rgb(${lerp(11, 30, warm)},${lerp(9, 16, warm)},${lerp(26, 30, warm)})`);
+  g.addColorStop(1, `rgb(${lerp(27, 46, warm) + fin * 10},${lerp(21, 26, warm)},${lerp(53, 40, warm) + fin * 20})`);
+  bg.fillStyle = g; bg.fillRect(0, 0, W, H);
+  const intro = P(t, 0, 2.5);
+  // nebula blobs
+  const blobs = [[0.25, 0.3, 700, [91, 95, 170], 0.32], [0.78, 0.65, 760, [139, 133, 193], 0.24], [0.6, 0.15, 540, [201, 168, 76], 0.14 + warm * 0.12], [0.15, 0.85, 600, [201, 168, 76], 0.08 + warm * 0.1], [0.5, 0.55, 900, [60, 50, 120], 0.25]];
+  bg.globalCompositeOperation = "lighter";
+  blobs.forEach((b, i) => {
+    const x = (b[0] + 0.06 * Math.sin(t * 0.13 + i * 2)) * W, y = (b[1] + 0.05 * Math.cos(t * 0.11 + i)) * H;
+    const r = b[2] * (1 + 0.08 * Math.sin(t * 0.3 + i));
+    const gr = bg.createRadialGradient(x, y, 0, x, y, r);
+    const a = b[4] * intro * (0.8 + 0.25 * energyAt(t) / 3);
+    gr.addColorStop(0, `rgba(${b[3]},${a})`); gr.addColorStop(1, `rgba(${b[3]},0)`);
+    bg.fillStyle = gr; bg.fillRect(0, 0, W, H);
+  });
+  // light beams from top
+  for (let i = 0; i < 5; i++) {
+    const ang = -0.5 + i * 0.25 + 0.05 * Math.sin(t * 0.2 + i);
+    bg.save(); bg.translate(W * 0.5, -200); bg.rotate(ang);
+    const gr = bg.createLinearGradient(0, 0, 0, 1500); gr.addColorStop(0, `rgba(230,220,255,${0.05 * intro})`); gr.addColorStop(1, "rgba(230,220,255,0)");
+    bg.fillStyle = gr; bg.beginPath(); bg.moveTo(-30, 0); bg.lineTo(30, 0); bg.lineTo(160, 1500); bg.lineTo(-160, 1500); bg.fill(); bg.restore();
+  }
+  // bokeh
+  for (let i = 0; i < 34; i++) {
+    const sp = 8 + rnd(i) * 20, x = rnd(i + 50) * W + Math.sin(t * 0.2 + i) * 30;
+    const y = ((rnd(i + 90) * (H + 200) - t * sp) % (H + 200) + H + 200) % (H + 200) - 100;
+    const r = 20 + rnd(i + 7) * 60, a = (0.05 + rnd(i + 3) * 0.08) * intro * (0.6 + 0.4 * Math.sin(t * 0.8 + i));
+    const c = rnd(i + 11) > 0.6 ? "226,195,107" : "185,180,240";
+    const gr = bg.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.7, `rgba(${c},${a * 0.5})`); gr.addColorStop(1, `rgba(${c},0)`);
+    bg.fillStyle = gr; bg.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // gold dust
+  for (let i = 0; i < 260; i++) {
+    const x = (rnd(i * 3) * W + t * (6 + rnd(i) * 14) * (rnd(i + 5) > 0.5 ? 1 : -1) + W * 4) % W;
+    const y = ((rnd(i * 7) * H - t * (10 + rnd(i * 2) * 26)) % H + H) % H;
+    const tw = 0.5 + 0.5 * Math.sin(t * (2 + rnd(i) * 4) + i);
+    const a = (0.25 + 0.6 * tw) * intro, s = 1 + rnd(i + 1) * 2.2;
+    bg.fillStyle = rnd(i + 2) > 0.35 ? `rgba(255,226,150,${a})` : `rgba(210,205,255,${a})`;
+    bg.fillRect(x, y, s, s);
+  }
+  bg.globalCompositeOperation = "source-over";
+  // lavender field silhouettes (hook + finale)
+  const fHook = E.out(P(t, 0.8, 5.5)) * (1 - P(t, 7.5, 9)), fFin = P(t, 76, 77.5) * (1 - P(t, 81, 82));
+  if (fHook > 0) drawField(t, fHook, 0.55, 1);
+  if (fFin > 0) drawField(t, fFin, 0.45, 0.62);
+}
+function sprig(ctx, x, y, h, ang, grow, t, seed, col = "185,180,240", alpha = 1) {
+  // stem from (x,y) upward, buds along the top 55%
+  const sway = Math.sin(t * 1.3 + seed) * 0.04;
+  const a = ang + sway, L = h * grow;
+  const ex = x + Math.sin(a) * L, ey = y - Math.cos(a) * L;
+  const cx = x + Math.sin(a) * L * 0.5 + 18 * Math.sin(seed), cy = y - Math.cos(a) * L * 0.5;
+  ctx.strokeStyle = `rgba(201,168,76,${0.9 * alpha})`; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke();
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const f = 0.45 + 0.55 * (i / (n - 1));
+    const show = clamp((grow - f) / 0.12 + 1) * clamp((grow * 1.0 - (f - 0.1)) / 0.2);
+    if (show <= 0) continue;
+    const bx = x + Math.sin(a) * h * f, by = y - Math.cos(a) * h * f;
+    const s = (1 - (i / n) * 0.5) * 13 * E.back(clamp(show));
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.translate(bx + side * 5, by); ctx.rotate(a + side * 0.6);
+      ctx.fillStyle = `rgba(${col},${0.95 * alpha})`; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.55, s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const gr = ctx.createRadialGradient(bx, by, 0, bx, by, s * 3.2);
+    gr.addColorStop(0, `rgba(200,190,255,${0.35 * alpha})`); gr.addColorStop(1, "rgba(200,190,255,0)");
+    ctx.fillStyle = gr; ctx.fillRect(bx - s * 3.2, by - s * 3.2, s * 6.4, s * 6.4);
+  }
+}
+function drawField(t, amt, dim, hs) {
+  for (let i = 0; i < 40; i++) {
+    const x = rnd(i + 300) * 2000 - 40, h = (130 + rnd(i + 301) * 200) * hs;
+    const near = rnd(i + 302) > 0.75;
+    sprig(bg, x, 1110, near ? h * 1.35 : h, (rnd(i + 303) - 0.5) * 0.35, amt, T, i, near ? "110,100,180" : "140,130,205", (near ? 0.5 : 0.3) * amt * dim);
+  }
+}
+
+// ---------------------------------------------------------------- fx canvas
+const fx = $("#fx").getContext("2d");
+const BURSTS = [];   // {t, x, y, n, kind}
+function addBurst(t, x, y, n = 60, kind = "petal", spread = 1) { BURSTS.push({ t, x, y, n, kind, spread }); }
+function drawFx(t) {
+  fx.clearRect(0, 0, 1920, 1080);
+  // impact rings
+  for (const [ti, amp] of TL.impacts) {
+    const d = t - ti; if (d < 0 || d > 1.4) continue;
+    const c = BURST_CENTER[ti] || [960, 540];
+    for (let k = 0; k < 2; k++) {
+      const dd = d - k * 0.12; if (dd < 0) continue;
+      const r = E.out(clamp(dd / 1.2)) * 1100 * amp, a = (1 - dd / 1.2) * 0.8 * amp;
+      fx.strokeStyle = k ? `rgba(226,195,107,${a})` : `rgba(230,225,255,${a})`; fx.lineWidth = (k ? 4 : 10) * (1 - dd / 1.4) + 1;
+      fx.beginPath(); fx.arc(c[0], c[1], r, 0, Math.PI * 2); fx.stroke();
+    }
+  }
+  // bursts of petals / sparks / hearts
+  for (const b of BURSTS) {
+    const d = t - b.t; if (d < 0 || d > 3.2) continue;
+    for (let i = 0; i < b.n; i++) {
+      const seed = b.t * 100 + i;
+      const ang = rnd(seed) * Math.PI * 2, sp = (200 + rnd(seed + 1) * 700) * b.spread;
+      const k = 1 - Math.exp(-d * 2.2);
+      let x = b.x + Math.cos(ang) * sp * k, y = b.y + Math.sin(ang) * sp * k + 90 * d * d;
+      const a = clamp(1 - d / (2.2 + rnd(seed + 2))) ;
+      if (a <= 0) continue;
+      fx.save(); fx.translate(x, y);
+      if (b.kind === "petal") {
+        fx.rotate(ang + d * (2 + rnd(seed + 3) * 4)); fx.scale(1, Math.cos(d * 5 + i));
+        fx.fillStyle = rnd(seed + 4) > 0.3 ? `rgba(185,175,245,${a})` : `rgba(240,210,130,${a})`;
+        fx.beginPath(); fx.ellipse(0, 0, 6 + rnd(seed + 5) * 6, 12 + rnd(seed + 6) * 8, 0, 0, Math.PI * 2); fx.fill();
+      } else if (b.kind === "spark") {
+        fx.rotate(ang); fx.fillStyle = `rgba(255,230,160,${a})`; fx.fillRect(0, -1.5, 18 * (1 - d), 3);
+      } else if (b.kind === "heart") {
+        fx.setTransform(1, 0, 0, 1, 0, 0);
+        const hx = 80 + rnd(seed + 9) * 1760 + Math.sin(d * 2 + i) * 30, hy = 1120 - (d - rnd(seed + 10) * 0.8) * (260 + rnd(seed + 7) * 260);
+        if (d < rnd(seed + 10) * 0.8) { fx.restore(); continue; }
+        fx.translate(hx, hy);
+        fx.scale(1.2 + rnd(seed) * 1.4, 1.2 + rnd(seed) * 1.4);
+        fx.fillStyle = rnd(seed + 8) > 0.5 ? `rgba(236,110,140,${a})` : `rgba(226,195,107,${a})`;
+        fx.beginPath(); fx.moveTo(0, 4); fx.bezierCurveTo(-10, -6, -6, -14, 0, -8); fx.bezierCurveTo(6, -14, 10, -6, 0, 4); fx.fill();
+      }
+      fx.restore();
+    }
+  }
+  // hook: petals gathering toward center before the logo
+  const g = P(t, 6.6, 8.0);
+  if (g > 0 && t < 8.05) {
+    for (let i = 0; i < 90; i++) {
+      const sx = 560 + rnd(i + 900) * 140 - 70, sy = 380 + rnd(i + 901) * 360;
+      const k = E.in(g), x = lerp(sx, 960, k) + Math.sin(i + t * 6) * 30 * (1 - k), y = lerp(sy, 350, k) + Math.cos(i + t * 5) * 30 * (1 - k);
+      fx.fillStyle = `rgba(200,190,255,${0.8 * (1 - k * 0.3)})`; fx.beginPath(); fx.ellipse(x, y, 4, 8, i, 0, Math.PI * 2); fx.fill();
+    }
+    const gr = fx.createRadialGradient(960, 350, 0, 960, 350, 240 * E.in(g));
+    gr.addColorStop(0, `rgba(255,245,220,${0.9 * E.in(g)})`); gr.addColorStop(1, "rgba(255,245,220,0)"); fx.fillStyle = gr; fx.fillRect(0, 0, 1920, 1080);
+  }
+  // finale rotating rays behind the medallion
+  const fr = P(t, 76, 76.8) * (1 - P(t, 80.8, 81.8));
+  if (fr > 0) {
+    fx.save(); fx.translate(960, 220); fx.rotate(t * 0.15); fx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 16; i++) { fx.rotate(Math.PI / 8); const gr = fx.createLinearGradient(0, 0, 900, 0); gr.addColorStop(0, `rgba(226,195,107,${0.16 * fr})`); gr.addColorStop(1, "rgba(226,195,107,0)");
+      fx.fillStyle = gr; fx.beginPath(); fx.moveTo(0, 0); fx.lineTo(900, -50); fx.lineTo(900, 50); fx.fill(); }
+    fx.restore(); fx.globalCompositeOperation = "source-over";
+  }
+}
+const BURST_CENTER = {};
+
+// grain (precomputed)
+const grain = $("#grain").getContext("2d"); const GR = [];
+function makeGrain() { for (let k = 0; k < 6; k++) { const im = grain.createImageData(960, 540); for (let i = 0; i < im.data.length; i += 4) { const v = rnd(i * 0.37 + k * 999.1) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } GR.push(im); } }
+
+function shakeAt(t) {
+  let x = 0, y = 0;
+  for (const [ti, amp] of TL.impacts) { const d = t - ti; if (d < 0 || d > 0.8) continue; const e = Math.exp(-d * 7) * amp * 9; x += Math.sin(d * 63) * e; y += Math.cos(d * 51) * e; }
+  for (const e of TL.sfx) if (e.type === "tap") { const d = t - e.t; if (d >= 0 && d < 0.25) { y += Math.sin(d * 80) * 2 * (1 - d / 0.25); } }
+  return [x, y];
+}
+
+// ---------------------------------------------------------------- scenes
+const SC = {};
+function inScene(name, t, pad = 0) { const [a, b] = TL.scenes[name]; const on = t >= a - pad && t < b + pad; show($("#s-" + ({ hook: "hook", logo: "logo", url: "url", tour: "tour", donate: "don", store: "store", app: "app", finale: "fin" })[name]), on); return on; }
+
+SC.hook = (t) => {
+  if (!inScene("hook", t)) return;
+  words($("#hk1"), t, 2.2, 0.32, 0.6, 6.6, 0.5);
+  words($("#hk2"), t, 4.5, 0.32, 0.6, 6.6, 0.5);
+  // the growing lavender (drawn on fx canvas over bg)
+  const grow = E.out(P(t, 0.6, 3.6)), fade = 1 - P(t, 6.8, 7.8);
+  if (grow > 0 && fade > 0) {
+    const bx = 560, by = 900;
+    sprig(fx, bx, by, 520, 0, grow, t, 1, "200,190,255", fade);
+    sprig(fx, bx - 10, by, 430, -0.32, clamp(grow * 1.08 - 0.08), t, 2, "185,175,245", fade);
+    sprig(fx, bx + 10, by, 430, 0.32, clamp(grow * 1.08 - 0.12), t, 3, "185,175,245", fade);
+    // the curved "cup" of the logo
+    fx.strokeStyle = `rgba(139,133,193,${0.9 * fade * P(t, 2.6, 3.6)})`; fx.lineWidth = 6;
+    fx.beginPath(); fx.arc(bx, by - 240, 200, Math.PI * 0.15, Math.PI * 0.85); fx.stroke();
+  }
+};
+SC.logo = (t) => {
+  if (!inScene("logo", t)) return;
+  const m = $("#medal1"), a = E.back(P(t, 8.0, 8.7)), out = E.in(P(t, 12.9, 13.8));
+  tf(m, `translateY(${-out * 520}px) scale(${(0.2 + 0.8 * a) * (1 - out * 0.5)}) rotate(${(1 - a) * -25}deg)`); op(m, P(t, 8.0, 8.15) * (1 - out));
+  const sw = P(t, 9.9, 10.7); m.querySelector(".sweep").style.left = lerp(-200, 520, E.io(sw)) + "px";
+  words($("#lg1"), t, 8.5, 0.2, 0.55, 12.9, 0.5);
+  words($("#lg2"), t, 9.3, 0.12, 0.5, 12.9, 0.5);
+};
+SC.url = (t) => {
+  if (!inScene("url", t)) return;
+  words($("#ur1"), t, 14.0, 0.14, 0.5, 16.8, 0.35);
+  const bar = $("#urlbar"), ba = E.back(P(t, 14.2, 14.7)), up = E.io(P(t, 16.9, 17.6));
+  tf(bar, `translateY(${up * -360}px) scale(${(0.6 + 0.4 * ba) * (1 - up * 0.4)})`); op(bar, P(t, 14.2, 14.4) * (1 - P(t, 19.4, 19.8)));
+  const n = clamp(Math.floor((t - 15.0) / 0.14) + 1, 0, 10); $("#urltxt").textContent = "khuzama.cc".slice(0, t < 15 ? 0 : n);
+  op($("#urlcur"), (Math.floor(t * 3) % 2 === 0 || (t > 15 && t < 16.5)) ? 1 : 0);
+  const ent = P(t, 16.7, 16.9) * (1 - P(t, 16.9, 17.3)); bar.style.boxShadow = `0 0 0 ${3 + ent * 10}px rgba(226,195,107,${0.7 + ent * 0.3}),0 30px 80px -20px rgba(0,0,0,.7),0 0 ${80 + ent * 200}px rgba(139,133,193,${0.5 + ent * 0.5})`;
+  // devices fly in, land at 18.0
+  const la = E.out(P(t, 17.0, 18.0)), lout = E.in(P(t, 19.6, 20.4));
+  const lp = $("#laptop"); lp.style.left = "380px"; lp.style.top = "330px";
+  tf(lp, `translate(${-lout * 900}px,${(1 - la) * 700}px) rotateX(${(1 - la) * 40 + 6}deg) rotateY(${-8 + Math.sin(t * 0.8) * 1.5}deg) scale(${0.7 + 0.08 * la})`); op(lp, P(t, 17.0, 17.3) * (1 - lout));
+  const p = PH["ph-url"]; const pa = E.out(P(t, 17.2, 18.0));
+  placePhone(p, lerp(2300, 1380, pa) + lerp(0, -420, E.io(P(t, 19.6, 20.4))), 610 + Math.sin(t * 1.2) * 6 * P(t, 18, 18.6), 1.0 + 0.0 * pa, lerp(-50, -14, pa) + 14 * E.io(P(t, 19.6, 20.4)), 4, lerp(14, 0, pa), 1);
+  states(p, t, [["h_hero", 0]]); glare(p, t, 18.3);
+};
+SC.tour = (t) => {
+  if (!inScene("tour", t)) return;
+  words($("#to1"), t, 20.2, 0.16, 0.5, 31.0, 0.5);
+  const p = PH["ph-tour"]; const enter = E.io(P(t, 19.98, 20.6)), outA = E.in(P(t, 30.9, 31.9));
+  placePhone(p, lerp(960, 960, enter), 600 + Math.sin(t * 0.9) * 5, 1.18 * (1 - outA * 0.2), Math.sin(t * 0.6) * 6, 3, 0, 1 - outA);
+  op(p.tiles, 1); op(p.hdr, 1);
+  for (const k in p.st) op(p.st[k], 0);
+  // scroll with stops at each section
+  const S = TL.shots.sections, stops = [[20.6, 0], [21.6, S.overview[0] + 40], [23.1, S.about[0] + 20], [24.6, S.domains[0] + 10], [26.1, S.projects[0] + 10], [27.6, S.numbers[0] + 10], [29.1, S.stories[0] + 10]];
+  let y = 0;
+  for (let i = 0; i < stops.length; i++) { if (t >= stops[i][0]) { y = stops[i][1]; if (i + 1 < stops.length) y = lerp(stops[i][1], stops[i + 1][1], E.io(P(t, stops[i + 1][0] - 0.75, stops[i + 1][0]))); } }
+  p.tiles.style.transform = `translateY(${-y}px)`;
+  glare(p, t, 20.6);
+  // section cards fly out and land in slots
+  const slots = [[360, 290, "right"], [360, 610, "right"], [360, 930, "right"], [1560, 290, "left"], [1560, 610, "left"], [1560, 930, "left"]];
+  const order = [0, 3, 1, 4, 2, 5];
+  SC._cards.forEach((c, i) => {
+    const t0 = stops[i + 1][0] + 0.2 - 0.4, s = slots[order[i]];
+    const a = E.out(P(t, t0, t0 + 0.6)), bb = E.back(P(t, t0 + 0.3, t0 + 0.9)), out = E.in(P(t, 30.6, 31.3));
+    const x = lerp(960, s[0], a), y = lerp(560, s[1] - 110, a);
+    const sc = lerp(0.3, 0.8, bb) * (1 - out * 0.7);
+    c.el.style.left = (x - 165) + "px"; c.el.style.top = (y - 172) + "px";
+    tf(c.el, `translate(${(960 - x) * out}px,${(560 - y) * out}px) rotateY(${s[2] === "left" ? -14 : 14}deg) scale(${sc})`); op(c.el, P(t, t0, t0 + 0.15) * (1 - out));
+    c.chip.style.left = (x) + "px"; c.chip.style.top = (y + 100) + "px";
+    tf(c.chip, `translate(-50%,0) scale(${E.back(P(t, t0 + 0.55, t0 + 0.95)) * (1 - out)})`); op(c.chip, P(t, t0 + 0.55, t0 + 0.7) * (1 - out));
+  });
+};
+SC.donate = (t) => {
+  if (!inScene("donate", t)) return;
+  const ti = $("#dn-title"), ta = E.back(P(t, 32.0, 32.6)), tout = E.in(P(t, 33.5, 34.0));
+  tf(ti, `scale(${(0.5 + 0.5 * ta) * (1 + tout * 0.4)})`); op(ti, P(t, 32.0, 32.15) * (1 - tout));
+  const hd = $("#dn-hd"); op(hd, P(t, 33.8, 34.2) * (1 - P(t, 47.4, 47.8))); tf(hd, `translateX(${(1 - E.out(P(t, 33.8, 34.4))) * -60}px)`);
+  // steps panel
+  const act = t < 37.5 ? 0 : t < 43.5 ? 1 : 2;
+  [...$("#dn-steps").children].forEach((s, i) => {
+    const inA = E.out(P(t, 34.0 + i * 0.12, 34.5 + i * 0.12)), on = i === act, done = i < act;
+    op(s, inA * (on ? 1 : done ? 0.55 : 0.32) * (1 - P(t, 47.4, 47.8)));
+    tf(s, `translateX(${(1 - inA) * -80}px) scale(${on ? 1 : 0.86})`);
+  });
+  const p = PH["ph-don"]; const pin = E.out(P(t, 33.8, 34.5)), pout = E.in(P(t, 47.4, 48.0));
+  placePhone(p, 760, 560 + (1 - pin) * 1300 + pout * 120, 1.18 * (1 - pout * 0.3), 0, 0, 0, 1 - pout);
+  // screen: hero -> scroll to donate (tiles) -> sham -> copied -> codes -> selected
+  const S = TL.shots.sections, sc = P(t, 35.8, 37.0);
+  if (t >= 35.75 && t < 37.0) {
+    for (const k in p.st) op(p.st[k], 0);
+    op(p.tiles, 1); op(p.hdr, 1); p.tiles.style.transform = `translateY(${-E.io(sc) * (S.donate[0] + 380)}px)`;
+  } else {
+    op(p.tiles, 0); op(p.hdr, 0);
+    states(p, t, [["h_hero", 0], ["h_sham", 37.0, 0.2], ["h_sham_copied", 39.65, 0.15], ["h_codes", 43.6, 0.45], ["h_codes_sel", 46.05, 0.15]], false);
+  }
+  const R = TL.shots;
+  fingerTaps(p, t, [{ t: 35.4, ...rc(R.h_hero.donate) }, { t: 39.6, ...rc(R.h_sham.copy) }, { t: 46.0, ...rc(R.h_codes.zakat) }]);
+  // lens on the Sham Cash number (left of phone)
+  const ln = $("#dn-lens"), la = E.back(P(t, 38.2, 38.7)), lo = E.in(P(t, 40.6, 41.0));
+  const num = R.h_sham.num, zx = 1.22;
+  const cx = num[0] + num[2] / 2, cy = num[1] + num[3] / 2;
+  ln.style.left = "150px"; ln.style.top = "240px";
+  ln.style.backgroundImage = `url(assets/shots/${t < 39.65 ? "h_sham" : "h_sham_copied"}.jpg)`;
+  ln.style.backgroundSize = `${390 * zx}px ${664 * zx}px`;
+  ln.style.backgroundPosition = `${165 - cx * zx}px ${165 - cy * zx}px`;
+  tf(ln, `scale(${la * (1 - lo)})`); op(ln, P(t, 38.2, 38.3) * (1 - lo));
+  const lc = $("#dn-lenschip"); lc.style.left = "315px"; lc.style.top = "600px"; tf(lc, `translateX(-50%) scale(${E.back(P(t, 38.5, 38.9)) * (1 - lo)})`); op(lc, P(t, 38.5, 38.6) * (1 - lo));
+  // QR card
+  const q = $("#dn-qr"), qa = E.out(P(t, 40.8, 41.4)), qb = E.back(P(t, 41.0, 41.6)), qo = E.in(P(t, 43.2, 43.6));
+  const qs = toStage(p, 195, 300); const qx = lerp(qs[0], 320, qa), qy = lerp(qs[1], 470, qa);
+  q.style.left = (qx - 130) + "px"; q.style.top = (qy - 211) + "px"; tf(q, `rotate(${(1 - qa) * 20 - 5}deg) scale(${(0.3 + 0.7 * qb) * (1 - qo)})`); op(q, P(t, 40.8, 40.9) * (1 - qo));
+  const qc = $("#dn-qrchip"); qc.style.left = "320px"; qc.style.top = "720px"; tf(qc, `translateX(-50%) scale(${E.back(P(t, 41.4, 41.8)) * (1 - qo)})`); op(qc, P(t, 41.4, 41.5) * (1 - qo));
+  // big code tiles
+  ["#b0", "#b1", "#b2"].forEach((id, i) => {
+    const el = $(id), t0 = 44.2 + i * 0.4, a = E.out(P(t, t0 - 0.2, t0 + 0.3)), b = E.back(P(t, t0, t0 + 0.5)), o = E.in(P(t, 47.2, 47.6));
+    const src = toStage(p, [282, 195, 107][i], 454);
+    const x = lerp(src[0], 320, a), y = lerp(src[1], 230 + i * 200, a);
+    el.style.left = (x - 100) + "px"; el.style.top = (y - 85) + "px";
+    const hl = i === 0 && t > 46.05 ? 1 : 0;
+    el.style.boxShadow = hl ? "0 0 0 6px #e2c36b,0 0 50px rgba(226,195,107,.8),0 24px 50px -16px rgba(0,0,0,.8)" : "";
+    tf(el, `scale(${(0.3 + 0.7 * b) * (1 - o) * (hl ? 1.06 : 1)})`); op(el, P(t, t0 - 0.2, t0 - 0.1) * (1 - o));
+  });
+  words($("#dn-end"), t, 47.8, 0.16, 0.5, 49.6, 0.4);
+};
+SC.store = (t) => {
+  if (!inScene("store", t)) return;
+  // part A: tap on "أطايب خزامى" in the nav, circular wipe
+  const p = PH["ph-store"];
+  const R = TL.shots;
+  // title + carousel (51.8 - 58)
+  const ti = $("#st-title"), ta = E.back(P(t, 51.8, 52.5)), to = E.in(P(t, 57.4, 58.0));
+  tf(ti, `translateY(${-to * 200}px) scale(${(0.6 + 0.4 * ta)})`); op(ti, P(t, 51.8, 51.95) * (1 - to));
+  const ring = $("#ring"), ra = E.out(P(t, 52.4, 53.6)), ro = E.in(P(t, 57.3, 58.0));
+  op(ring, ra * (1 - ro)); const rot = -t * 26 - (1 - ra) * 120;
+  [...ring.children].forEach((im, i) => { const a = (i / ring.children.length) * 360 + rot; tf(im, `rotateY(${a}deg) translateZ(${600 * (0.4 + 0.6 * ra)}px)`); });
+  tf(ring, `translateY(${ro * 500}px) rotateX(-8deg) scale(${1 - ro * 0.4})`);
+  const cnt = $("#st-count"); op(cnt, P(t, 54.0, 54.4) * (1 - P(t, 57.3, 57.7)));
+  // steps
+  const sOn = P(t, 58.0, 58.4) * (1 - P(t, 68.0, 68.4));
+  op($("#st-hd"), sOn); tf($("#st-hd"), `translateX(${(1 - E.out(P(t, 58, 58.6))) * -60}px)`);
+  const act = t < 62.0 ? 0 : t < 65.5 ? 1 : 2;
+  [...$("#st-steps").children].forEach((s, i) => {
+    const inA = E.out(P(t, 58.2 + i * 0.12, 58.7 + i * 0.12)), on = i === act, done = i < act;
+    op(s, inA * (on ? 1 : done ? 0.55 : 0.32) * (1 - P(t, 68.0, 68.4)));
+    tf(s, `translateX(${(1 - inA) * -80}px) scale(${on ? 1 : 0.86})`);
+  });
+  // phone: 50-51.2 (hero, tap nav), hidden 51.2-58, back for steps 58-68
+  const a1 = 1 - E.in(P(t, 50.9, 51.3));
+  const pin = E.out(P(t, 58.0, 58.7)), pout = E.in(P(t, 67.8, 68.4));
+  if (t < 51.4) { placePhone(p, 760, 560, 1.18, 0, 0, 0, a1); }
+  else placePhone(p, 760, 560 + (1 - pin) * 900 + pout * 140, 1.18 * (1 - pout * 0.3), 0, 0, 0, pin * (1 - pout));
+  states(p, t, [["h_hero", 0], ["s_grid", 58.0], ["s_add1", 59.45, 0.15], ["s_add2", 61.05, 0.25], ["s_cart", 62.85, 0.5]], false);
+  if (t >= 62.85 && t < 63.35) { const a = E.out(P(t, 62.85, 63.35)); p.st.s_cart.style.transform = `translateY(${(1 - a) * 664}px)`; op(p.st.s_cart, 1); op(p.st.s_add2, 1); }
+  fingerTaps(p, t, [{ t: 50.6, ...rc(R.h_hero.navStore) }, { t: 59.4, ...rc(R.s_grid.add7) }, { t: 61.0, x: 340, y: 364 }, { t: 62.6, ...rc(R.s_add2.view) }, { t: 66.4, ...rc(R.s_cart.send) }]);
+  // flying product into cart (inside the phone view)
+  const fly = SC._fly, fa = P(t, 59.5, 60.0);
+  if (fa > 0 && fa < 1) { const s0 = rc(R.s_grid.add7), s1 = rc(R.s_grid.cart); const e = E.io(fa);
+    fly.style.left = (lerp(s0.x, s1.x, e) - 30) + "px"; fly.style.top = (lerp(s0.y, s1.y, e) - 30 - Math.sin(e * Math.PI) * 120) + "px"; tf(fly, `scale(${1 - e * 0.6}) rotate(${e * 360}deg)`); op(fly, 1); }
+  else op(fly, 0);
+  // total counter (left)
+  const tot = $("#st-total"), tA = E.back(P(t, 63.0, 63.5)), tO = E.in(P(t, 65.3, 65.7));
+  tf(tot, `scale(${tA * (1 - tO)})`); op(tot, P(t, 63.0, 63.1) * (1 - tO));
+  $("#st-num").textContent = Math.round(E.out(P(t, 63.2, 64.6)) * 16000).toLocaleString("en-US");
+  // whatsapp bubble
+  const bu = $("#st-bubble"), bA = E.out(P(t, 66.5, 67.1)), bB = E.back(P(t, 66.6, 67.2)), bO = E.in(P(t, 67.9, 68.3));
+  const bs = toStage(p, 195, 590); bu.style.left = (lerp(bs[0], 262, bA) - 220) + "px"; bu.style.top = (lerp(bs[1], 330, bA) - 160) + "px";
+  tf(bu, `scale(${(0.2 + 0.8 * bB) * (1 - bO)}) rotate(${(1 - bA) * -10}deg)`); op(bu, P(t, 66.5, 66.6) * (1 - bO));
+  words($("#st-end"), t, 68.4, 0.18, 0.5, 69.6, 0.4);
+};
+SC.app = (t) => {
+  if (!inScene("app", t)) return;
+  words($("#ap1"), t, 70.2, 0.14, 0.5, 73.6, 0.4);
+  words($("#ap2"), t, 72.3, 0.14, 0.5, 73.6, 0.4);
+  const p = PH["ph-app"], pin = E.out(P(t, 70.0, 70.6)), pout = E.in(P(t, 73.6, 74.4));
+  placePhone(p, 640, 560 + (1 - pin) * 800, 1.18 * (1 + pout * 0.5), lerp(10, 0, pin), 0, 0, 1 - P(t, 74.0, 74.6));
+  const ic = SC._appIcon, ia = E.back(P(t, 70.6, 71.1)); tf(ic, `scale(${ia})`); op(ic, P(t, 70.6, 70.7));
+  SC._appLabel.style.opacity = P(t, 71.0, 71.2);
+  const nt = SC._notif, na = E.out(P(t, 72.2, 72.6)); tf(nt, `translateY(${(1 - na) * -130}px)`); op(nt, P(t, 72.2, 72.3));
+};
+SC.finale = (t) => {
+  if (!inScene("finale", t)) return;
+  const cd = $("#fn-count"), ci = t < 74.6 ? -1 : t < 75.0 ? 0 : t < 75.4 ? 1 : t < 75.8 ? 2 : -1;
+  if (ci >= 0) { const t0 = 74.6 + ci * 0.4, a = P(t, t0, t0 + 0.4); cd.textContent = ["3", "2", "1"][ci]; tf(cd, `scale(${1.5 - 0.5 * E.out(a)})`); op(cd, clamp(a * 6) * (1 - E.in(a))); } else op(cd, 0);
+  const m = $("#medal2"), a = E.back(P(t, 76.0, 76.7));
+  tf(m, `scale(${0.2 + 0.8 * a})`); op(m, P(t, 76.0, 76.1));
+  m.querySelector(".sweep").style.left = lerp(-200, 420, E.io(P(t, 79.0, 79.8))) + "px";
+  const u = $("#fn-url"); [...u.children].forEach((s, i) => { const p = P(t, 76.35 + i * 0.07, 76.85 + i * 0.07); tf(s, `translateY(${(1 - E.back(p)) * -120}px) scale(${0.6 + 0.4 * E.back(p)})`); s.style.opacity = clamp(p * 2); });
+  op($("#fn-store"), P(t, 77.2, 77.6)); tf($("#fn-store"), `translateY(${(1 - E.out(P(t, 77.2, 77.7))) * 30}px)`);
+  words($("#fn-tag"), t, 77.8, 0.16, 0.55);
+  op($("#fn-credit"), P(t, 79.0, 79.5));
+};
+
+// ---------------------------------------------------------------- setup / seek
+window.setup = async (tl) => {
+  TL = tl;
+  await Promise.all([...document.fonts].map((f) => f.load()));
+  await document.fonts.ready;
+  ["#hk1", "#hk2", "#lg1", "#lg2", "#ur1", "#to1", "#dn-end", "#st-end", "#ap1", "#ap2", "#fn-tag"].forEach((s) => splitWords($(s)));
+  // finale url letters
+  $("#fn-url").innerHTML = [..."khuzama.cc"].map((c) => `<span class="w gold">${c}</span>`).join("");
+  makePhone("ph-url", ["h_hero"]);
+  makePhone("ph-tour", [], { tiles: true });
+  makePhone("ph-don", ["h_hero", "h_sham", "h_sham_copied", "h_codes", "h_codes_sel"], { tiles: true });
+  const ps = makePhone("ph-store", ["h_hero", "s_grid", "s_add1", "s_add2", "s_cart"]);
+  const fly = document.createElement("img"); fly.src = "assets/shots/card7.jpg"; fly.style.cssText = "position:absolute;width:60px;height:60px;object-fit:cover;border-radius:14px;box-shadow:0 0 0 3px #e2c36b;opacity:0;z-index:7"; ps.view.appendChild(fly); SC._fly = fly;
+  // app phone: custom home screen
+  const pa = makePhone("ph-app", []);
+  const home = document.createElement("div"); home.className = "home"; pa.view.appendChild(home);
+  const cols = ["#f4b9c6", "#ffd98a", "#9ed8c4", "#9cc2f0", "#f2a97b", "#c7b8f2", "#a8e0a0", "#f7c6e0"];
+  let k = 0;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) {
+    const x = 30 + c * 88, y = 60 + r * 104;
+    if (r === 2 && c === 1) { const ic = document.createElement("img"); ic.src = "assets/icon-192.png"; ic.className = "ic"; ic.style.cssText = `left:${x}px;top:${y}px;background:#fff;box-shadow:0 0 0 3px #e2c36b,0 0 30px rgba(226,195,107,.9)`; home.appendChild(ic); SC._appIcon = ic;
+      const lb = document.createElement("div"); lb.className = "lb"; lb.style.cssText = `left:${x}px;top:${y + 70}px;font-weight:900`; lb.textContent = "خزامى"; home.appendChild(lb); SC._appLabel = lb; continue; }
+    const ic = document.createElement("div"); ic.className = "ic"; ic.style.cssText = `left:${x}px;top:${y}px;background:${cols[k++ % cols.length]};opacity:.85`; home.appendChild(ic);
+  }
+  const dock = document.createElement("div"); dock.style.cssText = "position:absolute;left:14px;right:14px;bottom:16px;height:86px;border-radius:30px;background:rgba(255,255,255,.25)"; home.appendChild(dock);
+  const nt = document.createElement("div"); nt.className = "notif"; nt.innerHTML = `<img src="assets/icon-192.png" alt=""><div><b>🎉 افتُتح موقع خزامى!</b><small>خزامى · الآن — اضغط وادخل الموقع الجديد</small></div>`; home.appendChild(nt); SC._notif = nt;
+  // tour cards
+  const tc = $("#tourcards"); SC._cards = [];
+  [["overview", "مين نحنا؟"], ["about", "رؤيتنا وأهدافنا"], ["domains", "4 مجالات… هدف واحد"], ["projects", "مشاريع دائمة وموسمية"], ["numbers", "أثرنا بالأرقام"], ["stories", "قصص نجاح حقيقية"]].forEach(([k, l]) => {
+    const el = document.createElement("div"); el.className = "card"; el.innerHTML = `<img src="assets/sec_${k}.jpg">`; tc.appendChild(el);
+    const ch = document.createElement("div"); ch.className = "chip"; ch.textContent = l; tc.appendChild(ch); SC._cards.push({ el, chip: ch });
+  });
+  // product ring
+  const ring = $("#ring"); for (let i = 0; i < 11; i++) { const im = document.createElement("img"); im.src = `assets/shots/card${i}.jpg`; ring.appendChild(im); }
+  // bursts
+  addBurst(8.0, 960, 350, 140, "petal", 1.2); addBurst(8.0, 960, 350, 60, "spark");
+  addBurst(18.0, 1380, 600, 50, "spark");
+  addBurst(32.0, 960, 470, 120, "petal"); addBurst(32.0, 960, 470, 40, "spark");
+  addBurst(47.8, 960, 900, 90, "heart", 0.6);
+  addBurst(51.8, 960, 200, 130, "petal", 1.1); addBurst(51.8, 960, 200, 50, "spark");
+  addBurst(68.4, 960, 900, 90, "heart", 0.6);
+  addBurst(76.0, 960, 220, 220, "petal", 1.5); addBurst(76.0, 960, 220, 80, "spark", 1.3);
+  BURST_CENTER[8.0] = [960, 350]; BURST_CENTER[18.0] = [1380, 610]; BURST_CENTER[32.0] = [960, 470]; BURST_CENTER[51.8] = [960, 200]; BURST_CENTER[58.0] = [1400, 160]; BURST_CENTER[76.0] = [960, 220];
+  makeGrain();
+  // wait for every image
+  await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+};
+
+window.seek = (t) => {
+  T = t; window.scrollTo(0, 0);
+  drawBg(t);
+  fx.clearRect(0, 0, 1920, 1080);
+  drawFx(t);
+  for (const k of ["hook", "logo", "url", "tour", "donate", "store", "app", "finale"]) SC[k](t);
+  // circular lavender wipe into the store (from the nav button)
+  const wp = P(t, 50.85, 51.7), wo = P(t, 51.7, 52.3);
+  if (wp > 0 && wo < 1) {
+    const c = [760 + (rc(TL.shots.h_hero.navStore).x - 195) * 1.18, 560 + (rc(TL.shots.h_hero.navStore).y + 58 - 381) * 1.18];
+    const r = E.io(wp) * 2300;
+    const gr = fx.createRadialGradient(c[0], c[1], r * 0.7, c[0], c[1], Math.max(1, r));
+    gr.addColorStop(0, `rgba(139,133,193,${0.95 * (1 - wo)})`); gr.addColorStop(0.85, `rgba(226,195,107,${0.9 * (1 - wo)})`); gr.addColorStop(1, "rgba(226,195,107,0)");
+    fx.fillStyle = gr; fx.beginPath(); fx.arc(c[0], c[1], r, 0, Math.PI * 2); fx.fill();
+  }
+  const [sx, sy] = shakeAt(t);
+  tf($("#world"), `translate(${sx}px,${sy}px)`); $("#fx").style.transform = `translate(${sx}px,${sy}px)`;
+  // flash on impacts
+  let fl = 0; for (const [ti, amp] of TL.impacts) { const d = t - ti; if (d >= 0 && d < 0.5) fl = Math.max(fl, (1 - d / 0.5) * 0.55 * amp); }
+  op($("#flash"), Math.min(0.8, fl));
+  // fades: start, silence before the finale, end
+  const blk = Math.max(1 - P(t, 0, 0.8), P(t, 75.72, 75.85) * (1 - P(t, 76.0, 76.05)), P(t, 80.6, 81.9));
+  op($("#black"), blk);
+  grain.putImageData(GR[Math.floor(t * 30) % 6], 0, 0);
+};
+</script>
+</body>
+</html>

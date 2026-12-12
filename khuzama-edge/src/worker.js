@@ -22,7 +22,16 @@ export default {
     if (url.pathname === "/pwa/install.html") return new Response("Not found", { status: 404 });
     const res = await fetch(req);
     const type = res.headers.get("content-type") || "";
-    if (!type.includes("text/html") || req.method !== "GET") return res;
+    if (req.method !== "GET") return res;
+    if (type.includes("application/json")) {
+      // store settings (storeName…) come from /api/settings: same spelling fix as the HTML
+      const body = (await res.text()).replaceAll("خزامة", "خزامى");
+      const j = new Response(body, res);
+      j.headers.delete("content-length");
+      j.headers.delete("etag");
+      return j;
+    }
+    if (!type.includes("text/html")) return res;
     let html = await res.text();
     html = html.replace(NAV_DONATE, NAV_STORE).replaceAll("خزامة", "خزامى");
     if (!html.includes('rel="manifest"')) {
