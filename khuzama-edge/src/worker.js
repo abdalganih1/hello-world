@@ -33,6 +33,18 @@ const STORE_HOME = [
   ['<a href="/"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الرئيسية</a>', '<a href="https://khuzama.cc"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الرئيسية</a>'],
   ['<li><a href="/"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الصفحة الافتتاحية</a></li>', '<li><a href="https://khuzama.cc"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الصفحة الرئيسية</a></li>'],
 ];
+// "Made by Techno Enjaz" line at the very bottom of the site footer (main site and store)
+const TE_CREDIT =
+  '<div class="te-credit" style="display:flex;justify-content:center;padding:.4rem 1rem 1.3rem">' +
+  '<a href="https://technoenjaz.com" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:.55rem;flex-wrap:wrap;justify-content:center;text-decoration:none;color:inherit;opacity:.88;font-size:.9rem;font-weight:600;line-height:1.5">' +
+  '<img src="/pwa/technoenjaz.png" alt="شعار تكنو انجاز" width="30" height="30" loading="lazy" decoding="async" style="width:30px;height:30px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.15)">' +
+  '<span>صُنع بواسطة <b>تكنو انجاز</b></span><span dir="ltr" style="opacity:.7;font-size:.82rem">technoenjaz.com</span></a></div>';
+function addCredit(html) {
+  if (html.includes('class="te-credit"')) return html;
+  const start = html.indexOf('<footer class="site-foot"'); if (start < 0) return html;
+  const end = html.indexOf("</footer>", start); if (end < 0) return html;
+  return html.slice(0, end) + TE_CREDIT + html.slice(end);
+}
 const OWN = new Set(["/manifest.webmanifest", "/sw.js"]);
 
 export default {
@@ -65,6 +77,7 @@ export default {
     // Sham Cash: the account code (the hex under the QR image) instead of the phone number, main site and store
     html = html.replace(SHAM_CARD, SHAM_CARD_NEW).replace(STORE_SHAM, STORE_SHAM_NEW);
     // store: logo, menu «الرئيسية» and footer link go back to the main site (on store.khuzama.cc "/" only reloads the store)
+    html = addCredit(html);
     if (url.hostname.startsWith("store.") || (env.ORIGIN || "").includes("//store.")) for (const [a, b] of STORE_HOME) html = html.replace(a, b);
     // store rule: no item above 1000 (also the offline demo items in the store page)
     html = html.replace(/\bprice:(\d+)/g, (m, n) => "price:" + priceRule(+n));
