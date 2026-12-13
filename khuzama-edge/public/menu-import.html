@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>تطبيق المينيو النهائي · أطايب خزامى</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,system-ui,sans-serif;background:#f4f2fa;color:#2a2440;padding:18px;line-height:1.6}
+.box{max-width:760px;margin:0 auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(60,50,120,.1)}
+h1{font-size:1.35rem;color:#454985;margin-bottom:4px}
+p.sub{color:#6b6280;font-size:.95rem;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:.95rem;margin:10px 0}
+th,td{padding:8px 6px;border-bottom:1px solid #eee;text-align:right}
+th{color:#6b6280;font-weight:700;font-size:.85rem}
+td.p{font-family:ui-monospace,monospace;white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:700}
+.up{background:#e8e6fb;color:#454985}.add{background:#e3f6ea;color:#1d7a46}.del{background:#fde8e8;color:#b42318}.ok{background:#e3f6ea;color:#1d7a46}.err{background:#fde8e8;color:#b42318}
+.old{color:#999;text-decoration:line-through;font-size:.85rem;margin-inline-start:6px}
+h2{font-size:1.05rem;margin-top:16px;color:#454985}
+label.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:600}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:14px 22px;background:#5b5faa;color:#fff;cursor:pointer;width:100%;font-size:1.05rem;margin-top:14px}
+button:disabled{opacity:.5;cursor:default}
+.msg{padding:12px 14px;border-radius:14px;background:#fff7e6;color:#7a5200;margin:10px 0}
+.msg.good{background:#e3f6ea;color:#1d7a46}.msg.bad{background:#fde8e8;color:#b42318}
+a{color:#5b5faa;font-weight:700}
+#log{font-size:.88rem;margin-top:10px;max-height:260px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🪻 تطبيق المينيو النهائي على المتجر</h1>
+  <p class="sub">بيحدّث الأصناف والأسعار بقاعدة بيانات المتجر نفسها، بنفس صلاحيات لوحة الإدارة. راجع الجدول واكبس الزر.</p>
+  <div id="state" class="msg">جاري التحميل…</div>
+  <div id="plan"></div>
+  <div id="log"></div>
+</div>
+<script>
+"use strict";
+// The final menu (ل.ج). match = the id of the existing product it replaces (keeps its photos and description).
+var MENU = [
+  {name:"سمبوسك مفروك لحم غنم", price:80, cat:"fatair"},
+  {name:"بيتزا نوع أول", price:40, cat:"pizza", match:"p_mxjbtcwj_fltf7q"},
+  {name:"جبنة", price:35, cat:"fatair", match:"p_mxjbrsmd_lf158m"},
+  {name:"زعتر", price:30, cat:"fatair", match:"p_mxjbzad1_w4gg58"},
+  {name:"محمرة", price:30, cat:"fatair"},
+  {name:"سبانخ", price:40, cat:"fatair"},
+  {name:"محمرة قشقوان", price:35, cat:"fatair"},
+  {name:"فاهيتا", price:120, cat:"fatair"},
+  {name:"مسخن", price:70, cat:"fatair", match:"p_mxjbqow7_piyf76"},
+  {name:"نصف كيلو شيشبرك", price:950, cat:"matbakh"},
+  {name:"كيلو يلنجي", price:1200, cat:"matbakh"},
+  {name:"نصف كيلو زعتر مصنوع بمطبخنا", price:400, cat:"matbakh"},
+  {name:"كيلو أقراص سادة", price:1000, cat:"halawiyyat", match:"p_mvnz01h3_vf7rjh"},
+  {name:"كيلو أقراص تمر", price:1000, cat:"halawiyyat", match:"p_mvnz00y9_z3un75"},
+  {name:"كيلو معمول تمر", price:1200, cat:"halawiyyat", match:"p_mvnyzzxf_0kp5kq"},
+  {name:"كيلو معمول جوز", price:1800, cat:"halawiyyat", match:"p_mvnyzzfi_smuswd"},
+  {name:"كيلو معمول فستق", price:3000, cat:"halawiyyat", match:"p_mvnz00g2_sayh0t"},
+  {name:"كيلو معمول دبس بتمر", price:1300, cat:"halawiyyat"},
+  {name:"كيلو معمول دبس جوز", price:2000, cat:"halawiyyat"}
+];
+var NEW_CAT = {id:"matbakh", label:"🍲 من مطبخنا"};
+var token = localStorage.getItem("khazama_token") || "";
+var products = [], settings = null, plan = [], dels = [];
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function say(html, cls){ var e = $("state"); e.className = "msg " + (cls || ""); e.innerHTML = html; }
+function log(html){ $("log").insertAdjacentHTML("beforeend", "<div>" + html + "</div>"); $("log").scrollTop = 1e9; }
+function api(method, url, body){
+  return fetch(url, {method:method, headers:Object.assign({"Content-Type":"application/json"}, token ? {"Authorization":"Bearer " + token} : {}), body:body ? JSON.stringify(body) : undefined});
+}
+
+async function load(){
+  if (!token) { say('لازم تسجّل دخول للوحة الإدارة أولاً: <a href="/admin">افتح لوحة الإدارة</a>، سجّل دخول، وبعدين ارجع لهالصفحة.', "bad"); return; }
+  products = await (await fetch("/api/products?raw=" + Date.now())).json();
+  settings = await (await fetch("/api/settings?raw=" + Date.now())).json();
+  var byId = {}, byName = {};
+  products.forEach(function(p){ byId[p.id] = p; byName[p.name] = p; });
+  var used = {};
+  plan = MENU.map(function(m){
+    var cur = byId[m.match] || byName[m.name] || null;   // byName makes a second run idempotent
+    if (cur) used[cur.id] = 1;
+    var same = cur && cur.name === m.name && +cur.price === m.price && cur.category === m.cat;
+    return {m:m, cur:cur, act: same ? "same" : cur ? "update" : "add"};
+  });
+  dels = products.filter(function(p){ return !used[p.id]; });
+  render();
+}
+function render(){
+  var rows = plan.map(function(x){
+    var tag = x.act === "update" ? '<span class="tag up">تحديث</span>' : x.act === "add" ? '<span class="tag add">إضافة</span>' : '<span class="tag ok">مزبوط</span>';
+    var old = x.cur && x.act === "update" ? '<span class="old">' + esc(x.cur.name) + " · " + esc(x.cur.price) + "</span>" : "";
+    return "<tr><td>" + esc(x.m.name) + old + "</td><td class='p'>" + x.m.price + " ل.ج</td><td>" + tag + "</td></tr>";
+  }).join("");
+  var delRows = dels.map(function(p){ return "<tr><td>" + esc(p.name) + "</td><td class='p'>" + esc(p.price) + "</td><td><span class='tag del'>حذف</span></td></tr>"; }).join("");
+  var todo = plan.filter(function(x){ return x.act !== "same"; }).length;
+  var needCat = !(settings.categories || []).some(function(c){ return c.id === NEW_CAT.id; });
+  $("plan").innerHTML = "<table><thead><tr><th>الصنف</th><th>السعر</th><th>الإجراء</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+    (needCat ? '<p class="sub">رح ينضاف تصنيف جديد للمتجر: <b>' + NEW_CAT.label + "</b> (للشيشبرك واليلنجي والزعتر بالكيلو).</p>" : "") +
+    (dels.length ? "<h2>أصناف مو موجودة بالمينيو</h2><table><tbody>" + delRows + "</tbody></table>" +
+      '<label class="chk"><input type="checkbox" id="doDel" checked> احذف هالأصناف من المتجر</label>' : "") +
+    '<button id="go"' + (todo || dels.length || needCat ? "" : " disabled") + ">طبّق المينيو على المتجر</button>";
+  say(todo || dels.length || needCat ? "المينيو جاهز للتطبيق: " + todo + " تعديل/إضافة" + (dels.length ? " و" + dels.length + " حذف" : "") + "." : "المتجر مطابق للمينيو ✓", todo || dels.length || needCat ? "" : "good");
+  var go = $("go"); if (go) go.onclick = run;
+}
+async function run(){
+  $("go").disabled = true; say("جاري التطبيق… لا تسكّر الصفحة.");
+  var fail = 0;
+  async function step(label, p){
+    try { var r = await p; if (r.status === 401 || r.status === 403) { throw new Error("auth"); } if (!r.ok) throw new Error("HTTP " + r.status); log('<span class="tag ok">✓</span> ' + label); }
+    catch (e) { fail++; log('<span class="tag err">✗</span> ' + label + " — " + (e.message === "auth" ? "الجلسة منتهية، سجّل دخول من جديد" : e.message)); if (e.message === "auth") throw e; }
+  }
+  try {
+    if (!(settings.categories || []).some(function(c){ return c.id === NEW_CAT.id; })) {
+      var s2 = Object.assign({}, settings, {categories:(settings.categories || []).concat([NEW_CAT])});
+      await step("تصنيف جديد: " + NEW_CAT.label, api("PUT", "/api/settings", s2));
+    }
+    for (var i = 0; i < plan.length; i++) {
+      var x = plan[i]; if (x.act === "same") continue;
+      if (x.cur) {
+        var d = {id:x.cur.id, name:x.m.name, category:x.m.cat, price:x.m.price, description:x.cur.description || "", details:x.cur.details || "", images:x.cur.images || [], video:x.cur.video || ""};
+        await step("تحديث: " + esc(x.m.name) + " · " + x.m.price, api("PUT", "/api/products/" + encodeURIComponent(x.cur.id), d));
+      } else {
+        var n = {id:null, name:x.m.name, category:x.m.cat, price:x.m.price, description:"", details:"", images:[], video:""};
+        await step("إضافة: " + esc(x.m.name) + " · " + x.m.price, api("POST", "/api/products", n));
+      }
+    }
+    if (dels.length && $("doDel") && $("doDel").checked) for (var j = 0; j < dels.length; j++)
+      await step("حذف: " + esc(dels[j].name), api("DELETE", "/api/products/" + encodeURIComponent(dels[j].id)));
+  } catch (e) {}
+  if (fail) say("خلص مع " + fail + " خطأ. شوف التفاصيل تحت" + (fail ? '، وإذا الجلسة منتهية <a href="/admin">سجّل دخول</a> وارجع اكبس الزر (بيكمّل من وين ما وقف).' : "."), "bad");
+  else say('تمّ ✓ المتجر صار مطابق للمينيو. <a href="/store">افتح المتجر</a>', "good");
+  setTimeout(load, 1500);
+}
+load().catch(function(e){ say("صار خطأ بالتحميل: " + esc(e.message), "bad"); });
+</script>
+</body>
+</html>

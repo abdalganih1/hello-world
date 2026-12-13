@@ -17,12 +17,14 @@ const SHAM_CODE = "b32baf8986bcb8078b0b8606090e547e";
 const SHAM_CARD_NEW =
   '<span class="copy-val" style="font-size:clamp(.8rem,.55rem + 1.2vw,1.15rem);letter-spacing:0;overflow-wrap:anywhere;word-break:break-all">' + SHAM_CODE + '</span>\n' +
   '                <button type="button" class="copy-btn" data-copy="' + SHAM_CODE + '" data-label="رمز حساب شام كاش" aria-label="نسخ رمز حساب شام كاش">';
-// Store rule from the owner: no item may cost more than 1000, so any price above 1000 loses two zeros (12000 → 120).
-const priceRule = (n) => (n > 1000 ? Math.round(n / 100) : n);
+// Interim fix for the 5 old prices that had two extra zeros. It matches only these ids at these exact old values,
+// so once the final menu is applied (/admin/menu) it stops on its own and real prices like 1200 stay 1200.
+const OLD_PRICES = { p_mvnyzzfi_smuswd: 8000, p_mvnyzzxf_0kp5kq: 7000, p_mvnz00g2_sayh0t: 10000, p_mvnz00y9_z3un75: 6000, p_mvnz01h3_vf7rjh: 5000 };
+const priceRule = (n, id) => (OLD_PRICES[id] === n ? Math.round(n / 100) : n);
 function fixPrices(body) {
   try {
     const d = JSON.parse(body);
-    const fix = (p) => { if (p && typeof p.price === "number") p.price = priceRule(p.price); else if (p && typeof p.price === "string" && /^\d+$/.test(p.price)) p.price = String(priceRule(+p.price)); return p; };
+    const fix = (p) => { if (p && typeof p.price === "number") p.price = priceRule(p.price, p.id); return p; };
     return JSON.stringify(Array.isArray(d) ? d.map(fix) : Array.isArray(d.products) ? { ...d, products: d.products.map(fix) } : fix(d));
   } catch (e) { return body; }
 }
@@ -56,7 +58,16 @@ export default {
       if (url.pathname === "/sw.js") out.headers.set("cache-control", "no-cache");
       return out;
     }
-    if (url.pathname === "/pwa/install.html") return new Response("Not found", { status: 404 });
+    if (url.pathname === "/pwa/install.html" || url.pathname === "/menu-import.html") return new Response("Not found", { status: 404 });
+    const isStore = url.hostname.startsWith("store.") || (env.ORIGIN || "").includes("//store.");
+    // one-click import of the final menu, run by the owner while logged in to the store admin (uses their own session)
+    if (isStore && (url.pathname === "/admin/menu" || url.pathname === "/admin/menu/")) {
+      const r = await env.ASSETS.fetch(new Request(new URL("/menu-import.html", url)));
+      const out = new Response(r.body, r);
+      out.headers.set("cache-control", "no-store");
+      out.headers.set("content-type", "text/html; charset=utf-8");
+      return out;
+    }
     // ORIGIN is set only on the preview worker (khuzama-edge-preview): it reads the Pages site directly.
     const res = await fetch(env.ORIGIN ? new Request(env.ORIGIN + url.pathname + url.search, req) : req);
     const type = res.headers.get("content-type") || "";
@@ -78,9 +89,10 @@ export default {
     html = html.replace(SHAM_CARD, SHAM_CARD_NEW).replace(STORE_SHAM, STORE_SHAM_NEW);
     // store: logo, menu «الرئيسية» and footer link go back to the main site (on store.khuzama.cc "/" only reloads the store)
     html = addCredit(html);
-    if (url.hostname.startsWith("store.") || (env.ORIGIN || "").includes("//store.")) for (const [a, b] of STORE_HOME) html = html.replace(a, b);
-    // store rule: no item above 1000 (also the offline demo items in the store page)
-    html = html.replace(/\bprice:(\d+)/g, (m, n) => "price:" + priceRule(+n));
+    if (isStore) {
+      for (const [a, b] of STORE_HOME) html = html.replace(a, b);
+      html = html.replaceAll("ل.س", "ل.ج"); // the final menu is priced in new Syrian pounds
+    }
     if (!html.includes('rel="manifest"')) {
       const banner = await (await env.ASSETS.fetch(new URL("/pwa/install.html", url))).text();
       html = html.replace("</head>", HEAD_TAGS + "</head>").replace("</body>", banner + "</body>");
