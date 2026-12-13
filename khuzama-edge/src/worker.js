@@ -26,6 +26,13 @@ function fixPrices(body) {
     return JSON.stringify(Array.isArray(d) ? d.map(fix) : Array.isArray(d.products) ? { ...d, products: d.products.map(fix) } : fix(d));
   } catch (e) { return body; }
 }
+const STORE_SHAM = 'id="shamCash" aria-label="نسخ رقم شام كاش">0981398553<svg';
+const STORE_SHAM_NEW = 'id="shamCash" aria-label="نسخ رمز حساب شام كاش" style="flex-wrap:wrap;max-width:100%;font-size:.86rem;letter-spacing:0;word-break:break-all;overflow-wrap:anywhere;text-align:left">' + SHAM_CODE + '<svg';
+const STORE_HOME = [
+  ['<a href="/" class="brand" aria-label="متجر خزامى — الصفحة الرئيسية">', '<a href="https://khuzama.cc" class="brand" aria-label="موقع جمعية خزامى — الرئيسية">'],
+  ['<a href="/"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الرئيسية</a>', '<a href="https://khuzama.cc"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الرئيسية</a>'],
+  ['<li><a href="/"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الصفحة الافتتاحية</a></li>', '<li><a href="https://khuzama.cc"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>الصفحة الرئيسية</a></li>'],
+];
 const OWN = new Set(["/manifest.webmanifest", "/sw.js"]);
 
 export default {
@@ -46,6 +53,7 @@ export default {
       // store settings (storeName…) come from /api/settings: same spelling fix as the HTML
       let body = (await res.text()).replaceAll("خزامة", "خزامى");
       if (url.pathname.startsWith("/api/products")) body = fixPrices(body);
+      if (url.pathname.startsWith("/api/settings")) body = body.replace('"shamCash":"0981398553"', '"shamCash":"' + SHAM_CODE + '"');
       const j = new Response(body, res);
       j.headers.delete("content-length");
       j.headers.delete("etag");
@@ -54,8 +62,10 @@ export default {
     if (!type.includes("text/html")) return res;
     let html = await res.text();
     html = html.replace(NAV_DONATE, NAV_STORE).replaceAll("خزامة", "خزامى");
-    // Sham Cash account code: on the preview worker only until the owner approves it for khuzama.cc
-    if (env.SHAM_CODE === "on") html = html.replace(SHAM_CARD, SHAM_CARD_NEW);
+    // Sham Cash: the account code (the hex under the QR image) instead of the phone number, main site and store
+    html = html.replace(SHAM_CARD, SHAM_CARD_NEW).replace(STORE_SHAM, STORE_SHAM_NEW);
+    // store: logo, menu «الرئيسية» and footer link go back to the main site (on store.khuzama.cc "/" only reloads the store)
+    if (url.hostname.startsWith("store.") || (env.ORIGIN || "").includes("//store.")) for (const [a, b] of STORE_HOME) html = html.replace(a, b);
     // store rule: no item above 1000 (also the offline demo items in the store page)
     html = html.replace(/\bprice:(\d+)/g, (m, n) => "price:" + priceRule(+n));
     if (!html.includes('rel="manifest"')) {
