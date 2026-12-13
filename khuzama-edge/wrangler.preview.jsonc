@@ -5,5 +5,5 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
-  "vars": { "ORIGIN": "https://khuzama-gateway.pages.dev" }
+  "vars": { "ORIGIN": "https://khuzama-gateway.pages.dev", "SHAM_CODE": "on" }
 }

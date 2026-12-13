@@ -17,6 +17,15 @@ const SHAM_CODE = "b32baf8986bcb8078b0b8606090e547e";
 const SHAM_CARD_NEW =
   '<span class="copy-val" style="font-size:clamp(.8rem,.55rem + 1.2vw,1.15rem);letter-spacing:0;overflow-wrap:anywhere;word-break:break-all">' + SHAM_CODE + '</span>\n' +
   '                <button type="button" class="copy-btn" data-copy="' + SHAM_CODE + '" data-label="رمز حساب شام كاش" aria-label="نسخ رمز حساب شام كاش">';
+// Store rule from the owner: no item may cost more than 1000, so any price above 1000 loses two zeros (12000 → 120).
+const priceRule = (n) => (n > 1000 ? Math.round(n / 100) : n);
+function fixPrices(body) {
+  try {
+    const d = JSON.parse(body);
+    const fix = (p) => { if (p && typeof p.price === "number") p.price = priceRule(p.price); else if (p && typeof p.price === "string" && /^\d+$/.test(p.price)) p.price = String(priceRule(+p.price)); return p; };
+    return JSON.stringify(Array.isArray(d) ? d.map(fix) : Array.isArray(d.products) ? { ...d, products: d.products.map(fix) } : fix(d));
+  } catch (e) { return body; }
+}
 const OWN = new Set(["/manifest.webmanifest", "/sw.js"]);
 
 export default {
@@ -35,7 +44,8 @@ export default {
     if (req.method !== "GET") return res;
     if (type.includes("application/json")) {
       // store settings (storeName…) come from /api/settings: same spelling fix as the HTML
-      const body = (await res.text()).replaceAll("خزامة", "خزامى");
+      let body = (await res.text()).replaceAll("خزامة", "خزامى");
+      if (url.pathname.startsWith("/api/products")) body = fixPrices(body);
       const j = new Response(body, res);
       j.headers.delete("content-length");
       j.headers.delete("etag");
@@ -43,7 +53,11 @@ export default {
     }
     if (!type.includes("text/html")) return res;
     let html = await res.text();
-    html = html.replace(NAV_DONATE, NAV_STORE).replace(SHAM_CARD, SHAM_CARD_NEW).replaceAll("خزامة", "خزامى");
+    html = html.replace(NAV_DONATE, NAV_STORE).replaceAll("خزامة", "خزامى");
+    // Sham Cash account code: on the preview worker only until the owner approves it for khuzama.cc
+    if (env.SHAM_CODE === "on") html = html.replace(SHAM_CARD, SHAM_CARD_NEW);
+    // store rule: no item above 1000 (also the offline demo items in the store page)
+    html = html.replace(/\bprice:(\d+)/g, (m, n) => "price:" + priceRule(+n));
     if (!html.includes('rel="manifest"')) {
       const banner = await (await env.ASSETS.fetch(new URL("/pwa/install.html", url))).text();
       html = html.replace("</head>", HEAD_TAGS + "</head>").replace("</body>", banner + "</body>");
