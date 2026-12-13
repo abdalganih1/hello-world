@@ -1,5 +1,5 @@
 {
- "_doc": "مين زرعها براسك؟ #4 · 15-second cut (owner's request): hook, the water trapped inside, every hour the rust eats the board. Voice = George takes from the full reel. Headlines = the spoken words.",
+ "_doc": "مين زرعها براسك؟ #4 · 15-second cut (owner's request): hook, the water trapped inside, every hour the rust eats the board, and it closes on «السرعة هي التي تنقذ الهاتف… لا الأرز». Voice = George takes from the full reel. Headlines = the spoken words.",
  "lines": [
   {
    "scene": "hook",
@@ -38,6 +38,19 @@
    },
    "fusha": [
     "وَكُلّ ساعَة انْتِظار، يَأْكُل الماء الدّارَة بِالصَّدَأ."
+   ]
+  },
+  {
+   "scene": "speed",
+   "text": "السرعة هي التي تنقذ الهاتف… لا الأرز.",
+   "cap": {
+    "k": "السرعة هي التي تنقذ الهاتف…",
+    "p": "لا الأرز ✗",
+    "em": "الأرز",
+    "pAt": "لا"
+   },
+   "fusha": [
+    "السُّرْعَة هِيَ الَّتي تُنْقِذ الهاتِف… لا الأَرُزّ."
    ]
   }
  ]

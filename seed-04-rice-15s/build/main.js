@@ -59,12 +59,12 @@ SCENES.surface = (t) => {
   OUT_D.forEach(([dx, dy], i) => sparkle(CX + dx * 1.12 * k, CY + dy * 1.12 * k, tD + 0.12 + i * 0.12, { n: 8, r: 70, dur: 0.6 }));
 };
 SCENES.stage = (t) => { hookArt(t);
-  const pose = t < L0(1) - 0.2 ? "confused" : t < L0(2) - 0.2 ? "inspect" : "clipboard", sw = [L0(1), L0(2)].reduce((m, x) => Math.max(m, imp(t, x - 0.2, 0.4)), 0);
+  const pose = t < L0(1) - 0.2 ? "confused" : t < L0(2) - 0.2 ? "inspect" : "clipboard", sw = [L0(1), L0(2), L0(3)].reduce((m, x) => Math.max(m, imp(t, x - 0.2, 0.4)), 0);
   SEED(pose, 150, 1880 - 40 * sw, 380, 1, { sy: 1 + 0.06 * sw }); };
 // ---------- every hour of waiting: a close-up of the board, rust blooms round each trapped drop, a stopwatch ticks, a chip sparks
 const RD = [[380, 860], [700, 800], [520, 1050], [780, 1120], [330, 1200]];
 SCENES.rust = (t) => {
-  const s0 = L0(2) - 0.3; if (t < s0) return; const a = P(t, s0, 0.3), k = pop(t, s0 + 0.05, 0.45), q = a * clamp(k * 2);
+  const s0 = L0(2) - 0.3, s1 = L0(3) - 0.25; if (t < s0 || t > s1 + 0.35) return; const a = P(t, s0, 0.3) * (1 - P(t, s1, 0.3)), k = pop(t, s0 + 0.05, 0.45), q = a * clamp(k * 2);
   const tH = AT(2, "ساعه", "ساعة") - 0.1, tE = AT(2, "يأكل") - 0.1, tS = AT(2, "بالصدأ") - 0.1;
   withT(540, 1000, k, k, 0, () => {
     fillRR(-430, -330, 860, 660, 40, "#cfe7dc", q, 18); strokeRR(-430, -330, 860, 660, 40, hexA(C.teal2, 0.4), 4, q);
@@ -82,11 +82,27 @@ SCENES.rust = (t) => {
   const sp = pop(t, tH, 0.4); if (sp > 0) withT(880, 555, sp * 0.8, sp * 0.8, 0, () => { const sq = a * clamp(sp * 2); fillRR(-18, -112, 36, 24, 8, C.navy, sq); circle(0, 0, 96, "#ffffff", sq, 14); ring(0, 0, 86, C.navy, 9, sq);
     const an = (t - tH) * 7; seg(0, 0, Math.sin(an) * 66, -Math.cos(an) * 66, C.red, 7, sq); circle(0, 0, 10, C.red, sq); });
 };
-SCENES.order = ["stage", "surface", "rust"];
+// ---------- the takeaway: a stopwatch races, the phone lives ✓, the rice bowl is struck out
+SCENES.speed = (t) => {
+  const s0 = L0(3) - 0.3, s1 = TL.total + 1; if (t < s0 || t > s1 + 0.3) return; const a = P(t, s0, 0.3) * (1 - P(t, s1, 0.3));
+  // the stopwatch: face, ticks, a hand racing round and a teal arc filling behind it
+  const sp = pop(t, s0 + 0.05, 0.45), q = a * clamp(sp * 2), CX = 540, CY = 760, R = 180;
+  withT(CX, CY, sp, sp, 0, () => { fillRR(-34, -R - 58, 68, 40, 12, C.navy, q); circle(0, 0, R + 18, "#ffffff", q, 18); ring(0, 0, R, C.navy, 14, q);
+    for (let i = 0; i < 12; i++) { const an = i / 12 * 6.2832, r0 = i % 3 ? R - 26 : R - 40; seg(Math.sin(an) * r0, -Math.cos(an) * r0, Math.sin(an) * (R - 12), -Math.cos(an) * (R - 12), C.navy, i % 3 ? 4 : 7, q); }
+    const u = (t - L0(3)) * 0.55, an = u * 6.2832; if (u > 0) { A(q * 0.35); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R - 50, -Math.PI / 2, -Math.PI / 2 + Math.min(an, 6.28)); ctx.closePath(); ctx.fillStyle = C.teal; ctx.fill(); }
+    seg(0, 0, Math.sin(an) * (R - 46), -Math.cos(an) * (R - 46), C.red, 9, q); circle(0, 0, 16, C.red, q); T("⚡", 0, 92, { size: 56, a: q }); });
+  // the phone lives on «تنقذ»
+  const tP = AT(3, "تنقذ") - 0.15, pp = pop(t, tP, 0.45); if (pp > 0) { phone(820, 1090, 0.5 * pp, a, 0.08, { ok: clamp(P(t, tP + 0.2, 0.3)), ic: "😌" }); sparkle(820, 1090, tP + 0.2, { n: 14, r: 150 }); }
+  // the rice bowl, struck out on «لا الأرز»
+  const tB = AT(3, "الهاتف") - 0.1, bp = pop(t, tB, 0.45); if (bp > 0) { const bq = a * clamp(bp * 2); bowl(270, 1140, 140, bq); riceHeap(270, 1140, 140, 140, 1, bq, 240); }
+  const tX = AT(3, "لا") - 0.1; if (t >= tX) { const x = eio(P(t, tX, 0.3)); seg(140, 1010, lerp(140, 400, x), lerp(1010, 1200, x), C.red, 12, a); seg(400, 1010, lerp(400, 140, x), lerp(1010, 1200, x), C.red, 12, a * clamp(x * 2 - 1)); }
+};
+SCENES.order = ["stage", "surface", "rust", "speed"];
 window.collectSfx = () => {
   const e = [], ev = (t, k, v = 0) => e.push({ t: +t.toFixed(3), k, v });
   { const { tW, tR, tS } = HT(); ev(0.02, "hit"); ev(0.04, "pop"); ev(tW, "swish", 1); ev(tW + 0.3, "drop", 0); ev(tW + 0.35, "hit"); ev(tR, "swish", 2); for (let i = 0; i < 6; i++) ev(tR + 0.2 + i * 0.12, "tick", i); ev(tS + 0.28, "hit"); ev(tS + 0.3, "no", 0); }
   ev(L0(1) - 0.3, "swish", 0); { const tD = AT(1, "يجفف") - 0.1; for (let i = 0; i < 6; i++) ev(tD + 0.12 + i * 0.12, "tick", i); ev(AT(1, "أما") - 0.05, "no", 2); }
   ev(L0(2) - 0.3, "swish", 3); { const tH = AT(2, "ساعه", "ساعة") - 0.1; ev(tH, "pop", 1); for (let k = 0; k < 8; k++) ev(tH + 0.15 + k * 0.25, "tick", k); } for (let i = 0; i < 5; i++) ev(AT(2, "يأكل") - 0.1 + i * 0.18, "drop", i); ev(AT(2, "بالصدأ") - 0.1, "hit"); ev(AT(2, "بالصدأ") - 0.08, "no", 3);
+  ev(L0(3) - 0.3, "swish", 3); for (let k = 0; k < 6; k++) ev(L0(3) + 0.1 + k * 0.3, "tick", k); ev(AT(3, "تنقذ") + 0.05, "found", 2); ev(AT(3, "الهاتف") - 0.1, "pop", 1); ev(AT(3, "لا") - 0.1, "no", 3); ev(AT(3, "لا") + 0.2, "hit");
   return { total: TL.total, scenes: TL.scenes, events: e.sort((a, b) => a.t - b.t) };
 };
