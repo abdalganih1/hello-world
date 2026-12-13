@@ -1,12 +1,12 @@
 {
- "_doc": "مين زرعها براسك؟ #4: «الأرز بيصلّح الموبايل إذا وقع بالمي». Verdict: كاذبة. Rice only dries the surface; water inside stays trapped; in tests open air dried faster than rice (Gazelle 2014); every hour of waiting lets corrosion eat the board; Apple's own support page says don't put an iPhone in rice (small particles can damage it). Fix: power off, don't charge, tap gently port-down, leave in a dry place with airflow; salt water or juice -> repair shop now. Who planted it: an easy old tip, rice in every kitchen, and when the phone survives the rice takes the credit. fusha = what George says, cap = on-screen headline. Short cut (≈40 s): hook in the owner's words, three table rows (inside / corrosion / Apple), fix, who, the speed takeaway (no rating card, the owner removed it), outro.",
+ "_doc": "مين زرعها براسك؟ #4: «الأرز بيصلّح الموبايل إذا وقع بالمي». Verdict: كاذبة. Rice only dries the surface; water inside stays trapped; in tests open air dried faster than rice (Gazelle 2014); every hour of waiting lets corrosion eat the board; Apple's own support page says don't put an iPhone in rice (small particles can damage it). Fix: power off, don't charge, tap gently port-down, leave in a dry place with airflow; salt water or juice -> repair shop now. Who planted it: an easy old tip, rice in every kitchen, and when the phone survives the rice takes the credit. fusha = what George says, cap = on-screen headline. Short cut (≈40 s): hook in the owner's words, three table rows (inside / corrosion / Apple), fix, who, the speed takeaway (no rating card, the owner removed it), outro. Headlines = the spoken sentence word for word (owner's request), no silent pauses.",
  "lines": [
   {
    "scene": "hook",
    "text": "الأرز يصلح الهاتف إذا وقع في الماء؟ توقف! هذه النصيحة قد تقتله… فمن زرعها في رأسك؟",
    "cap": {
-    "k": "الأرز بيصلّح الموبايل إذا وقع بالمي",
-    "p": "مين زرعها براسك؟",
+    "k": "الأرز يُصلح الهاتف إذا وقع في الماء؟",
+    "p": "فمن زرعها في رأسك؟",
     "em": "زرعها"
    },
    "fusha": [
@@ -18,9 +18,9 @@
    "scene": "compare",
    "text": "الأرز يجفف السطح فقط… أما الماء في الداخل، فيبقى محبوسا.",
    "cap": {
-    "k": "الرز بيشفط المي؟ 🍚",
-    "p": "بس من برّا… وجوّا المي محبوسة",
-    "em": "محبوسة",
+    "k": "الأرز يجفّف السطح فقط…",
+    "p": "أمّا الماء في الداخل، فيبقى محبوساً",
+    "em": "محبوساً",
     "pAt": "أما"
    },
    "fusha": [
@@ -31,9 +31,9 @@
    "scene": "compare",
    "text": "وكل ساعة انتظار، يأكل الماء الدارة بالصدأ.",
    "cap": {
-    "k": "وكل ساعة انتظار ⏱️",
-    "p": "المي عم تاكل الدارة ⚡",
-    "em": "تاكل",
+    "k": "وكل ساعة انتظار،",
+    "p": "يأكل الماء الدارة بالصدأ ⚡",
+    "em": "بالصدأ",
     "pAt": "يأكل"
    },
    "fusha": [
@@ -44,10 +44,10 @@
    "scene": "compare",
    "text": "وحتى Apple تحذر: لا تضعه في الأرز، فحباته قد تؤذيه.",
    "cap": {
-    "k": "حتى شركة Apple 🍎",
-    "p": "قالت: لا تحطّه بالرز ✗",
+    "k": "وحتى Apple تحذّر:",
+    "p": "لا تضعه في الأرز، فحبّاته قد تؤذيه",
     "em": "لا",
-    "pAt": "تحذر"
+    "pAt": "لا"
    },
    "fusha": [
     "وَحَتّى Apple تُحَذِّر: لا تَضَعْه في الأَرُزّ، فَحَبّاتُه قَدْ تُؤْذيه."
@@ -57,10 +57,10 @@
    "scene": "tip",
    "text": "الحل: أطفئه فورا، ولا تشحنه، واتركه يجف في الهواء.",
    "cap": {
-    "k": "الحل؟ 🛠️",
-    "p": "طفّيه… لا تشحنه… وخليه بالهوا",
-    "em": "بالهوا",
-    "pAt": "أطفئه"
+    "k": "الحل: أطفئه فوراً، ولا تشحنه،",
+    "p": "واتركه يجفّ في الهواء 🌬️",
+    "em": "الهواء",
+    "pAt": "واتركه"
    },
    "fusha": [
     "الحَلّ: أَطْفِئْه فَوْرًا، وَلا تَشْحَنْه، وَاتْرُكْه يَجِفّ في الهَواء."
@@ -70,36 +70,35 @@
    "scene": "who",
    "text": "فمن زرعها؟ نصيحة سهلة… وإذا نجا الهاتف، أخذ الأرز الفضل!",
    "cap": {
-    "k": "مين زرعها؟",
-    "p": "نصيحة سهلة… والرز أخد الفضل 🏆",
-    "em": "سهلة",
-    "pAt": "نصيحه"
+    "k": "فمن زرعها؟ نصيحة سهلة…",
+    "p": "وإذا نجا الهاتف، أخذ الأرز الفضل!",
+    "em": "الفضل!",
+    "pAt": "وإذا"
    },
    "fusha": [
     "فَمَنْ زَرَعَها؟ نَصيحَة سَهْلَهْ… وَإِذا نَجا الهاتِف، أَخَذَ الأَرُزّ الفَضْل!"
-   ],
-   "pause": 0.9
+   ]
   },
   {
    "scene": "speed",
    "text": "السرعة هي التي تنقذ الهاتف… لا الأرز.",
    "cap": {
-    "k": "الخلاصة؟",
-    "p": "كل دقيقة بتفرق ⏱️",
-    "em": "دقيقة"
+    "k": "السرعة هي التي تنقذ الهاتف…",
+    "p": "لا الأرز ✗",
+    "em": "الأرز",
+    "pAt": "لا"
    },
    "fusha": [
     "السُّرْعَة هِيَ الَّتي تُنْقِذ الهاتِف… لا الأَرُزّ."
-   ],
-   "pause": 0.6
+   ]
   },
   {
    "scene": "outro",
    "text": "ما الكذبة القادمة التي نحقق من زرعها؟ اكتبها في التعليقات، وتابع تكنو إنجاز.",
    "cap": {
-    "k": "شو الكذبة الجاية؟",
-    "p": "اكتبها بالتعليقات 👇",
-    "em": "بالتعليقات",
+    "k": "ما الكذبة القادمة التي نحقق من زرعها؟",
+    "p": "اكتبها في التعليقات 👇",
+    "em": "التعليقات",
     "pAt": "اكتبها"
    },
    "fusha": [

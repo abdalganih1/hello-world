@@ -2,9 +2,9 @@
 const HY = 560, RY0 = 730, RP = 210, RH = 180;
 const COL = { who: { x: 890, w: 270 }, lie: { x: 578, w: 320 }, tru: { x: 226, w: 344 } };
 const ROWS = [
-  { ic: "💧", lab: "المي جوّا", li: 1, w: "السطح", l: "الرز بيشفطها", s: "بتضل محبوسة", sub: "الرز بينشّف البرّا بس" },
-  { ic: "⏱️", lab: "يومين بالرز", li: 2, w: "يأكل", l: "ما في مشكلة", s: "الصدأ عم ياكله", sub: "كل ساعة بتفرق ⚡" },
-  { ic: "🍎", lab: "الشركات", li: 3, w: "تحذر", l: "بتنصح فيه", s: "Apple قالت: لأ", sub: "حبّاته ممكن تأذيه" },
+  { ic: "💧", lab: "الماء في الداخل", li: 1, w: "السطح", l: "الأرز يسحبه", s: "يبقى محبوساً", sub: "الأرز يجفّف السطح فقط" },
+  { ic: "⏱️", lab: "يومان في الأرز", li: 2, w: "يأكل", l: "لا مشكلة", s: "الصدأ يأكله", sub: "كل ساعة تفرق ⚡" },
+  { ic: "🍎", lab: "الشركات", li: 3, w: "تحذر", l: "تنصح به", s: "قالت Apple: لا", sub: "حبّاته قد تؤذيه" },
 ];
 const ry = (i) => RY0 + i * RP;
 const revealT = (r) => AT(r.li, r.w) - 0.1;
@@ -15,8 +15,8 @@ function table(t, a) {
   // the frame + column headers
   fillRR(30, HY - 52, 1020, ROWS.length * RP + 112, 40, "#ffffff", a * 0.92, 26);
   const hl = pop(t, L0(1) - 0.1, 0.45), ht = pop(t, L0(1) + 0.1, 0.45);
-  T("شو؟", COL.who.x + 6, HY + 4, { size: 40, color: C.navy, a: a * clamp(P(t, L0(1) - 0.2, 0.3)) });
-  withT(COL.lie.x, HY, hl, hl, 0, () => pill(0, 0, "✗ الكذبة بتقول", C.red, a * clamp(hl * 2)));
+  T("ماذا؟", COL.who.x + 6, HY + 4, { size: 40, color: C.navy, a: a * clamp(P(t, L0(1) - 0.2, 0.3)) });
+  withT(COL.lie.x, HY, hl, hl, 0, () => pill(0, 0, "✗ الكذبة تقول", C.red, a * clamp(hl * 2)));
   withT(COL.tru.x, HY, ht, ht, 0, () => pill(0, 0, "✓ الحقيقة", C.teal, a * clamp(ht * 2)));
   ROWS.forEach((r, i) => {
     const y = ry(i), ra = a * clamp(P(t, L0(1) - 0.1 + i * 0.12, 0.3)); if (ra <= 0) return;
@@ -47,5 +47,5 @@ function table(t, a) {
   // the tally: how many of the lie's claims fell
   const seen = ROWS.filter((r) => !r.ok && t >= revealT(r) + 0.35).length, ta = a * P(t, revealT(ROWS[0]) + 0.2, 0.3);
   if (ta > 0) { const bump = ROWS.reduce((m, r) => Math.max(m, imp(t, revealT(r) + 0.35, 0.4)), 0), s = 1 + 0.12 * bump;
-    withT(610, 1350, s, s, 0, () => { fillRR(-290, -50, 580, 100, 50, C.red, ta, 20); T(`✗ الكذبة غلطت: ${seen} من ${ROWS.length}`, 0, 4, { size: 44, color: "#fff", a: ta }); }); }
+    withT(610, 1350, s, s, 0, () => { fillRR(-290, -50, 580, 100, 50, C.red, ta, 20); T(`✗ الكذبة أخطأت: ${seen} من ${ROWS.length}`, 0, 4, { size: 44, color: "#fff", a: ta }); }); }
 }
