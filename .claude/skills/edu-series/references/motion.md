@@ -124,7 +124,7 @@ window.collectSfx = () => {
 STILLS=0.1,1.5,3.2,3.6,5,8.1,11.9,14.5,15.3 STILLS_DIR=<scratch>/st node render.mjs   # لقطات سريعة
 node render.mjs                     # كامل، بالخلفية (حوالي 3–6 دقايق لـ 40–60 ث)
 node cover.mjs
-python3 .claude/skills/reels-video/scripts/review.py <mp4> --every 1 --timeline voice/timeline.json --out <scratch>/rv
+python3 .claude/skills/edu-series/scripts/review.py <mp4> --every 1 --timeline voice/timeline.json --out <scratch>/rv
 ```
 
 - **ورقة اللقطات بـ PIL** (7 بالسطر) أسرع من فتح كل لقطة لحالها.

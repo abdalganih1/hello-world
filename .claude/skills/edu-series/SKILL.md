@@ -62,7 +62,7 @@ description: The complete production recipe for the owner's two educational reel
 4. المشاهد: build/*.js ← js/scenes.js (SCENES.<scene> + SCENES.order + collectSfx)   ← references/motion.md
 5. لقطات:   STILLS=0.1,1,2,... STILLS_DIR=<scratch> node render.mjs   (12 لقطة على الأقل، بكل انتقال)
 6. التوليد: node render.mjs (بالخلفية)  ثم  node cover.mjs
-7. المراجعة: python3 .claude/skills/reels-video/scripts/review.py <mp4> --every 1 --timeline voice/timeline.json --out <scratch>
+7. المراجعة: python3 .claude/skills/edu-series/scripts/review.py <mp4> --every 1 --timeline voice/timeline.json --out <scratch>
 8. التسليم: README + caption.md + voice_script.md، وبعدين commit وpush، ومعاينة بـ SendUserFile، ورسالة قصيرة بالسوري
 ```
 
@@ -73,6 +73,18 @@ export FFMPEG=$(python3 -c "import imageio_ffmpeg as i; print(i.get_ffmpeg_exe()
 mkdir -p ~/bin && ln -sf "$FFMPEG" ~/bin/ffmpeg && export PATH=~/bin:$PATH   # الأدوات بتنادي ffmpeg بالاسم
 ln -sfn /opt/node22/lib/node_modules <folder>/node_modules                   # playwright العام، ممنوع playwright install
 ```
+
+**برّا مستودع المالكة** (شات تاني، ما فيه مجلدات الحلقات):
+- **لا تبلّش من الصفر.** المالكة بتبعت مع المهارة zip لمشروع حلقة جاهز، متل `seed-04-rice-15s-project.zip`.
+  - فيه المحرك، وصور المضيف، والخطوط، والشعار، وأدوات الصوت والموسيقى، وتسجيلات جورج، و`voice/timeline.json`، و`build/voice.wav`.
+- **فكّه واشتغل جوّاه.** كل المسارات بالمهارة متل `heap-reel/` و`seed-04-rice/` معناها «المشروع المرفق».
+- **إذا ما في مفتاح صوت:** استعمل التسجيلات الموجودة بـ `audio/george/` و`voice/takes_fusha.json` متل ما هي، ولا تولّد صوت جديد.
+  - `build/voice.wav` و`voice/timeline.json` جاهزين، فبتقدر تتخطى `build_voice.py`.
+- **Playwright:** إذا مش مثبّت، `pip install playwright && python -m playwright install chromium`، أو `npm i playwright && npx playwright install chromium` لـ `render.mjs`.
+  - إذا الشبكة ممنوعة وما في Chromium، **قول للمالكة بصراحة إن التوليد ما بيمشي بهالبيئة**، وما تسلّم بديل بأداة تانية.
+- **ffmpeg:** إذا مش موجود بالنظام، استعمل `imageio-ffmpeg` متل ما بالأعلى.
+  - أعطه لـ `render.mjs` بـ `FFMPEG=...`، و`mix.py` بيناديه بالاسم، فحطه على الـ PATH.
+- **التسليم:** الفيديو والغلاف والكابشن كملفات للتنزيل، بدل commit وpush.
 
 ## 3. قبل التسليم
 
