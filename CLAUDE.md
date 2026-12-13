@@ -14,6 +14,10 @@ mistake already made, so the first result is the right one. The key rules:
 - Strong, detailed motion, but every element lands in a fixed position; the frame never shifts.
 - Review the rendered mp4 with `.claude/skills/reels-video/scripts/review.py` before delivering.
 
+For the two educational series «خوارزموسفير» (host خوارزمو) and «مين زرعها براسك؟» (host the blue seedling), also load
+`edu-series` (`.claude/skills/edu-series/SKILL.md`): episode templates, voice, headlines, motion, characters, colours, cover and caption.
+`bash .claude/skills/edu-series/scripts/new_episode.sh` starts a new episode from the latest one.
+
 Reference projects (copy from these, don't start from zero):
 
 - `techno-injaz-intro/`: cinematic WebGL logo intro (shaders, HDR post, 3D Earth, hologram build, launch).
