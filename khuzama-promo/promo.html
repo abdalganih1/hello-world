@@ -146,11 +146,11 @@ canvas{position:absolute;left:0;top:0}
       <div class="hd" id="dn-hd"><div class="t-l">كيف <span class="gold">بتتبرّع؟</span></div></div>
       <div class="steps" id="dn-steps">
         <div class="step"><div class="n">1</div><div><b>اكبس «تبرّع الآن»</b><small>من أول صفحة بالموقع</small></div></div>
-        <div class="step"><div class="n">2</div><div><b>اختار الطريقة وانسخ الرقم</b><small>شام كاش · بنك البركة · أو امسح الباركود</small></div></div>
+        <div class="step"><div class="n">2</div><div><b>اختار الطريقة وانسخ الرمز</b><small>شام كاش · بنك البركة · أو امسح الباركود</small></div></div>
         <div class="step"><div class="n">3</div><div><b>حدّد نوع تبرّعك</b><small>زكاة · صدقة · كفالة أيتام</small></div></div>
       </div>
       <div class="lens" id="dn-lens"></div>
-      <div class="chip" id="dn-lenschip">انسخ الرقم بكبسة</div>
+      <div class="chip" id="dn-lenschip">انسخ الرمز بكبسة</div>
       <div class="card" id="dn-qr" style="width:260px"><img src="assets/qr_card.jpg" style="width:260px" alt=""></div>
       <div class="chip" id="dn-qrchip">أو امسح الباركود</div>
       <div class="big3" id="b0"><div class="c">00</div><div class="l">زكاة</div></div>
@@ -174,7 +174,7 @@ canvas{position:absolute;left:0;top:0}
       </div>
       <div class="abs" id="st-total" style="left:50px;top:400px;width:420px;text-align:center">
         <div class="t-s">المجموع</div><div class="mono gold" id="st-num" style="font-size:96px;line-height:1.2">0</div><div class="t-s">ل.س</div></div>
-      <div class="bubble" id="st-bubble"><div class="h">💬 طلب جديد · أطايب خزامى</div>السلام عليكم 🌿<br>أرغب بطلب من جمعية خزامى:<br>• أقراص تمر × 1<br>• معمول فستق × 1<br><b>المجموع: 16,000 ل.س</b></div>
+      <div class="bubble" id="st-bubble"><div class="h">💬 طلب جديد · أطايب خزامى</div>السلام عليكم 🌿<br>أرغب بطلب من جمعية خزامى:<br>• أقراص تمر × 1<br>• معمول فستق × 1<br><b>المجموع: 160 ل.س</b></div>
       <div class="abs center t-xl" id="st-end" style="top:450px;font-size:96px">وكل طلب… <span class="gold">بيدعم أسرة</span> 💜</div>
       <div id="ph-store"></div>
     </section>
@@ -648,7 +648,7 @@ SC.store = (t) => {
   // total counter (left)
   const tot = $("#st-total"), tA = E.back(P(t, 63.0, 63.5)), tO = E.in(P(t, 65.3, 65.7));
   tf(tot, `scale(${tA * (1 - tO)})`); op(tot, P(t, 63.0, 63.1) * (1 - tO));
-  $("#st-num").textContent = Math.round(E.out(P(t, 63.2, 64.6)) * 16000).toLocaleString("en-US");
+  $("#st-num").textContent = Math.round(E.out(P(t, 63.2, 64.6)) * 160).toLocaleString("en-US");
   // whatsapp bubble
   const bu = $("#st-bubble"), bA = E.out(P(t, 66.5, 67.1)), bB = E.back(P(t, 66.6, 67.2)), bO = E.in(P(t, 67.9, 68.3));
   const bs = toStage(p, 195, 590); bu.style.left = (lerp(bs[0], 262, bA) - 220) + "px"; bu.style.top = (lerp(bs[1], 330, bA) - 160) + "px";
