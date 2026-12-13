@@ -82,29 +82,22 @@ SCENES.stage = (t) => {
   const sw = [L0(1), L0(4), L0(5), L0(6)].reduce((m, x) => Math.max(m, imp(t, x - 0.2, 0.4)), 0);
   SEED(pose, 150, 1880 - 40 * sw, 380, ea, { sy: 1 + 0.06 * sw });
 };
-// ---------------------------------------------------------------- the rating: a six-step scale (the owner asked for more verdicts than
-// كاذبة · تسويقية · صحيحة). The needle sweeps in from «صحيحة», ticks over every step, stops on this episode's verdict; the other steps
-// dim, the chosen one bumps, and its one-line meaning appears under the bar. [label, icon, colour, meaning]
-const RATES = [["كاذبة", "✗", C.red, "غلط من أساسها"], ["مضلّلة", "⚠️", "#f08a3c", "فيها شي صح… بس النتيجة غلط"], ["قديمة", "⌛", "#9b7fd1", "كانت صح زمان… هلق لأ"],
-  ["تسويقية", "📢", C.gold, "مبالغة إعلانات"], ["نص ونص", "🌗", "#5cc6d6", "بتصح بحالات وبتغلط بحالات"], ["صحيحة", "✓", C.teal, "صح، وعليها دليل"]];
-const VERDICT = 0, RX0 = 110, RW0 = 860, RY = 790, RSW = RW0 / RATES.length;
-const rateLand = () => L0(6) + 0.2 + Math.max(0.9, AT(6, "كاذبه", "كاذبة") - L0(6) - 0.1);
-const needleU = (t) => eio(P(t, L0(6) + 0.2, rateLand() - L0(6) - 0.2));
-const needleX = (t) => lerp(RX0 + RW0 - RSW / 2, RX0 + (VERDICT + 0.5) * RSW, needleU(t));
-SCENES.rate = (t) => {
+// ---------------------------------------------------------------- the takeaway (no rating card: the owner removed it): a stopwatch races,
+// the phone lives ✓, the rice bowl is struck out, stamp «السرعة بتنقذه… مو الرز»
+SCENES.speed = (t) => {
   const s0 = L0(6) - 0.3, s1 = L0(7) - 0.2; if (t < s0 || t > s1 + 0.3) return; const a = P(t, s0, 0.3) * (1 - P(t, s1, 0.3));
-  fillRR(60, 600, 960, 670, 48, "#ffffff", a * 0.97, 40); strokeRR(60, 600, 960, 670, 48, hexA(C.red, 0.5), 4, a); T("تصنيف الكذبة", 540, 680, { size: 52, color: C.navy, a });
-  const land = rateLand(), done = P(t, land, 0.3), bump = imp(t, land, 0.5);
-  RATES.forEach(([s, ic, col], i) => { const on = i === VERDICT, cx = RX0 + (i + 0.5) * RSW, dim = on ? 1 : 1 - 0.6 * done, k = on ? 1 + 0.18 * bump : 1;
-    withT(cx, RY + 30, k, k, 0, () => { fillRR(-RSW / 2 + 5, -30, RSW - 10, 60, 30, hexA(col, 0.9), a * dim, on ? 12 * done : 0); T(ic, 0, 4, { size: 32, color: "#fff", a: a * dim }); });
-    T(s, cx, RY + 102, { size: 27, color: on ? col : C.navy, a: a * dim }); });
-  // the step under the needle glows as it passes
-  const ni = Math.floor((needleX(t) - RX0) / RSW); if (t < land && ni >= 0 && ni < RATES.length) fillRR(RX0 + ni * RSW + 5, RY, RSW - 10, 60, 30, "#ffffff", a * 0.35);
-  const wob = Math.sin(t * 14) * 22 * (1 - needleU(t)) * (t < land ? 1 : 0) + Math.sin(t * 30) * 6 * imp(t, land, 0.4), nx = needleX(t) + wob;
-  poly([[nx - 22, RY - 46], [nx + 22, RY - 46], [nx, RY - 6]], null, 0, a, true, C.navy); circle(nx, RY - 58, 14, C.navy, a);
-  if (done > 0) { const [s, , col, m] = RATES[VERDICT]; fillRR(150, RY + 140, 780, 66, 33, hexA(col, 0.1), a * done); T(`${s}: ${m}`, 540, RY + 175, { size: 32, color: col, a: a * done }); }
-  const st = AT(6, "السرعه", "السرعة") - 0.05, k = P(t, st, 0.28), sk = imp(t, st + 0.28, 0.4) * Math.sin(t * 60) * 10;
-  if (k > 0) withT(540 + sk, 1140, lerp(2.2, 1, eio(k)), lerp(2.2, 1, eio(k)), -0.1, () => { fillRR(-350, -70, 700, 140, 24, "#ffffff", a * clamp(k * 2) * 0.92); strokeRR(-350, -70, 700, 140, 24, C.red, 11, a * clamp(k * 2)); strokeRR(-336, -56, 672, 112, 16, C.red, 4, a * clamp(k * 2)); T("السرعة بتنقذه… مو الرز", 0, 6, { size: 50, color: C.red, a: a * clamp(k * 2) }); });
+  // the stopwatch: face, ticks, a hand racing round and a teal arc filling behind it
+  const sp = pop(t, s0 + 0.05, 0.45), q = a * clamp(sp * 2), CX = 540, CY = 760, R = 180;
+  withT(CX, CY, sp, sp, 0, () => { fillRR(-34, -R - 58, 68, 40, 12, C.navy, q); circle(0, 0, R + 18, "#ffffff", q, 18); ring(0, 0, R, C.navy, 14, q);
+    for (let i = 0; i < 12; i++) { const an = i / 12 * 6.2832, r0 = i % 3 ? R - 26 : R - 40; seg(Math.sin(an) * r0, -Math.cos(an) * r0, Math.sin(an) * (R - 12), -Math.cos(an) * (R - 12), C.navy, i % 3 ? 4 : 7, q); }
+    const u = (t - L0(6)) * 0.55, an = u * 6.2832; if (u > 0) { A(q * 0.35); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R - 50, -Math.PI / 2, -Math.PI / 2 + Math.min(an, 6.28)); ctx.closePath(); ctx.fillStyle = C.teal; ctx.fill(); }
+    seg(0, 0, Math.sin(an) * (R - 46), -Math.cos(an) * (R - 46), C.red, 9, q); circle(0, 0, 16, C.red, q); T("⚡", 0, 92, { size: 56, a: q }); });
+  // the phone lives on «تنقذ»
+  const tP = AT(6, "تنقذ") - 0.15, pp = pop(t, tP, 0.45); if (pp > 0) { phone(820, 1090, 0.5 * pp, a, 0.08, { ok: clamp(P(t, tP + 0.2, 0.3)), ic: "😌" }); sparkle(820, 1090, tP + 0.2, { n: 14, r: 150 }); }
+  // the rice bowl, struck out on «لا الأرز»
+  const tB = AT(6, "الهاتف") - 0.1, bp = pop(t, tB, 0.45); if (bp > 0) { const bq = a * clamp(bp * 2); bowl(270, 1140, 140, bq); riceHeap(270, 1140, 140, 140, 1, bq, 240); }
+  const tX = AT(6, "لا") - 0.1; if (t >= tX) { const x = eio(P(t, tX, 0.3)); seg(140, 1010, lerp(140, 400, x), lerp(1010, 1200, x), C.red, 12, a); seg(400, 1010, lerp(400, 140, x), lerp(1010, 1200, x), C.red, 12, a * clamp(x * 2 - 1)); }
+  stamp(540, 1370, "السرعة بتنقذه… مو الرز", t, AT(6, "لا") - 0.05, a, 700, 50);
 };
 // ---------------------------------------------------------------- the end: the seedling pulls the lie out by its roots, then the follow card
 SCENES.outro = (t) => {
@@ -113,7 +106,7 @@ SCENES.outro = (t) => {
   if (t > tf) SEED("shrug", 540, 1780 + (1 - eo(P(t, tf, 0.5))) * 500, 640, 1);
   followOutro(t, 7);
 };
-SCENES.order = ["stage", "tip", "who", "rate", "outro"];
+SCENES.order = ["stage", "tip", "who", "speed", "outro"];
 window.collectSfx = () => {
   const e = [], ev = (t, k, v = 0) => e.push({ t: +t.toFixed(3), k, v });
   { const tW = 0.45, tR = Math.max(tW + 1.2, AT(0, "الماء") + 0.1), tS = AT(0, "توقف") - 0.1, tK = AT(0, "تقتله") - 0.15;
@@ -122,7 +115,7 @@ window.collectSfx = () => {
   ROWS.forEach((r, i) => { ev(revealT(r), "pop", i); ev(revealT(r) + 0.35, r.ok ? "found" : "no", i); });
   ev(L0(4) - 0.25, "swish", 1); STEPS.forEach(([, , w], i) => ev(AT(4, w) - 0.2, "pop", i)); ev(AT(4, "يجف") + 0.35, "no", 3);
   ev(L0(5) - 0.25, "swish", 3); for (let i = 0; i < 2; i++) ev(AT(5, "نصيحه", "نصيحة") - 0.15 + i * 0.35, "pop", i); ev(AT(5, "نجا") - 0.2, "card", 2); ev(AT(5, "أخذ") - 0.25, "swish", 2); ev(AT(5, "الفضل"), "no", 3);
-  ev(L0(6) + 0.2, "swish", 3); { let pi = -1; for (let t = L0(6) + 0.2; t < rateLand(); t += 1 / 60) { const ni = Math.floor((needleX(t) - RX0) / RSW); if (ni !== pi && pi !== -1) ev(t, "tick", ni); pi = ni; } ev(rateLand(), "no", 4); } ev(AT(6, "السرعه", "السرعة") + 0.23, "hit"); ev(AT(6, "السرعه", "السرعة") + 0.25, "found", 9);
+  ev(L0(6) - 0.3, "swish", 3); for (let k = 0; k < 6; k++) ev(L0(6) + 0.1 + k * 0.3, "tick", k); ev(AT(6, "تنقذ") + 0.05, "found", 2); ev(AT(6, "الهاتف") - 0.1, "pop", 1); ev(AT(6, "لا") - 0.1, "no", 3); ev(AT(6, "لا") + 0.23, "hit");
   { const tf = AT(7, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(7, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
   return { total: TL.total, scenes: TL.scenes, events: e.sort((a, b) => a.t - b.t) };
 };

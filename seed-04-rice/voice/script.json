@@ -1,5 +1,5 @@
 {
- "_doc": "مين زرعها براسك؟ #4: «الأرز بيصلّح الموبايل إذا وقع بالمي». Verdict: كاذبة. Rice only dries the surface; water inside stays trapped; in tests open air dried faster than rice (Gazelle 2014); every hour of waiting lets corrosion eat the board; Apple's own support page says don't put an iPhone in rice (small particles can damage it). Fix: power off, don't charge, tap gently port-down, leave in a dry place with airflow; salt water or juice -> repair shop now. Who planted it: an easy old tip, rice in every kitchen, and when the phone survives the rice takes the credit. fusha = what George says, cap = on-screen headline. Short cut (≈40 s): hook in the owner's words, three table rows (inside / corrosion / Apple), fix, who, rating, outro.",
+ "_doc": "مين زرعها براسك؟ #4: «الأرز بيصلّح الموبايل إذا وقع بالمي». Verdict: كاذبة. Rice only dries the surface; water inside stays trapped; in tests open air dried faster than rice (Gazelle 2014); every hour of waiting lets corrosion eat the board; Apple's own support page says don't put an iPhone in rice (small particles can damage it). Fix: power off, don't charge, tap gently port-down, leave in a dry place with airflow; salt water or juice -> repair shop now. Who planted it: an easy old tip, rice in every kitchen, and when the phone survives the rice takes the credit. fusha = what George says, cap = on-screen headline. Short cut (≈40 s): hook in the owner's words, three table rows (inside / corrosion / Apple), fix, who, the speed takeaway (no rating card, the owner removed it), outro.",
  "lines": [
   {
    "scene": "hook",
@@ -81,17 +81,17 @@
    "pause": 0.9
   },
   {
-   "scene": "rate",
-   "text": "تصنيف الكذبة: كاذبة. السرعة هي التي تنقذ الهاتف… لا الأرز.",
+   "scene": "speed",
+   "text": "السرعة هي التي تنقذ الهاتف… لا الأرز.",
    "cap": {
-    "k": "تصنيف الكذبة:",
-    "p": "كاذبة ✗",
-    "em": "كاذبة",
-    "pAt": "كاذبه"
+    "k": "الخلاصة؟",
+    "p": "كل دقيقة بتفرق ⏱️",
+    "em": "دقيقة"
    },
    "fusha": [
-    "تَصْنيف الكِذْبَة: كاذِبَهْ. السُّرْعَة هِيَ الَّتي تُنْقِذ الهاتِف… لا الأَرُزّ."
-   ]
+    "السُّرْعَة هِيَ الَّتي تُنْقِذ الهاتِف… لا الأَرُزّ."
+   ],
+   "pause": 0.6
   },
   {
    "scene": "outro",
