@@ -1,10 +1,12 @@
-// Dijkstra reel (خوارزموسفير #6). Hook: a map app finds the shortest route instantly, without trying every route.
-// Lines: 0 hook · 1 the name (designed in 20 minutes) · 2 setup (home -> office, minutes on every road) · 3 the trap (the direct-looking
-// route: 15 min) · 4 the rule (always go to the nearest place not visited yet) · 5 step 1 from home (2, 6) · 6 step 2: 5 instead of 6
-// · 7 repeat: 7 instead of 9, 10 instead of 14 · 8 result: 10 min, 4 stops · 9 it never tries every route · 10 teaser + follow
+// Dijkstra reel v2 (خوارزموسفير #6). The owner found v1 too shallow: it never made clear that the best route is the one with the
+// least total COST, not the fewest stops. Lines: 0 hook (2 stops or 4: which is faster?) · 1 the name + the idea (least cost, not
+// fewest stops) · 2 cost = the number on a road (minutes, km, a fare) · 3 the 2-stop route: 6 + 9 = 15 · 4 labels: home 0, the rest ∞
+// · 5 the loop: fix the cheapest unfixed place, update its neighbours if a road is cheaper · 6..9 the run (fix home, cafe, station,
+// market) · 10 why a fixed place is final (any other route passes a pricier place; costs are never negative) · 11 result: 4 stops in
+// 10 min beat 2 stops in 15 · 12 teaser + follow
 "use strict";
 window.EPISODE = 6; // خوارزموسفير #6
-// ---------- the graph: home (right) -> office (left); the bottom line is the route that looks direct (6 + 9 = 15)
+// ---------- the graph: home (right) -> office (left); the bottom line is the 2-stop route (6 + 9 = 15), the zigzag the 4-stop one (10)
 const N = {
   A: { x: 880, y: 1000, ic: "🏠", lab: "البيت" },
   B: { x: 715, y: 650, ic: "☕", lab: "المقهى" },
@@ -15,135 +17,182 @@ const N = {
 const ORDER = ["A", "B", "C", "D", "E"];
 const EDGES = [["A", "B", 2], ["A", "C", 6], ["B", "C", 3], ["B", "D", 7], ["C", "D", 2], ["C", "E", 9], ["D", "E", 3]];
 const BEST = ["AB", "BC", "CD", "DE"], TRAP = ["AC", "CE"], NR = 62;
-const ek = (u, v) => (EDGES.some((e) => e[0] + e[1] === u + v) ? u + v : v + u);
+const W8 = Object.fromEntries(EDGES.map(([u, v, w]) => [u + v, w]));
+const ek = (u, v) => (W8[u + v] != null ? u + v : v + u);
 let PL = null;
 function plan() {
-  const vA = [L0(5) - 0.1, L1(5) + 0.05], vB = [L0(6) - 0.05, L1(6) + 0.05], tD = AT(7, "ثم") - 0.25, vC = [L0(7) - 0.05, tD], vD = [tD, L1(7) + 0.05], vE = [L0(8) - 0.05, L0(8) + 1.6];
-  // distance updates: [time, node, value, from]
-  const up = [[AT(4, "اذهب") - 0.1, "A", 0, null],
-    [AT(5, "دقيقتان") - 0.05, "B", 2, "A"], [AT(5, "وست") - 0.05, "C", 6, "A"],
-    [AT(6, "خمس") - 0.1, "C", 5, "B"], [AT(6, "بدل") + 0.25, "D", 9, "B"],
-    [AT(7, "سبع") - 0.1, "D", 7, "C"], [AT(7, "سبع") + 0.55, "E", 14, "C"],
-    [AT(7, "عشر") - 0.1, "E", 10, "D"]];
-  return { cur: { A: vA, B: vB, C: vC, D: vD, E: vE }, up };
+  const tE = L1(9) - 0.15;
+  const cur = { A: [L0(6) - 0.1, L1(6) + 0.05], B: [L0(7) - 0.1, L1(7) + 0.05], C: [L0(8) - 0.1, L1(8) + 0.05], D: [L0(9) - 0.1, tE], E: [tE, tE + 0.5] };
+  // distance updates: [time, node, value, from, sum bubble from]
+  const up = [[AT(4, "صفر") - 0.05, "A", 0, null],
+    [AT(6, "باثنتين") - 0.05, "B", 2, "A"], [AT(6, "بست") - 0.05, "C", 6, "A"],
+    [AT(7, "خمس") - 0.1, "C", 5, "B", AT(7, "باثنتين") - 0.1], [AT(7, "بتسع") - 0.05, "D", 9, "B"],
+    [AT(8, "بسبع") - 0.1, "D", 7, "C"], [AT(8, "بأربع") - 0.05, "E", 14, "C"],
+    [AT(9, "بعشر") - 0.1, "E", 10, "D"]];
+  return { cur, up };
 }
-const distAt = (v, t) => { let d = null, prev = null, tu = -1; for (const u of PL.up) if (u[1] === v && t >= u[0]) { prev = d; d = u[2]; tu = u[0]; } return { d, prev, tu }; };
+const distAt = (v, t) => { let d = null, prev = null, tu = -1, from = null; for (const u of PL.up) if (u[1] === v && t >= u[0]) { prev = d; d = u[2]; tu = u[0]; from = u[3]; } return { d, prev, tu, from }; };
 const stateAt = (v, t) => { const c = PL.cur[v]; return t < c[0] ? "" : t < c[1] ? "cur" : "done"; };
-const gA = (t) => P(t, L0(2) - 0.15, 0.3) * (1 - P(t, SCN.teaser.t0 - 0.1, 0.35));
+const gA = (t) => 1 - P(t, SCN.teaser.t0 - 0.1, 0.35);
+const gDim = (t) => 1 - 0.9 * win(t, L0(1) - 0.25, L0(2) - 0.15, 0.3);   // the graph steps back for the name card
+const hookOn = (t) => 1 - P(t, L0(1) - 0.3, 0.3);
 function node(k, t, a) {
-  const n = N[k], st = stateAt(k, t), e = pop(t, L0(2) + 0.1 + ORDER.indexOf(k) * 0.12, 0.45), s = e * (1 + 0.12 * imp(t, PL.cur[k][0], 0.45));
-  if (a <= 0 || e <= 0) return; const ea = a * clamp(e * 2), fill = st === "cur" ? C.gold : st === "done" ? C.teal : "#ffffff", ink = st ? "#ffffff" : C.navy;
-  if (st === "cur") { const pu = (NOW * 1.4) % 1; ring(n.x, n.y, NR + 10 + pu * 40, hexA(C.gold, 0.6), 6 * (1 - pu), ea * (1 - pu)); }
-  withT(n.x, n.y, s, s, 0, () => { circle(0, 0, NR, fill, ea, 18); ring(0, 0, NR, st ? fill : C.line, 5, ea); T(n.ic, 0, 4, { size: 58, a: ea }); });
-  if (st === "done" && k !== "E") { const c = pop(t, PL.cur[k][1], 0.4); withT(n.x + 46, n.y - 46, c, c, 0, () => { circle(0, 0, 20, C.navy, ea * clamp(c * 2)); T("✓", 0, 2, { size: 24, color: "#fff", a: ea * clamp(c * 2) }); }); }
-  const top = n.y < 800, lx = top ? n.x + (n.x > 540 ? 1 : -1) * 120 : n.x; T(n.lab, lx, top ? n.y + 4 : n.y + 100, { size: 34, color: C.navy, a: ea });
-  // the distance tag above the node: ∞ until a time is known; an update strikes the old value out
-  const ta = ea * P(t, AT(4, "اذهب") - 0.4, 0.3); if (ta <= 0) return; const { d, prev, tu } = distAt(k, t), np = pop(t, tu, 0.45), yy = n.y - 104;
-  const best = k === "E" && t >= L0(8), w = best ? 150 : 104;
-  fillRR(n.x - w / 2, yy - 32, w, 64, 32, d == null ? "#ffffff" : best ? C.teal : C.navy, ta, 12); strokeRR(n.x - w / 2, yy - 32, w, 64, 32, d == null ? C.line : "rgba(0,0,0,0)", 3, ta);
+  const n = N[k], st = stateAt(k, t), s = 1 + 0.12 * imp(t, PL.cur[k][0], 0.45); if (a <= 0) return;
+  const fill = st === "cur" ? C.gold : st === "done" ? C.teal : "#ffffff";
+  if (st === "cur") { const pu = (NOW * 1.4) % 1; ring(n.x, n.y, NR + 10 + pu * 40, hexA(C.gold, 0.6), 6 * (1 - pu), a * (1 - pu)); }
+  withT(n.x, n.y, s, s, 0, () => { circle(0, 0, NR, fill, a, 18); ring(0, 0, NR, st ? fill : C.line, 5, a); T(n.ic, 0, 4, { size: 58, a }); });
+  // fixed = pinned: a navy pin badge
+  if (st === "done") { const c = pop(t, PL.cur[k][1], 0.4); withT(n.x + 46, n.y - 46, c, c, 0, () => { circle(0, 0, 24, C.navy, a * clamp(c * 2)); T("📌", 0, 2, { size: 24, a: a * clamp(c * 2) }); }); }
+  const top = n.y < 800, lx = top ? n.x + (n.x > 540 ? 1 : -1) * 120 : n.x; T(n.lab, lx, top ? n.y + 4 : n.y + 100, { size: 34, color: C.navy, a });
+  // the cost tag above the place: ∞ until known; an update strikes the old value out
+  const ta = a * P(t, AT(4, "كلفة", "كلفه") - 0.2, 0.3) * (k === "A" || t < L0(11) ? 1 : 1); if (ta <= 0) return;
+  const { d, prev, tu } = distAt(k, t), np = pop(t, tu, 0.45), yy = n.y - 104, best = k === "E" && t >= L0(11), w = best ? 150 : 104;
+  const inf = imp(t, AT(4, "نهايه", "نهاية") - 0.05, 0.5) * (d == null ? 1 : 0), sc = 1 + 0.15 * inf;
+  withT(n.x, yy, sc, sc, 0, () => { fillRR(-w / 2, -32, w, 64, 32, d == null ? "#ffffff" : best ? C.teal : st === "done" ? C.teal2 : C.navy, ta, 12); if (d == null) strokeRR(-w / 2, -32, w, 64, 32, C.line, 3, ta); });
   if (d == null) T("∞", n.x, yy + 4, { size: 40, fam: "mono", color: C.mut, a: ta });
   else { withT(n.x, yy, 0.6 + 0.4 * np, 0.6 + 0.4 * np, 0, () => T(best ? `${d} د ✓` : String(d), 0, 4, { size: 40, fam: best ? "Cairo" : "mono", color: "#ffffff", a: ta * clamp(np * 2) }));
-    if (prev != null) { const pa = ta * (1 - P(t, tu + 0.9, 0.4)), sx = n.x + w / 2 + 40, sy = yy - 4; if (pa > 0) { T(String(prev), sx, sy, { size: 34, fam: "mono", color: C.red, a: pa }); seg(sx - 24, sy + 4, sx - 24 + 48 * eio(P(t, tu - 0.15, 0.3)), sy - 4, C.red, 5, pa); } } }
+    if (prev != null) { const pa = ta * (1 - P(t, tu + 1.1, 0.4)), sx = n.x + w / 2 + 40, sy = yy - 4; if (pa > 0) { T(String(prev), sx, sy, { size: 34, fam: "mono", color: C.red, a: pa }); seg(sx - 24, sy + 4, sx - 24 + 48 * eio(P(t, tu - 0.15, 0.3)), sy - 4, C.red, 5, pa); } } }
 }
+// the number badges along a route in the hook: «1, 2» on the 2-stop line, «1..4» on the zigzag
+function stopBadges(t, keys, col, t0, side, a) {
+  keys.forEach((k, i) => { const p = pop(t, t0 + i * 0.12, 0.4); if (p <= 0) return; const n = N[k];
+    withT(n.x + side * 52, n.y - 52, p, p, 0, () => { circle(0, 0, 24, col, a * clamp(p * 2), 6); T(String(i + 1), 0, 3, { size: 28, fam: "mono", color: "#fff", a: a * clamp(p * 2) }); }); });
+}
+function routeLine(keys, t, col, lw, a, frac = 1) { const pts = keys.map((k) => N[k]), L = pts.length - 1, f = clamp(frac) * L, kk = Math.min(L - 1, Math.floor(f)), u = f - kk;
+  for (let i = 0; i <= kk; i++) { const p = pts[i], q = pts[i + 1], e2 = i < kk ? 1 : u; if (e2 > 0) seg(p.x, p.y, lerp(p.x, q.x, e2), lerp(p.y, q.y, e2), col, lw, a); }
+  return [lerp(pts[kk].x, pts[kk + 1].x, u), lerp(pts[kk].y, pts[kk + 1].y, u)]; }
+function dashed(p, q, col, lw, a) { if (a <= 0) return; ctx.save(); ctx.setLineDash([18, 14]); ctx.lineDashOffset = -NOW * 60; seg(p.x, p.y, q.x, q.y, col, lw, a); ctx.restore(); }
 function edges(t, a) {
-  if (a <= 0) return; const res = t >= L0(8) - 0.05, rp = eio(P(t, L0(8) + 0.2, 1.4));
-  EDGES.forEach(([u, v, w], i) => { const p = N[u], q = N[v], k = u + v, dr = eio(P(t, L0(2) + 0.35 + i * 0.08, 0.45)); if (dr <= 0) return;
-    const trap = TRAP.includes(k), tw = win(t, L0(3) - 0.1, L0(4) - 0.1, 0.25), best = BEST.includes(k);
-    let col = C.line, lw = 12; if (trap && tw > 0) { col = hexA(C.red, 0.4 + 0.5 * tw); lw = 12 + 6 * tw; } if (res && best) { col = hexA(C.teal, 0.35); lw = 14; } if (res && trap) col = hexA(C.red, 0.18);
+  if (a <= 0) return; const res = t >= L0(11) - 0.05;
+  EDGES.forEach(([u, v]) => { const p = N[u], q = N[v], k = u + v, trap = TRAP.includes(k), tw = win(t, L0(3) - 0.1, L0(4) - 0.1, 0.25), best = BEST.includes(k);
+    let col = C.line, lw = 12; if (trap && tw > 0) { col = hexA(C.red, 0.4 + 0.5 * tw); lw = 12 + 6 * tw; } if (res && best) { col = hexA(C.teal, 0.3); lw = 14; } if (res && trap) col = hexA(C.red, 0.2);
     // a road that just carried an update glows teal for a moment
-    const fresh = PL.up.reduce((m, x) => (x[3] && ek(x[3], x[1]) === k ? Math.max(m, win(t, x[0] - 0.45, x[0] + 0.6, 0.15)) : m), 0); if (fresh > 0 && !res) { col = C.teal; lw = 12 + 4 * fresh; }
-    seg(p.x, p.y, lerp(p.x, q.x, dr), lerp(p.y, q.y, dr), col, lw, a); });
-  // the best route draws itself in thick teal, a car drives it
-  if (res) { const pts = ["A", "B", "C", "D", "E"].map((k) => N[k]), L = BEST.length, f = rp * L, kk = Math.min(L - 1, Math.floor(f)), u = f - kk;
-    for (let i = 0; i <= kk; i++) { const p = pts[i], q = pts[i + 1], e2 = i < kk ? 1 : u; seg(p.x, p.y, lerp(p.x, q.x, e2), lerp(p.y, q.y, e2), C.teal, 16, a); }
-    const cx = lerp(pts[kk].x, pts[kk + 1].x, u), cy = lerp(pts[kk].y, pts[kk + 1].y, u); if (rp < 1) { halo(cx, cy, 60, "rgba(31,181,181,0.45)", a); T("🚗", cx, cy, { size: 54, a }); } }
-  // weights: white discs at the midpoints
-  EDGES.forEach(([u, v, w], i) => { const p = N[u], q = N[v], k = u + v, wp = pop(t, AT(2, "وعلى", "دقائقه") - 0.1 + i * 0.07, 0.4); if (wp <= 0) return;
-    const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, hot = (TRAP.includes(k) && win(t, L0(3) - 0.1, L0(4) - 0.1, 0.25) > 0) || (t >= L0(8) && BEST.includes(k));
-    withT(mx, my, wp, wp, 0, () => { circle(0, 0, 32, "#ffffff", a * clamp(wp * 2), 10); ring(0, 0, 32, hot ? (t >= L0(8) ? C.teal : C.red) : C.line, 4, a * clamp(wp * 2)); T(String(w), 0, 3, { size: 34, fam: "mono", color: hot ? (t >= L0(8) ? C.teal : C.red) : C.navy, a: a * clamp(wp * 2) }); }); });
-  // pulses travelling along a road toward the node they update
-  PL.up.forEach(([tu, v, d, from]) => { if (!from) return; const u = P(t, tu - 0.45, 0.45); if (u <= 0 || u >= 1) return; const p = N[from], q = N[v], x = lerp(p.x, q.x, eio(u)), y = lerp(p.y, q.y, eio(u));
-    halo(x, y, 40, "rgba(31,181,181,0.55)", a); circle(x, y, 12, C.teal, a); });
+    const fresh = PL.up.reduce((m, x) => (x[3] && ek(x[3], x[1]) === k ? Math.max(m, win(t, (x[4] ?? x[0] - 0.45) - 0.1, x[0] + 0.7, 0.15)) : m), 0); if (fresh > 0 && !res) { col = C.teal; lw = 12 + 4 * fresh; }
+    seg(p.x, p.y, q.x, q.y, col, lw, a); });
+  // hook: the two routes, each with its stop count
+  const ho = hookOn(t); if (ho > 0) {
+    const t2 = AT(0, "بمحطتين") - 0.35, t4 = AT(0, "بأربع") - 0.35;
+    routeLine(["A", "C", "E"], t, C.navy, 16, a * ho, eio(P(t, t2, 0.6))); routeLine(["A", "B", "C", "D", "E"], t, C.teal2, 16, a * ho, eio(P(t, t4, 0.9)));
+    stopBadges(t, ["C", "E"], C.navy, t2 + 0.3, -1, a * ho); stopBadges(t, ["B", "C", "D", "E"], C.teal2, t4 + 0.3, 1, a * ho); }
+  // why: the other way into the station, through the market (already 7): dashed red
+  const wy = win(t, AT(10, "أغلى", "اغلى") - 0.35, L0(11) - 0.1, 0.25); if (wy > 0) dashed(N.D, N.C, C.red, 12, a * wy);
+  // result: trace back from the office along the remembered arrows, then the best route draws itself and a car drives it
+  if (res) { const bt = P(t, L0(11) + 0.05, 0.7); if (bt > 0 && bt < 1) { const [x, y] = routeLine(["E", "D", "C", "B", "A"], t, hexA(C.gold, 0.9), 8, a, eio(bt)); halo(x, y, 46, "rgba(246,183,60,0.6)", a); circle(x, y, 12, C.gold, a); }
+    const rp = eio(P(t, L0(11) + 0.8, 1.4)); if (rp > 0) { const [cx, cy] = routeLine(["A", "B", "C", "D", "E"], t, C.teal, 16, a, rp); if (rp < 1) { halo(cx, cy, 60, "rgba(31,181,181,0.45)", a); T("🚗", cx, cy, { size: 54, a }); } } }
+  // weights: white discs at the midpoints, they appear on «الرقم» and bump on every unit
+  const wT = AT(2, "الرقم") - 0.1, bump = ["دقائق", "كيلومترات", "أجره"].reduce((m, w) => Math.max(m, imp(t, AT(2, w, "أجرة") - 0.05, 0.45)), 0);
+  EDGES.forEach(([u, v, w], i) => { const p = N[u], q = N[v], k = u + v, wp = pop(t, wT + i * 0.07, 0.4); if (wp <= 0) return; const s = wp * (1 + 0.18 * bump);
+    const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, hot = (TRAP.includes(k) && win(t, L0(3) - 0.1, L0(4) - 0.1, 0.25) > 0) || (t >= L0(11) && BEST.includes(k)), why = k === "CD" && t >= L0(10) && t < L0(11);
+    const col = hot ? (t >= L0(11) ? C.teal : C.red) : why ? C.red : C.navy;
+    withT(mx, my, s, s, 0, () => { circle(0, 0, 32, "#ffffff", a * clamp(wp * 2), 10); ring(0, 0, 32, hot || why ? col : C.line, 4, a * clamp(wp * 2)); T(String(w), 0, 3, { size: 34, fam: "mono", color: col, a: a * clamp(wp * 2) }); }); });
+  // where each place came from: a small arrowhead on the road from its best neighbour (that is how the route is read back at the end)
+  ORDER.forEach((k) => { const { from, tu } = distAt(k, t); if (!from) return; const p = N[from], q = N[k], f = 0.66, x = lerp(p.x, q.x, f), y = lerp(p.y, q.y, f), an = Math.atan2(q.y - p.y, q.x - p.x), g = eo(P(t, tu, 0.35));
+    const col = t >= L0(11) ? C.teal : C.navy; withT(x, y, g, g, an, () => { poly([[-16, -15], [12, 0], [-16, 15]], col, 4, a * g, true, col); }); });
+  // pulses travelling along a road toward the place they update, with the sum written over the road
+  PL.up.forEach(([tu, v, d, from, tb]) => { if (!from) return; const u = P(t, tu - 0.45, 0.45), p = N[from], q = N[v];
+    if (u > 0 && u < 1) { const x = lerp(p.x, q.x, eio(u)), y = lerp(p.y, q.y, eio(u)); halo(x, y, 40, "rgba(31,181,181,0.55)", a); circle(x, y, 12, C.teal, a); }
+    const b0 = tb ?? tu - 0.5, ba = a * P(t, b0, 0.25) * (1 - P(t, tu + 1.2, 0.3)); if (ba <= 0) return; const bs = pop(t, b0, 0.4);
+    const bx = (p.x + q.x) / 2, by = (p.y + q.y) / 2 - 78;
+    const dFrom = PL.up.filter((x) => x[1] === from && x[0] <= tu).pop()[2], s = `${dFrom} + ${W8[ek(from, v)]} = ${d}`;
+    withT(bx, by, bs, bs, 0, () => { const w = measure(s, 34, 900, "mono") + 40; fillRR(-w / 2, -30, w, 60, 30, "#ffffff", ba, 12); strokeRR(-w / 2, -30, w, 60, 30, C.teal, 3, ba); T(s, 0, 3, { size: 34, fam: "mono", color: C.navy, a: ba }); }); });
 }
-// the strip under the graph: the trap sum, then the rule, then the result
+// ---------- the strip under the graph (y 1225): the stop counts, the units, the trap sum, the ∞ note, the two-step loop, why, the verdict
 const BY = 1225;
+function chip(x, w, txt, bg, fg, a, o = {}) { if (a <= 0) return; fillRR(x - w / 2, BY - 46, w, 92, 46, bg, a, o.sh ?? 12); if (o.stroke) strokeRR(x - w / 2, BY - 46, w, 92, 46, o.stroke, 4, a); T(txt, x, BY + 4, { size: o.size || 40, color: fg, a, fam: o.fam }); }
+function popChip(t, t0, t1, x, w, txt, bg, fg, a, o = {}) { const s = pop(t, t0, 0.45) * (1 - P(t, t1, 0.25)); if (s <= 0) return; withT(x, BY, s, s, 0, () => withT(-x, -BY, 1, 1, 0, () => chip(x, w, txt, bg, fg, a * clamp(s * 2), o))); }
 function strip(t, a) {
   if (a <= 0) return;
-  const s1 = pop(t, AT(3, "خمس") - 0.1, 0.45) * (1 - P(t, L0(4) - 0.2, 0.25)); if (s1 > 0) withT(560, BY, s1, s1, 0, () => { fillRR(-260, -48, 520, 96, 48, C.redSoft, a * clamp(s1 * 2), 10); T("\u20666 + 9 = 15\u2069", 90, 4, { size: 46, fam: "mono", color: C.red, a: a * clamp(s1 * 2) }); T("دقيقة", -150, 4, { size: 40, color: C.red, a: a * clamp(s1 * 2) }); const q = pop(t, AT(3, "أقصر") - 0.1, 0.4); T("🤔", -235, 2, { size: 44, a: a * clamp(q * 2) }); });
-  const s2 = pop(t, AT(4, "اذهب") - 0.15, 0.45) * (1 - P(t, AT(8, "عشر") - 0.2, 0.25)); if (s2 > 0) withT(570, BY, s2, s2, 0, () => { fillRR(-330, -48, 660, 96, 48, C.navy, a * clamp(s2 * 2), 16); T("📍 الأقرب الذي لم تزره", 0, 4, { size: 42, color: "#ffffff", a: a * clamp(s2 * 2) }); });
-  const s3 = pop(t, AT(8, "عشر") - 0.1, 0.45) * (1 - P(t, L0(9) - 0.2, 0.25)); if (s3 > 0) withT(570, BY, s3, s3, 0, () => { fillRR(-300, -48, 600, 96, 48, C.tealSoft, a * clamp(s3 * 2), 12); strokeRR(-300, -48, 600, 96, 48, C.teal, 4, a * clamp(s3 * 2));
-    T("10 د ✓", 120, 4, { size: 46, color: C.teal, a: a * clamp(s3 * 2) }); const b = P(t, AT(8, "بدل") - 0.1, 0.3); T("15 د", -110, 4, { size: 42, color: C.red, a: a * clamp(s3 * 2) * b }); seg(-165, 6, -165 + 110 * eio(P(t, AT(8, "بدل"), 0.3)), 2, C.red, 6, a * b); });
-  const s4 = pop(t, L0(9) + 0.05, 0.45) * (1 - P(t, SCN.teaser.t0 - 0.2, 0.25)); if (s4 > 0) withT(570, BY, s4, s4, 0, () => { fillRR(-300, -48, 600, 96, 48, "#ffffff", a * clamp(s4 * 2), 12); strokeRR(-300, -48, 600, 96, 48, C.line, 3, a * clamp(s4 * 2));
-    T("5 أماكن = 5 زيارات", 0, 4, { size: 42, color: C.navy, a: a * clamp(s4 * 2) }); });
+  // hook: «محطتين» vs «4 محطات», a gold «؟» between them on «أسرع»
+  const h1 = L0(1) - 0.3; popChip(t, AT(0, "بمحطتين") - 0.2, h1, 790, 250, "محطتين", C.navy, "#fff", a); popChip(t, AT(0, "بأربع") - 0.2, h1, 330, 250, "4 محطات", C.teal2, "#fff", a);
+  { const q = pop(t, AT(0, "أسرع") - 0.15, 0.45) * (1 - P(t, h1, 0.25)); if (q > 0) withT(560, BY, q, q, Math.sin(t * 8) * 0.08, () => { circle(0, 0, 50, C.gold, a * clamp(q * 2), 14); T("؟", 0, 8, { size: 66, color: "#fff", a: a * clamp(q * 2) }); }); }
+  // answer: least cost ✓ / fewest stops ✗ (under the name card)
+  { const e = 1 - P(t, L0(2) - 0.2, 0.25), c1 = pop(t, AT(1, "كلفه", "كلفة") - 0.15, 0.45), c2 = pop(t, AT(1, "لا") - 0.1, 0.45);
+    if (c1 > 0 && e > 0) withT(725, 1010, c1 * e, c1 * e, 0, () => { fillRR(-190, -46, 380, 92, 46, C.teal, a * clamp(c1 * 2), 14); T("✓ الأقل كلفة", 0, 4, { size: 42, color: "#fff", a: a * clamp(c1 * 2) }); });
+    if (c2 > 0 && e > 0) withT(345, 1010, c2 * e, c2 * e, 0, () => { fillRR(-190, -46, 380, 92, 46, C.redSoft, a * clamp(c2 * 2), 10); strokeRR(-190, -46, 380, 92, 46, C.red, 3, a * clamp(c2 * 2)); T("✗ الأقل محطات", 0, 4, { size: 40, color: C.red, a: a * clamp(c2 * 2) }); seg(-150, 4, -150 + 300 * eio(P(t, AT(1, "لا") + 0.15, 0.35)), 4, C.red, 6, a * clamp(c2 * 2)); }); }
+  // cost: one chip that flips to each unit as it is said
+  { const us = [["⏱️ دقائق", "دقائق"], ["📏 كيلومترات", "كيلومترات"], ["💵 أجرة", "أجره"]], e = 1 - P(t, L0(3) - 0.25, 0.25); let cur = -1;
+    us.forEach(([, w], i) => { if (t >= AT(2, w, "أجرة") - 0.15) cur = i; });
+    if (cur >= 0 && e > 0) { const t0 = AT(2, us[cur][1], "أجرة") - 0.15, f = cur ? Math.abs(Math.cos(Math.PI * clamp(P(t, t0 - 0.12, 0.24)) / 1)) : 1, s = (cur ? 1 : pop(t, t0, 0.45)) * e;
+      withT(560, BY, s, s * (cur && t < t0 + 0.12 ? Math.max(0.05, f) : 1), 0, () => { fillRR(-250, -46, 500, 92, 46, "#ffffff", a, 14); strokeRR(-250, -46, 500, 92, 46, C.teal, 4, a); T(us[cur][0], 0, 4, { size: 44, color: C.navy, a }); }); } }
+  // trap: 6 + 9 = 15 built as it is said
+  { const t6 = AT(3, "ستة") - 0.1, t9 = AT(3, "تسعة", "تسعه") - 0.1, t15 = AT(3, "خمس") - 0.1, s = pop(t, t6, 0.45) * (1 - P(t, L0(4) - 0.2, 0.25));
+    if (s > 0) withT(560, BY, s, s, 0, () => { fillRR(-280, -48, 560, 96, 48, C.redSoft, a * clamp(s * 2), 10);
+      T("6", -40, 4, { size: 48, fam: "mono", color: C.red, a: a * clamp(s * 2) }); T("+ 9", 50, 4, { size: 48, fam: "mono", color: C.red, a: a * P(t, t9, 0.25) });
+      T("= 15", 170, 4, { size: 48, fam: "mono", color: C.red, a: a * P(t, t15, 0.25) }); T("دقيقة", -185, 4, { size: 40, color: C.red, a: a * P(t, t15 + 0.2, 0.25) }); }); }
+  // labels: what ∞ means
+  popChip(t, AT(4, "نهايه", "نهاية") - 0.1, L0(5) - 0.25, 560, 560, "∞ = لسّا ما وصلنالو", "#ffffff", C.navy, a, { stroke: C.line, size: 40 });
+  // the loop: ① fix the cheapest ② update the neighbours; it stays through the run and lights up on every use
+  { const e = 1 - P(t, L0(10) - 0.25, 0.25), s1 = pop(t, AT(5, "نثبت") - 0.1, 0.45) * e, s2 = pop(t, AT(5, "ونحدث") - 0.1, 0.45) * e;
+    const g1 = [6, 7, 8, 9].reduce((m, i) => Math.max(m, imp(t, L0(i) - 0.05, 0.7)), imp(t, AT(5, "نثبت"), 0.7)), g2 = PL.up.reduce((m, x) => (x[3] ? Math.max(m, imp(t, x[0], 0.7)) : m), imp(t, AT(5, "ونحدث"), 0.7));
+    if (s1 > 0) withT(745, BY, s1 * (1 + 0.08 * g1), s1 * (1 + 0.08 * g1), 0, () => { halo(0, 0, 260, "rgba(246,183,60,0.5)", a * g1); fillRR(-200, -46, 400, 92, 46, C.navy, a * clamp(s1 * 2), 14); T("① ثبّت الأرخص 📌", 0, 4, { size: 38, color: "#fff", a: a * clamp(s1 * 2) }); });
+    if (s2 > 0) withT(335, BY, s2 * (1 + 0.08 * g2), s2 * (1 + 0.08 * g2), 0, () => { halo(0, 0, 260, "rgba(31,181,181,0.5)", a * g2); fillRR(-200, -46, 400, 92, 46, C.teal, a * clamp(s2 * 2), 14); T("② حدّث الجيران ✏️", 0, 4, { size: 38, color: "#fff", a: a * clamp(s2 * 2) }); }); }
+  // why: a pinned place is final, because any other way in passes a pricier place
+  { const tw = AT(10, "أغلى", "اغلى") - 0.2, tn = AT(10, "والكلفه", "والكلفة") - 0.15, e = 1 - P(t, L0(11) - 0.25, 0.25);
+    const s1 = pop(t, L0(10) + 0.05, 0.45) * (1 - P(t, tn - 0.2, 0.2)) * e; if (s1 > 0) withT(560, BY, s1, s1, 0, () => { fillRR(-330, -46, 660, 92, 46, "#ffffff", a * clamp(s1 * 2), 12); strokeRR(-330, -46, 660, 92, 46, C.line, 3, a * clamp(s1 * 2));
+      T(t < tw ? "📌 المحطة = 5 … أكيد؟" : "طريق تاني: 7 + 2 = 9 > 5 ✗", 0, 4, { size: 40, color: t < tw ? C.navy : C.red, fam: t < tw ? "Cairo" : "Cairo", a: a * clamp(s1 * 2) }); });
+    popChip(t, tn, L0(11) - 0.25, 560, 560, "✓ الكلفة ما بتكون سالبة", C.tealSoft, C.teal2, a, { stroke: C.teal }); }
+  // verdict: 4 stops = 10 min ✓ vs 2 stops = 15 min ✗
+  { const e = 1 - P(t, SCN.teaser.t0 - 0.2, 0.25), v1 = pop(t, AT(11, "أربع") - 0.1, 0.45) * e, v2 = pop(t, AT(11, "أسرع") - 0.1, 0.45) * e;
+    if (v1 > 0) withT(745, BY, v1, v1, 0, () => { fillRR(-205, -46, 410, 92, 46, C.teal, a * clamp(v1 * 2), 14); T("✓ 4 محطات = 10 د", 0, 4, { size: 38, color: "#fff", a: a * clamp(v1 * 2) }); });
+    if (v2 > 0) withT(330, BY, v2, v2, 0, () => { fillRR(-195, -46, 390, 92, 46, C.redSoft, a * clamp(v2 * 2), 10); strokeRR(-195, -46, 390, 92, 46, C.red, 3, a * clamp(v2 * 2)); T("محطتين = 15 د", 0, 4, { size: 38, color: C.red, a: a * clamp(v2 * 2) });
+      seg(-160, 4, -160 + 320 * eio(P(t, AT(11, "أسرع") + 0.2, 0.35)), 4, C.red, 6, a * clamp(v2 * 2)); }); }
+}
+// ---------- the name card (line 1), over the dimmed graph
+function nameCard(t) {
+  const tn = AT(1, "ديكسترا") - 0.1; if (t < tn - 0.2 || t > L0(2) + 0.2) return; const k = lerp(0.8, 1, back(P(t, tn, 0.45), 1.5)), ex = 1 - P(t, L0(2) - 0.2, 0.3), q = clamp(P(t, tn - 0.05, 0.2) * 2);
+  withT(540, 790, k * ex, k * ex, 0, () => { fillRR(-300, -90, 600, 180, 46, C.navy, q * ex, 36); T("Dijkstra", 0, 6, { size: 86, color: "#ffffff", fam: "mono", a: q * ex }); });
+  const r = imp(t, tn + 0.15, 0.7); ring(540, 790, 160 + 260 * (1 - r), hexA(C.teal, 0.6), 10 * r + 1, r * ex); sparkle(540, 790, tn + 0.15, { n: 34, r: 420 });
 }
 SCENES.graph = (t) => {
-  if (!PL) PL = plan(); const a = gA(t); if (a <= 0) return;
-  edges(t, a); ORDER.forEach((k) => node(k, t, a));
-  // «every place once»: a ✓ 1× ripples over the five places
-  if (t > L0(9)) ORDER.forEach((k, i) => { const tt = AT(9, "تزور") + i * 0.18, r = imp(t, tt, 0.6); if (r > 0) ring(N[k].x, N[k].y, NR + 10 + 40 * (1 - r), hexA(C.teal, 0.8), 6 * r, a * r); const c = pop(t, tt, 0.4); if (c > 0) withT(N[k].x - 46, N[k].y - 46, c, c, 0, () => { circle(0, 0, 22, C.gold, a * clamp(c * 2)); T("1×", 0, 2, { size: 22, fam: "mono", color: "#fff", a: a * clamp(c * 2) }); }); });
-  if (t >= L0(8) + 1.6 && t < L0(9)) sparkle(N.E.x, N.E.y, L0(8) + 1.6, { n: 34, r: 300 });
-  strip(t, a);
-};
-// ---------- hook: a city map; routes flicker (so many ways), one locks in an instant; then the name card
-const GX = (i) => 150 + i * 130, GY = (j) => 620 + j * 130;
-function route(i) { const m = []; let l = 6, u = 4, s = i * 7 + 3; while (l + u > 0) { const pick = u === 0 || (l > 0 && rnd(s++) < l / (l + u)); m.push(pick ? "L" : "U"); pick ? l-- : u--; } const pts = [[6, 4]]; m.forEach((d) => { const [x, y] = pts[pts.length - 1]; pts.push(d === "L" ? [x - 1, y] : [x, y - 1]); }); return pts.map(([x, y]) => [GX(x), GY(y)]); }
-function poly2(pts, col, lw, a, frac = 1) { if (a <= 0) return; A(a); ctx.beginPath(); const n = (pts.length - 1) * frac; ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i <= Math.ceil(n); i++) { const f = Math.min(1, n - (i - 1)); ctx.lineTo(lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)); } ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(); }
-SCENES.hook = (t) => {
-  const e = SCN.answer.t1; if (t > e + 0.3) return; const ma = 1 - P(t, L0(1) - 0.25, 0.35);
-  if (ma > 0) {
-    fillRR(90, 560, 900, 640, 40, "#ffffff", ma * 0.9, 22);
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) fillRR(GX(i) + 16, GY(j) + 16, 98, 98, 14, "#eef4f8", ma);
-    const lock = AT(0, "لحظه", "لحظة") - 0.1, lk = P(t, lock, 0.5), many = win(t, AT(0, "كل") - 0.2, L1(0) + 0.2, 0.2);
-    // flicker: a new route every 1/12 s until the lock; then, on «كل الطرق», all of them at once (faint)
-    if (lk < 1) { const k = Math.floor(t * 12); for (let b = 0; b < 3; b++) poly2(route(k - b), hexA(C.teal2, 0.55 - b * 0.17), 8, ma * (1 - lk)); }
-    if (many > 0) for (let i = 0; i < 40; i++) poly2(route(i + 100), hexA(C.red, 0.18), 5, ma * many);
-    if (lk > 0) { const r = route(3); poly2(r, "rgba(31,181,181,0.25)", 26, ma * lk); poly2(r, C.teal, 12, ma, eio(lk)); }
-    T("🏠", GX(6), GY(4) - 6, { size: 60, a: ma }); T("🏢", GX(0), GY(0) - 6, { size: 60, a: ma });
-    const n = Math.round(lerp(0, 1e6, eio(P(t, 0.1, Math.max(0.5, lock - 0.1))))); withT(540, 1270, 1, 1, 0, () => { fillRR(-250, -42, 500, 84, 42, C.navy, ma * 0.95, 14); T(n.toLocaleString("en-US") + "+", 60, 4, { size: 38, fam: "mono", color: "#ffffff", a: ma }); T("طريق", -150, 4, { size: 38, color: "#ffffff", a: ma }); });
-    KR(t < lock + 0.4 ? "surprised" : "thinking", 880, 1780, 380, { a: ma, sx: 1 + 0.06 * imp(t, lock, 0.4) });
-  }
-  // the name card + «20 minutes»
-  if (t > L0(1) - 0.2) { const k = lerp(0.8, 1, back(P(t, AT(1, "دايكسترا") - 0.1, 0.45), 1.5)), ex = 1 - P(t, e - 0.05, 0.3), q = clamp(P(t, AT(1, "دايكسترا") - 0.15, 0.2) * 2);
-    withT(540, 760, k * ex, k * ex, 0, () => { fillRR(-300, -90, 600, 180, 46, C.navy, q, 36); T("Dijkstra", 0, 6, { size: 86, color: "#ffffff", fam: "mono", a: q }); });
-    const r = imp(t, AT(1, "دايكسترا") + 0.05, 0.7); ring(540, 760, 160 + 260 * (1 - r), hexA(C.teal, 0.6), 10 * r + 1, r); sparkle(540, 760, AT(1, "دايكسترا") + 0.05, { n: 34, r: 420 });
-    const p = pop(t, AT(1, "عشرين") - 0.1, 0.45); withT(540, 1010, p * ex, p * ex, 0, () => { fillRR(-200, -54, 400, 108, 54, C.gold, clamp(p * 2), 16); T("☕ 20 دقيقة", 0, 4, { size: 50, color: "#ffffff", a: clamp(p * 2) }); }); }
+  if (!PL) PL = plan(); const a = gA(t); if (a <= 0) return; const g = a * gDim(t);
+  edges(t, g); ORDER.forEach((k) => node(k, t, g));
+  // why: the station rings gold (is its 5 final?)
+  { const w = win(t, L0(10), L0(11) - 0.1, 0.25); if (w > 0) { const pu = (NOW * 1.2) % 1; ring(N.C.x, N.C.y, NR + 12 + pu * 46, hexA(C.gold, 0.8), 7 * (1 - pu), g * w * (1 - pu)); } }
+  // result: count the stops along the best route as the car passes them
+  if (t >= L0(11)) ["B", "C", "D", "E"].forEach((k, i) => { const c = pop(t, L0(11) + 0.8 + (i + 1) * 0.35 - 0.1, 0.4) * (1 - P(t, SCN.teaser.t0 - 0.2, 0.25)); if (c <= 0) return;
+    withT(N[k].x - 54, N[k].y + 50, c, c, 0, () => { circle(0, 0, 24, C.teal, g * clamp(c * 2), 6); T(String(i + 1), 0, 3, { size: 28, fam: "mono", color: "#fff", a: g * clamp(c * 2) }); }); });
+  if (t >= L0(11) + 2.2 && t < SCN.teaser.t0) sparkle(N.E.x, N.E.y, L0(11) + 2.2, { n: 34, r: 300 });
+  strip(t, a); nameCard(t);
 };
 // ---------- teaser: "?" -> «في الريل القادم» -> follow card
+const TL_ = 12;
 SCENES.teaser = (t) => {
-  const XO = 1 - eio(P(t, -0.2 + AT(10, "تابع") - 0.25, 0.35));
+  const XO = 1 - eio(P(t, -0.2 + AT(TL_, "تابع") - 0.25, 0.35));
   const s0 = SCN.teaser.t0; if (t < s0 - 0.1) return; const e = eo(P(t, s0, 0.5)); KR("wink", 540, 1720 + (1 - e) * 600, 700, { bob: 0.6 });
-  const rv = AT(10, "Reel"), q = pop(t, s0 + 0.05, 0.45), wob = Math.sin(t * 9) * 0.06 * win(t, s0 + 0.4, rv, 0.15);
+  const rv = AT(TL_, "Reel"), q = pop(t, s0 + 0.05, 0.45), wob = Math.sin(t * 9) * 0.06 * win(t, s0 + 0.4, rv, 0.15);
   for (let k = 0; k < 2; k++) { const u = ((t - s0) * 1.3 + k / 2) % 1; ring(540, 680 - 140 * (1 - XO), 130 + u * 110, hexA(C.teal, 0.5), 6 * (1 - u), (1 - u) * clamp(q) * XO); }
   withT(540, 680 - 140 * (1 - XO), q * XO, q * XO, wob, () => { circle(0, 0, 130, C.navy, clamp(q * 2), 30); T("؟", 0, 12, { size: 170, color: "#fff", a: clamp(q * 2) }); });
   const p = pop(t, rv + 0.1, 0.5); withT(540, 900 - 160 * (1 - XO), p * XO, p * XO, 0, () => T("في الريل القادم 👀", 0, 0, { size: 84, color: C.teal, a: clamp(p * 2) * XO }));
-  followOutro(t, 10);
+  followOutro(t, TL_);
 };
-// ---------- host on the left, under the graph: walks in, thinks at the trap, presents the rule, celebrates the result
+// ---------- host bottom-left, under the graph, from the first frame
 const HOSTX = 200, HOSTY = 1740, HOSTH = 420;
-function hostPose(t) { const seq = [[SCN.setup.t0 + 0.1, "walking"], [SCN.setup.t0 + 1.8, "front"], [L0(3), "thinking"], [L0(4), "presenting"], [L0(5), "studying"], [L0(8) + 1.4, "celebrating"], [L0(8) + 2.8, "happy"], [L0(9), "hero"]]; let c = seq[0]; for (const q of seq) if (t >= q[0]) c = q; return c; }
+function hostPose(t) { const seq = [[0, "thinking"], [AT(1, "ديكسترا") - 0.2, "presenting"], [L0(3), "thinking"], [L0(5), "working"], [L0(6), "studying"], [L0(10), "idea"], [L0(11) + 1.6, "celebrating"], [L0(11) + 3.0, "happy"]];
+  let c = seq[0]; for (const q of seq) if (t >= q[0]) c = q; return c; }
 SCENES.khwarizmo = (t) => {
-  const t0 = SCN.setup.t0 + 0.1, t1 = SCN.teaser.t0 - 0.1; if (t < t0 || t > t1 + 0.45) return;
-  const [since, pose] = hostPose(t), sw = P(t, since, 0.3); let sx = 1, sy = 1; if (pose !== "walking" && sw < 1) { const b = back(sw, 2.0); sx = lerp(1.08, 1, b); sy = lerp(0.9, 1, b); }
-  const ju = pose === "celebrating" ? P(t, since, 0.62) : 0, exit = eio(P(t, t1, 0.4)), wk = P(t, t0, 1.7), x = lerp(-260, HOSTX, eo(wk)); let y = HOSTY + exit * 900;
-  if (pose === "walking" && wk < 1) { const st = Math.abs(Math.sin(wk * Math.PI * 4)); y -= st * 18 * (1 - wk); sy *= 1 - 0.025 * (1 - st); }
+  const t1 = SCN.teaser.t0 - 0.1; if (t > t1 + 0.45) return;
+  const [since, pose] = hostPose(t), sw = since > 0 ? P(t, since, 0.3) : 1; let sx = 1, sy = 1; if (sw < 1) { const b = back(sw, 2.0); sx = lerp(1.08, 1, b); sy = lerp(0.9, 1, b); }
+  const ju = pose === "celebrating" ? P(t, since, 0.62) : 0, exit = eio(P(t, t1, 0.4)); let y = HOSTY + exit * 900;
   if (ju > 0 && ju < 1) { y -= Math.sin(ju * Math.PI) * 80; sy *= 1 + 0.05 * Math.sin(ju * Math.PI); }
-  KR(pose, x, y, pose === "celebrating" || pose === "walking" ? HOSTH * 0.97 : HOSTH, { sx, sy, rot: 0, shadow: ju > 0 && ju < 1 ? 1 - 0.6 * Math.sin(ju * Math.PI) : 1 });
+  KR(pose, HOSTX, y, pose === "celebrating" ? HOSTH * 0.97 : HOSTH, { sx, sy, shadow: ju > 0 && ju < 1 ? 1 - 0.6 * Math.sin(ju * Math.PI) : 1 });
 };
-SCENES.order = ["hook", "graph", "teaser", "khwarizmo"];
+SCENES.order = ["graph", "teaser", "khwarizmo"];
 
 window.collectSfx = () => {
   PL = PL || plan(); const e = [], ev = (t, k, v = 0) => e.push({ t: +t.toFixed(3), k, v });
-  ev(0.02, "hit"); for (let i = 1; i < 8; i++) ev(i * 0.5, "tick", i % 7); const lock = AT(0, "لحظه", "لحظة") - 0.1; ev(lock, "found", 9); ev(AT(0, "كل") - 0.2, "rise");
-  ev(AT(1, "دايكسترا") - 0.15, "flip", 1); ev(AT(1, "دايكسترا") + 0.05, "found", 9); ev(AT(1, "عشرين") - 0.1, "pop");
-  ORDER.forEach((k, i) => ev(L0(2) + 0.1 + i * 0.12, "card", i)); EDGES.forEach((x, i) => ev(AT(2, "وعلى", "دقائقه") - 0.1 + i * 0.07, "tick", i % 7));
-  ev(L0(3) - 0.1, "swish", 1); ev(AT(3, "خمس") - 0.1, "pop", 1); ev(AT(3, "أقصر") - 0.1, "no");
-  ev(AT(4, "اذهب") - 0.15, "pop", 2);
-  PL.up.forEach(([tu, v, d, from], i) => { if (from) ev(tu - 0.45, "swish", i % 4); ev(tu, "pop", 2 + (i % 4)); });
-  ORDER.forEach((k) => ev(PL.cur[k][0], "tick", 3));
-  ev(AT(8, "عشر") - 0.1, "found", 4); ev(L0(8) + 0.2, "rise", 2); ev(L0(8) + 1.6, "found", 9);
-  ORDER.forEach((k, i) => ev(AT(9, "تزور") + i * 0.18, "tick", i % 7)); ev(L0(9) + 0.05, "pop");
-  ev(SCN.teaser.t0 + 0.05, "pop"); ev(AT(10, "Reel") + 0.1, "pop", 1); { const tf = AT(10, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(10, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
-  TL.scenes.slice(1).forEach((s) => ev(s.t0, "swish", 9));
+  ev(0.02, "hit"); ev(0.05, "pop");
+  ev(AT(0, "بمحطتين") - 0.35, "swish", 1); ev(AT(0, "بمحطتين") - 0.05, "tick", 1); ev(AT(0, "بمحطتين") + 0.07, "tick", 2);
+  ev(AT(0, "بأربع") - 0.35, "swish", 2); for (let i = 0; i < 4; i++) ev(AT(0, "بأربع") - 0.05 + i * 0.12, "tick", 3 + i); ev(AT(0, "أسرع") - 0.15, "pop", 2);
+  ev(L0(1) - 0.25, "swish", 0); ev(AT(1, "ديكسترا") - 0.15, "flip", 1); ev(AT(1, "ديكسترا") + 0.05, "found", 9); ev(AT(1, "كلفه", "كلفة") - 0.15, "pop", 1); ev(AT(1, "لا") - 0.1, "no");
+  ev(L0(2) - 0.2, "swish", 3); EDGES.forEach((x, i) => ev(AT(2, "الرقم") - 0.1 + i * 0.07, "tick", i % 7)); ["دقائق", "كيلومترات", "أجره"].forEach((w, i) => ev(AT(2, w, "أجرة") - 0.15, i ? "flip" : "pop", 2 + i));
+  ev(L0(3) - 0.1, "swish", 1); ev(AT(3, "ستة") - 0.1, "pop", 1); ev(AT(3, "تسعة", "تسعه") - 0.1, "tick", 2); ev(AT(3, "خمس") - 0.1, "no");
+  ORDER.forEach((k, i) => ev(AT(4, "كلفة", "كلفه") - 0.2 + i * 0.06, "card", i)); ev(AT(4, "صفر") - 0.05, "pop", 3); ev(AT(4, "نهايه", "نهاية") - 0.1, "pop", 1);
+  ev(AT(5, "نثبت") - 0.1, "drop"); ev(AT(5, "ونحدث") - 0.1, "pop", 2);
+  PL.up.forEach(([tu, v, d, from, tb], i) => { if (from) { ev(tu - 0.45, "swish", i % 4); if (tb != null || true) ev((tb ?? tu - 0.5), "card", i % 5); } ev(tu, "pop", 2 + (i % 4)); });
+  ORDER.forEach((k) => { ev(PL.cur[k][0], "drop"); ev(PL.cur[k][1], "tick", 4); });
+  ev(L0(10) - 0.05, "swish", 2); ev(AT(10, "أغلى", "اغلى") - 0.2, "no"); ev(AT(10, "والكلفه", "والكلفة") - 0.15, "found", 3);
+  ev(L0(11) + 0.05, "rise", 2); ev(AT(11, "أربع") - 0.1, "found", 4); ev(AT(11, "أسرع") - 0.1, "no"); for (let i = 0; i < 4; i++) ev(L0(11) + 0.8 + (i + 1) * 0.35 - 0.1, "tick", 3 + i); ev(L0(11) + 2.2, "found", 9);
+  ev(SCN.teaser.t0 + 0.05, "pop"); ev(AT(TL_, "Reel") + 0.1, "pop", 1); { const tf = AT(TL_, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(TL_, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
   return { total: TL.total, scenes: TL.scenes, events: e.sort((a, b) => a.t - b.t) };
 };
 // ---------- outro: «تابع تكنو إنجاز» as an Instagram-style profile card that gets followed on the beat

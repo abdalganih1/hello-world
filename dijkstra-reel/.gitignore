@@ -1,4 +1,5 @@
 node_modules
-build/
+build/*
+!build/*.js
 audio/variants_cache/
 review/
