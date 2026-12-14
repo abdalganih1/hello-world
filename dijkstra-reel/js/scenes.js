@@ -115,7 +115,7 @@ function strip(t, a) {
     if (cur >= 0 && e > 0) { const t0 = AT(2, us[cur][1], "أجرة") - 0.15, f = cur ? Math.abs(Math.cos(Math.PI * clamp(P(t, t0 - 0.12, 0.24)) / 1)) : 1, s = (cur ? 1 : pop(t, t0, 0.45)) * e;
       withT(560, BY, s, s * (cur && t < t0 + 0.12 ? Math.max(0.05, f) : 1), 0, () => { fillRR(-250, -46, 500, 92, 46, "#ffffff", a, 14); strokeRR(-250, -46, 500, 92, 46, C.teal, 4, a); T(us[cur][0], 0, 4, { size: 44, color: C.navy, a }); }); } }
   // trap: 6 + 9 = 15 built as it is said
-  { const t6 = AT(3, "ستة") - 0.1, t9 = AT(3, "تسعة", "تسعه") - 0.1, t15 = AT(3, "خمس") - 0.1, s = pop(t, t6, 0.45) * (1 - P(t, L0(4) - 0.2, 0.25));
+  { const t6 = AT(3, "سته", "ستة") - 0.1, t9 = AT(3, "تسعة", "تسعه") - 0.1, t15 = AT(3, "خمس") - 0.1, s = pop(t, t6, 0.45) * (1 - P(t, L0(4) - 0.2, 0.25));
     if (s > 0) withT(560, BY, s, s, 0, () => { fillRR(-280, -48, 560, 96, 48, C.redSoft, a * clamp(s * 2), 10);
       T("6", -40, 4, { size: 48, fam: "mono", color: C.red, a: a * clamp(s * 2) }); T("+ 9", 50, 4, { size: 48, fam: "mono", color: C.red, a: a * P(t, t9, 0.25) });
       T("= 15", 170, 4, { size: 48, fam: "mono", color: C.red, a: a * P(t, t15, 0.25) }); T("دقيقة", -185, 4, { size: 40, color: C.red, a: a * P(t, t15 + 0.2, 0.25) }); }); }
@@ -129,7 +129,7 @@ function strip(t, a) {
   // why: a pinned place is final, because any other way in passes a pricier place
   { const tw = AT(10, "أغلى", "اغلى") - 0.2, tn = AT(10, "والكلفه", "والكلفة") - 0.15, e = 1 - P(t, L0(11) - 0.25, 0.25);
     const s1 = pop(t, L0(10) + 0.05, 0.45) * (1 - P(t, tn - 0.2, 0.2)) * e; if (s1 > 0) withT(560, BY, s1, s1, 0, () => { fillRR(-330, -46, 660, 92, 46, "#ffffff", a * clamp(s1 * 2), 12); strokeRR(-330, -46, 660, 92, 46, C.line, 3, a * clamp(s1 * 2));
-      T(t < tw ? "📌 المحطة = 5 … أكيد؟" : "طريق تاني: 7 + 2 = 9 > 5 ✗", 0, 4, { size: 40, color: t < tw ? C.navy : C.red, fam: t < tw ? "Cairo" : "Cairo", a: a * clamp(s1 * 2) }); });
+      T(t < tw ? "📌 المحطة = 5 … أكيد؟" : "طريق تاني: \u20667 + 2 = 9 > 5\u2069 ✗", 0, 4, { size: 40, color: t < tw ? C.navy : C.red, fam: t < tw ? "Cairo" : "Cairo", a: a * clamp(s1 * 2) }); });
     popChip(t, tn, L0(11) - 0.25, 560, 560, "✓ الكلفة ما بتكون سالبة", C.tealSoft, C.teal2, a, { stroke: C.teal }); }
   // verdict: 4 stops = 10 min ✓ vs 2 stops = 15 min ✗
   { const e = 1 - P(t, SCN.teaser.t0 - 0.2, 0.25), v1 = pop(t, AT(11, "أربع") - 0.1, 0.45) * e, v2 = pop(t, AT(11, "أسرع") - 0.1, 0.45) * e;
@@ -185,7 +185,7 @@ window.collectSfx = () => {
   ev(AT(0, "بأربع") - 0.35, "swish", 2); for (let i = 0; i < 4; i++) ev(AT(0, "بأربع") - 0.05 + i * 0.12, "tick", 3 + i); ev(AT(0, "أسرع") - 0.15, "pop", 2);
   ev(L0(1) - 0.25, "swish", 0); ev(AT(1, "ديكسترا") - 0.15, "flip", 1); ev(AT(1, "ديكسترا") + 0.05, "found", 9); ev(AT(1, "كلفه", "كلفة") - 0.15, "pop", 1); ev(AT(1, "لا") - 0.1, "no");
   ev(L0(2) - 0.2, "swish", 3); EDGES.forEach((x, i) => ev(AT(2, "الرقم") - 0.1 + i * 0.07, "tick", i % 7)); ["دقائق", "كيلومترات", "أجره"].forEach((w, i) => ev(AT(2, w, "أجرة") - 0.15, i ? "flip" : "pop", 2 + i));
-  ev(L0(3) - 0.1, "swish", 1); ev(AT(3, "ستة") - 0.1, "pop", 1); ev(AT(3, "تسعة", "تسعه") - 0.1, "tick", 2); ev(AT(3, "خمس") - 0.1, "no");
+  ev(L0(3) - 0.1, "swish", 1); ev(AT(3, "سته", "ستة") - 0.1, "pop", 1); ev(AT(3, "تسعة", "تسعه") - 0.1, "tick", 2); ev(AT(3, "خمس") - 0.1, "no");
   ORDER.forEach((k, i) => ev(AT(4, "كلفة", "كلفه") - 0.2 + i * 0.06, "card", i)); ev(AT(4, "صفر") - 0.05, "pop", 3); ev(AT(4, "نهايه", "نهاية") - 0.1, "pop", 1);
   ev(AT(5, "نثبت") - 0.1, "drop"); ev(AT(5, "ونحدث") - 0.1, "pop", 2);
   PL.up.forEach(([tu, v, d, from, tb], i) => { if (from) { ev(tu - 0.45, "swish", i % 4); if (tb != null || true) ev((tb ?? tu - 0.5), "card", i % 5); } ev(tu, "pop", 2 + (i % 4)); });
