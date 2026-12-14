@@ -17,6 +17,8 @@ mistake already made, so the first result is the right one. The key rules:
 For the two educational series «خوارزموسفير» (host خوارزمو) and «مين زرعها براسك؟» (host the blue seedling), also load
 `edu-series` (`.claude/skills/edu-series/SKILL.md`): episode templates, voice, headlines, motion, characters, colours, cover and caption.
 `bash .claude/skills/edu-series/scripts/new_episode.sh` starts a new episode from the latest one.
+For «خوارزموسفير» episodes and covers, load `khwarizmosphere` (`.claude/skills/khwarizmosphere/SKILL.md`) first: it is newer and wins
+(≤ 60 s, simple, approved tashkeel, a self-contained kit, and `scripts/covers.mjs` for one or all covers).
 
 Reference projects (copy from these, don't start from zero):
 

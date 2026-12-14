@@ -10,7 +10,9 @@ window.drawCover = async () => {
   const t = 1.6; NOW = t; ctx.setTransform(1, 0, 0, 1, 0, 0); background(t, { focus: [540, 960, 600, 1] });
   const lh = 250, lw = lh * LOGO.width / LOGO.height; halo(540, 700, 300, "rgba(31,181,181,0.18)", 1); A(1); ctx.drawImage(LOGO, 540 - lw / 2, 560, lw, lh);
   T(SERIES, 540, 975, { size: 140, color: C.navy });
-  ctx.save(); ctx.font = font(118, 900); const tw = ctx.measureText(COVER.title).width; ctx.restore();
-  fillRR(540 - tw / 2 - 14, 1222, tw + 28, 44, 16, hexA(C.teal, 0.22)); T(COVER.title, 540, 1195, { size: 118, color: C.teal });
+  // the topic shrinks to fit 900 px (long names like «البرمجة الديناميكية» used to run off both edges)
+  ctx.save(); ctx.font = font(118, 900); const tw0 = ctx.measureText(COVER.title).width; ctx.restore();
+  const ts = Math.min(118, Math.floor(118 * 900 / tw0)), tw = tw0 * ts / 118, hy = 1195 + 27 * ts / 118;
+  fillRR(540 - tw / 2 - 14, hy, tw + 28, 44 * ts / 118, 16, hexA(C.teal, 0.22)); T(COVER.title, 540, 1195, { size: ts, color: C.teal });
   T(COVER.en, 540, 1335, { size: 58, color: C.navy, fam: "mono" });
 };

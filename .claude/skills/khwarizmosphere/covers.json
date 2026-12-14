@@ -1,0 +1,110 @@
+[
+ {
+  "ep": 1,
+  "title": "البحث الخطي",
+  "en": "Linear Search",
+  "folder": "linear-search-reel"
+ },
+ {
+  "ep": 2,
+  "title": "البحث الثنائي",
+  "en": "Binary Search",
+  "folder": "binary-search-reel"
+ },
+ {
+  "ep": 3,
+  "title": "ترتيب الفقاعة",
+  "en": "Bubble Sort",
+  "folder": "bubble-sort-reel"
+ },
+ {
+  "ep": 4,
+  "title": "ترتيب الدمج",
+  "en": "Merge Sort",
+  "folder": "merge-sort-reel"
+ },
+ {
+  "ep": 5,
+  "title": "الترتيب السريع",
+  "en": "Quick Sort",
+  "folder": "quick-sort-reel"
+ },
+ {
+  "ep": 6,
+  "title": "أقل كلفة",
+  "en": "Dijkstra",
+  "folder": "dijkstra-reel"
+ },
+ {
+  "ep": 7,
+  "title": "البحث بالعرض",
+  "en": "BFS",
+  "folder": "bfs-reel"
+ },
+ {
+  "ep": 8,
+  "title": "البحث بالعمق",
+  "en": "DFS",
+  "folder": "dfs-reel"
+ },
+ {
+  "ep": 9,
+  "title": "جدول التجزئة",
+  "en": "Hash Table",
+  "folder": "hash-reel"
+ },
+ {
+  "ep": 10,
+  "title": "الاستدعاء الذاتي",
+  "en": "Recursion",
+  "folder": "rec-reel"
+ },
+ {
+  "ep": 11,
+  "title": "المؤشرين",
+  "en": "Two Pointers",
+  "folder": "tp-reel"
+ },
+ {
+  "ep": 12,
+  "title": "النافذة المنزلقة",
+  "en": "Sliding Window",
+  "folder": "sw-reel"
+ },
+ {
+  "ep": 13,
+  "title": "البرمجة الديناميكية",
+  "en": "Dynamic Programming",
+  "folder": "dp-reel"
+ },
+ {
+  "ep": 14,
+  "title": "الخوارزمية الجشعة",
+  "en": "Greedy",
+  "folder": "greedy-reel"
+ },
+ {
+  "ep": 15,
+  "title": "المكدّس والطابور",
+  "en": "Stack & Queue",
+  "folder": "stack-reel"
+ },
+ {
+  "ep": 16,
+  "title": "القائمة المرتبطة",
+  "en": "Linked List",
+  "folder": "linked-reel"
+ },
+ {
+  "ep": 17,
+  "title": "شجرة البحث الثنائية",
+  "en": "Binary Search Tree",
+  "folder": "bst-reel"
+ },
+ {
+  "ep": 18,
+  "title": "الكومة",
+  "en": "Heap",
+  "folder": "heap-reel"
+ }
+]
