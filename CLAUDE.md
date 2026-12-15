@@ -19,6 +19,7 @@ For the two educational series «خوارزموسفير» (host خوارزمو) 
 `bash .claude/skills/edu-series/scripts/new_episode.sh` starts a new episode from the latest one.
 For «خوارزموسفير» episodes and covers, load `khwarizmosphere` (`.claude/skills/khwarizmosphere/SKILL.md`) first: it is newer and wins
 (≤ 60 s, simple, approved tashkeel, a self-contained kit, and `scripts/covers.mjs` for one or all covers).
+For «مين زرعها براسك؟» episodes, cuts and covers, load `min-zaraha` (`.claude/skills/min-zaraha/SKILL.md`) first, the same way.
 
 Reference projects (copy from these, don't start from zero):
 

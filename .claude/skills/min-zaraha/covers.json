@@ -1,0 +1,44 @@
+[
+ {
+  "ep": 1,
+  "title": "الوضع الخفي",
+  "en": "Incognito Mode",
+  "folder": "seed-01-incognito",
+  "cut": ""
+ },
+ {
+  "ep": 2,
+  "title": "فضّيها لـ 0%",
+  "en": "Battery Myth",
+  "folder": "seed-02-battery",
+  "cut": ""
+ },
+ {
+  "ep": 3,
+  "title": "القفل 🔒",
+  "en": "Padlock Myth",
+  "folder": "seed-03-padlock",
+  "cut": ""
+ },
+ {
+  "ep": 4,
+  "title": "الأرز 🍚",
+  "en": "Rice Myth",
+  "folder": "seed-04-rice",
+  "cut": ""
+ },
+ {
+  "ep": 4,
+  "title": "الأرز 🍚",
+  "en": "Rice Myth",
+  "folder": "seed-04-rice-15s",
+  "cut": "15s"
+ },
+ {
+  "ep": 4,
+  "title": "الأرز 🍚",
+  "en": "Rice Myth",
+  "folder": "seed-04-rice-10s",
+  "cut": "10s"
+ }
+]
