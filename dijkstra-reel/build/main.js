@@ -1,150 +1,137 @@
-// Dijkstra reel v3 (خوارزموسفير #6): one minute, simple. v1 was shallow (it never said the best route is the cheapest in total, not
-// the one with fewer stops); v2 said it but ran 72 s with a proof and ∞ labels ("still a bit complicated"). Lines: 0 hook (2 stops
-// or 4: which is faster?) · 1 Dijkstra does not count stops, it adds up the numbers · 2 the number can be minutes, km or a fare ·
-// 3 the 2-stop route: 6 + 9 = 15 · 4 the rule: go to the nearest place, write the least time for its neighbours · 5..8 the run
-// (home, cafe, station, market; the side updates 9 and 14 appear silently) · 9 result: 4 stops in 10 beat 2 stops in 15 · 10 teaser
+// Dijkstra reel v4 (خوارزموسفير #6), rebuilt for clarity after "the scenes scatter the explanation".
+// ONE map that never moves, two clearly separate routes from home (right) to the office (left):
+//   bottom, 1 stop:  home -4- bridge -11- office  = 15
+//   top,    2 stops: home -2- cafe -3- market -3- office = 8
+// Lines: 0 hook (1 stop or 2: which is faster?) · 1 Dijkstra adds the numbers, it doesn't count stops · 2 the number can be minutes,
+// km or a fare · 3 method: start at home, always go to the nearest place · 4 home: cafe 2, bridge 4 · 5 cafe (nearest): market 5 ·
+// 6 bridge: office 15 (not final yet) · 7 market: office 8, 15 is struck out · 8 result: 2 stops in 8 beat 1 stop in 15 · 9 teaser.
+// What is on screen at any time: the map, ONE time tag per place once it is known, ONE sum bubble for the road being added, and at
+// most two chips in the strip. No pins, no parent arrows, no proof, no ∞, no overlay over the map.
 "use strict";
 window.EPISODE = 6; // خوارزموسفير #6
-// ---------- the graph: home (right) -> office (left); the bottom line is the 2-stop route (6 + 9 = 15), the zigzag the 4-stop one (10)
 const N = {
-  A: { x: 880, y: 1000, ic: "🏠", lab: "البيت" },
-  B: { x: 715, y: 650, ic: "☕", lab: "المقهى" },
-  C: { x: 545, y: 1000, ic: "⛽", lab: "المحطة" },
-  D: { x: 360, y: 650, ic: "🏪", lab: "السوق" },
-  E: { x: 195, y: 1000, ic: "🏢", lab: "المكتب" },
+  H: { x: 910, y: 860, ic: "🏠", lab: "البيت" },
+  A: { x: 700, y: 600, ic: "☕", lab: "المقهى" },
+  B: { x: 380, y: 600, ic: "🏪", lab: "السوق" },
+  O: { x: 170, y: 860, ic: "🏢", lab: "المكتب" },
+  X: { x: 540, y: 1060, ic: "🌉", lab: "الجسر" },
 };
-const ORDER = ["A", "B", "C", "D", "E"];
-const EDGES = [["A", "B", 2], ["A", "C", 6], ["B", "C", 3], ["B", "D", 7], ["C", "D", 2], ["C", "E", 9], ["D", "E", 3]];
-const BEST = ["AB", "BC", "CD", "DE"], TRAP = ["AC", "CE"], NR = 62;
+const ORDER = ["H", "A", "X", "B", "O"];
+const EDGES = [["H", "A", 2], ["A", "B", 3], ["B", "O", 3], ["H", "X", 4], ["X", "O", 11]];
+const TOP = ["H", "A", "B", "O"], BOT = ["H", "X", "O"], NR = 62, CX = 540, CY = 820;
 const W8 = Object.fromEntries(EDGES.map(([u, v, w]) => [u + v, w]));
 const ek = (u, v) => (W8[u + v] != null ? u + v : v + u);
+const onRoute = (keys, k) => keys.some((x, i) => i < keys.length - 1 && ek(x, keys[i + 1]) === k);
 let PL = null;
 function plan() {
-  const tE = L1(8) - 0.15;
-  const cur = { A: [L0(5) - 0.1, L0(6) - 0.1], B: [L0(6) - 0.1, L0(7) - 0.1], C: [L0(7) - 0.1, L0(8) - 0.1], D: [L0(8) - 0.1, tE], E: [tE, tE + 0.5] };
-  // distance updates: [time, node, value, from, sum bubble from]
-  // the spoken numbers land on their word; the side updates (market 9, office 14) appear silently in the pause after a line
-  const up = [[L0(5) + 0.1, "A", 0, null],
-    [AT(5, "دقيقتين") - 0.05, "B", 2, "A"], [AT(5, "ست") - 0.05, "C", 6, "A"],
-    [AT(6, "بخمس") - 0.1, "C", 5, "B", AT(6, "ومنه") - 0.1], [L1(6) + 0.1, "D", 9, "B"],
-    [AT(7, "بسبع") - 0.1, "D", 7, "C"], [L1(7) + 0.1, "E", 14, "C"],
-    [AT(8, "بعشر") - 0.1, "E", 10, "D"]];
+  // the place being visited (gold), in the order Dijkstra visits them: always the nearest unvisited one
+  const cur = { H: [AT(3, "البيت") - 0.1, L0(5) - 0.1], A: [L0(5) - 0.1, L0(6) - 0.1], X: [L0(6) - 0.1, L0(7) - 0.1], B: [L0(7) - 0.1, L0(8) - 0.1], O: [L0(8) - 0.1, L0(8) + 0.5] };
+  // the times written on the places: [time, place, value, from]; each lands on its spoken number
+  const up = [[AT(3, "البيت") + 0.1, "H", 0, null],
+    [AT(4, "دقيقتين") - 0.05, "A", 2, "H"], [AT(4, "أربع") - 0.05, "X", 4, "H"],
+    [AT(5, "خمس") - 0.05, "B", 5, "A"],
+    [AT(6, "خمس") - 0.05, "O", 15, "X"],
+    [AT(7, "ثماني", "ثمان") - 0.05, "O", 8, "B"]];
   return { cur, up };
 }
 const distAt = (v, t) => { let d = null, prev = null, tu = -1, from = null; for (const u of PL.up) if (u[1] === v && t >= u[0]) { prev = d; d = u[2]; tu = u[0]; from = u[3]; } return { d, prev, tu, from }; };
 const stateAt = (v, t) => { const c = PL.cur[v]; return t < c[0] ? "" : t < c[1] ? "cur" : "done"; };
 const gA = (t) => 1 - P(t, SCN.teaser.t0 - 0.1, 0.35);
-const gDim = (t) => 1 - 0.9 * win(t, L0(1) - 0.25, L0(2) - 0.15, 0.3);   // the graph steps back for the name card
-const hookOn = (t) => 1 - P(t, L0(1) - 0.3, 0.3);
-function node(k, t, a) {
+const hookOn = (t) => 1 - P(t, L0(1) - 0.2, 0.35);
+const RES = () => L0(8) - 0.05;
+
+function routeLine(keys, t, col, lw, a, frac = 1) {
+  const pts = keys.map((k) => N[k]), L = pts.length - 1, f = clamp(frac) * L, kk = Math.min(L - 1, Math.floor(f)), u = f - kk;
+  for (let i = 0; i <= kk; i++) { const p = pts[i], q = pts[i + 1], e2 = i < kk ? 1 : u; if (e2 > 0) seg(p.x, p.y, lerp(p.x, q.x, e2), lerp(p.y, q.y, e2), col, lw, a); }
+  return [lerp(pts[kk].x, pts[kk + 1].x, u), lerp(pts[kk].y, pts[kk + 1].y, u)];
+}
+// ---------- roads
+function roads(t, a) {
+  if (a <= 0) return; const res = t >= RES();
+  EDGES.forEach(([u, v]) => { const p = N[u], q = N[v], k = u + v; let col = C.line, lw = 12;
+    // the road that is being added right now glows teal
+    const fresh = PL.up.reduce((m, x) => (x[3] && ek(x[3], x[1]) === k ? Math.max(m, win(t, x[0] - 0.55, x[0] + 0.9, 0.15)) : m), 0);
+    if (fresh > 0 && !res) { col = C.teal; lw = 12 + 5 * fresh; }
+    if (res) { if (onRoute(TOP, k)) { col = hexA(C.teal, 0.3); lw = 14; } else col = hexA(C.red, 0.25); }
+    seg(p.x, p.y, q.x, q.y, col, lw, a); });
+  // hook: the two routes draw themselves, each with its stop numbers
+  const ho = hookOn(t); if (ho > 0) {
+    const t1 = AT(0, "بمحطة") - 0.35, t2 = AT(0, "بمحطتين") - 0.35;
+    routeLine(BOT, t, C.navy, 16, a * ho, eio(P(t, t1, 0.6))); routeLine(TOP, t, C.teal2, 16, a * ho, eio(P(t, t2, 0.8)));
+    stopBadge(t, N.X, "1", C.navy, t1 + 0.4, a * ho); stopBadge(t, N.A, "1", C.teal2, t2 + 0.35, a * ho); stopBadge(t, N.B, "2", C.teal2, t2 + 0.6, a * ho); }
+  // result: the fast route draws itself and a car drives it
+  if (res) { const rp = eio(P(t, RES() + 0.2, 1.4)); if (rp > 0) { const [cx, cy] = routeLine(TOP, t, C.teal, 18, a, rp); if (rp < 1) { halo(cx, cy, 60, "rgba(31,181,181,0.45)", a); T("🚗", cx, cy, { size: 56, a }); } } }
+  // the numbers: white discs at the road midpoints; they appear on «الأرقام» and bump on every unit
+  const wT = AT(1, "الأرقام") - 0.1, bump = ["دقائق", "كيلومترات", "أجرة"].reduce((m, w) => Math.max(m, imp(t, AT(2, w, "أجره") - 0.05, 0.45)), 0);
+  EDGES.forEach(([u, v, w], i) => { const p = N[u], q = N[v], k = u + v, wp = pop(t, wT + i * 0.08, 0.4); if (wp <= 0) return;
+    const fresh = PL.up.some((x) => x[3] && ek(x[3], x[1]) === k && t > x[0] - 0.55 && t < x[0] + 0.9);
+    const col = res ? (onRoute(TOP, k) ? C.teal : C.red) : fresh ? C.teal : C.navy, s = wp * (1 + 0.18 * bump), al = a * clamp(wp * 2);
+    withT((p.x + q.x) / 2, (p.y + q.y) / 2, s, s, 0, () => { circle(0, 0, 34, "#ffffff", al, 10); ring(0, 0, 34, col === C.navy ? C.line : col, 4, al); T(String(w), 0, 3, { size: 38, fam: "mono", color: col, a: al }); }); });
+}
+function stopBadge(t, n, txt, col, t0, a) { const p = pop(t, t0, 0.4); if (p <= 0) return;
+  withT(n.x + 56, n.y - 56, p, p, 0, () => { circle(0, 0, 26, col, a * clamp(p * 2), 6); T(txt, 0, 3, { size: 30, fam: "mono", color: "#fff", a: a * clamp(p * 2) }); }); }
+// ---------- places, each with its time tag once it is known
+function place(k, t, a) {
   const n = N[k], st = stateAt(k, t), s = 1 + 0.12 * imp(t, PL.cur[k][0], 0.45); if (a <= 0) return;
   const fill = st === "cur" ? C.gold : st === "done" ? C.teal : "#ffffff";
   if (st === "cur") { const pu = (NOW * 1.4) % 1; ring(n.x, n.y, NR + 10 + pu * 40, hexA(C.gold, 0.6), 6 * (1 - pu), a * (1 - pu)); }
   withT(n.x, n.y, s, s, 0, () => { circle(0, 0, NR, fill, a, 18); ring(0, 0, NR, st ? fill : C.line, 5, a); T(n.ic, 0, 4, { size: 58, a }); });
-  // fixed = pinned: a navy pin badge
-  if (st === "done") { const c = pop(t, PL.cur[k][1], 0.4); withT(n.x + 46, n.y - 46, c, c, 0, () => { circle(0, 0, 24, C.navy, a * clamp(c * 2)); T("📌", 0, 2, { size: 24, a: a * clamp(c * 2) }); }); }
-  const top = n.y < 800, lx = top ? n.x + (n.x > 540 ? 1 : -1) * 120 : n.x; T(n.lab, lx, top ? n.y + 4 : n.y + 100, { size: 34, color: C.navy, a });
-  // the cost tag above the place: ∞ until known; an update strikes the old value out
-  const ta = a * P(t, L0(5) - 0.45, 0.3); if (ta <= 0) return;
-  const { d, prev, tu } = distAt(k, t), np = pop(t, tu, 0.45), yy = n.y - 104, best = k === "E" && t >= L0(9), w = best ? 150 : 104;
-  const inf = imp(t, L0(5) - 0.4, 0.5) * (d == null ? 1 : 0), sc = 1 + 0.15 * inf;
-  withT(n.x, yy, sc, sc, 0, () => { fillRR(-w / 2, -32, w, 64, 32, d == null ? "#ffffff" : best ? C.teal : st === "done" ? C.teal2 : C.navy, ta, 12); if (d == null) strokeRR(-w / 2, -32, w, 64, 32, C.line, 3, ta); });
-  if (d == null) T("؟", n.x, yy + 6, { size: 40, color: C.mut, a: ta });
-  else { withT(n.x, yy, 0.6 + 0.4 * np, 0.6 + 0.4 * np, 0, () => T(best ? `${d} د ✓` : String(d), 0, 4, { size: 40, fam: best ? "Cairo" : "mono", color: "#ffffff", a: ta * clamp(np * 2) }));
-    if (prev != null) { const pa = ta * (1 - P(t, tu + 1.1, 0.4)), sx = n.x + w / 2 + 40, sy = yy - 4; if (pa > 0) { T(String(prev), sx, sy, { size: 34, fam: "mono", color: C.red, a: pa }); seg(sx - 24, sy + 4, sx - 24 + 48 * eio(P(t, tu - 0.15, 0.3)), sy - 4, C.red, 5, pa); } } }
+  const top = n.y < 700, lx = top ? n.x + (n.x > CX ? 1 : -1) * 122 : n.x; T(n.lab, lx, top ? n.y + 4 : n.y + 100, { size: 36, color: C.navy, a });
+  const { d, prev, tu } = distAt(k, t); if (d == null) return;
+  const np = pop(t, tu, 0.45), yy = n.y - 106, fin = k === "O" && t >= RES(), w = fin ? 168 : 112;
+  const bg = fin ? C.teal : st === "done" ? C.teal2 : st === "cur" ? C.gold : C.navy;
+  withT(n.x, yy, 0.6 + 0.4 * np, 0.6 + 0.4 * np, 0, () => { fillRR(-w / 2, -34, w, 68, 34, bg, a * clamp(np * 2), 12); T(fin ? `${d} د ✓` : String(d), 0, 4, { size: 42, fam: fin ? "Cairo" : "mono", color: "#ffffff", a: a * clamp(np * 2) }); });
+  // a better time replaces an old one: the old number is struck out beside the tag, then fades
+  if (prev != null) { const pa = a * (1 - P(t, tu + 2.2, 0.5)), sx = n.x + (n.x < CX ? -1 : 1) * (56 + 52), sy = yy; if (pa > 0) {
+    fillRR(sx - 44, sy - 30, 88, 60, 30, C.redSoft, pa, 0); T(String(prev), sx, sy + 3, { size: 38, fam: "mono", color: C.red, a: pa });
+    seg(sx - 34, sy + 12, sx - 34 + 68 * eio(P(t, tu - 0.05, 0.3)), sy - 10, C.red, 6, pa); } }
 }
-// the number badges along a route in the hook: «1, 2» on the 2-stop line, «1..4» on the zigzag
-function stopBadges(t, keys, col, t0, side, a) {
-  keys.forEach((k, i) => { const p = pop(t, t0 + i * 0.12, 0.4); if (p <= 0) return; const n = N[k];
-    withT(n.x + side * 52, n.y - 52, p, p, 0, () => { circle(0, 0, 24, col, a * clamp(p * 2), 6); T(String(i + 1), 0, 3, { size: 28, fam: "mono", color: "#fff", a: a * clamp(p * 2) }); }); });
-}
-function routeLine(keys, t, col, lw, a, frac = 1) { const pts = keys.map((k) => N[k]), L = pts.length - 1, f = clamp(frac) * L, kk = Math.min(L - 1, Math.floor(f)), u = f - kk;
-  for (let i = 0; i <= kk; i++) { const p = pts[i], q = pts[i + 1], e2 = i < kk ? 1 : u; if (e2 > 0) seg(p.x, p.y, lerp(p.x, q.x, e2), lerp(p.y, q.y, e2), col, lw, a); }
-  return [lerp(pts[kk].x, pts[kk + 1].x, u), lerp(pts[kk].y, pts[kk + 1].y, u)]; }
-function dashed(p, q, col, lw, a) { if (a <= 0) return; ctx.save(); ctx.setLineDash([18, 14]); ctx.lineDashOffset = -NOW * 60; seg(p.x, p.y, q.x, q.y, col, lw, a); ctx.restore(); }
-function edges(t, a) {
-  if (a <= 0) return; const res = t >= L0(9) - 0.05;
-  EDGES.forEach(([u, v]) => { const p = N[u], q = N[v], k = u + v, trap = TRAP.includes(k), tw = win(t, L0(3) - 0.1, L0(4) - 0.1, 0.25), best = BEST.includes(k);
-    let col = C.line, lw = 12; if (trap && tw > 0) { col = hexA(C.red, 0.4 + 0.5 * tw); lw = 12 + 6 * tw; } if (res && best) { col = hexA(C.teal, 0.3); lw = 14; } if (res && trap) col = hexA(C.red, 0.2);
-    // a road that just carried an update glows teal for a moment
-    const fresh = PL.up.reduce((m, x) => (x[3] && ek(x[3], x[1]) === k ? Math.max(m, win(t, (x[4] ?? x[0] - 0.45) - 0.1, x[0] + 0.7, 0.15)) : m), 0); if (fresh > 0 && !res) { col = C.teal; lw = 12 + 4 * fresh; }
-    seg(p.x, p.y, q.x, q.y, col, lw, a); });
-  // hook: the two routes, each with its stop count
-  const ho = hookOn(t); if (ho > 0) {
-    const t2 = AT(0, "بمحطتين") - 0.35, t4 = AT(0, "بأربع") - 0.35;
-    routeLine(["A", "C", "E"], t, C.navy, 16, a * ho, eio(P(t, t2, 0.6))); routeLine(["A", "B", "C", "D", "E"], t, C.teal2, 16, a * ho, eio(P(t, t4, 0.9)));
-    stopBadges(t, ["C", "E"], C.navy, t2 + 0.3, -1, a * ho); stopBadges(t, ["B", "C", "D", "E"], C.teal2, t4 + 0.3, 1, a * ho); }
-  // result: trace back from the office along the remembered arrows, then the best route draws itself and a car drives it
-  if (res) { const bt = P(t, L0(9) + 0.05, 0.7); if (bt > 0 && bt < 1) { const [x, y] = routeLine(["E", "D", "C", "B", "A"], t, hexA(C.gold, 0.9), 8, a, eio(bt)); halo(x, y, 46, "rgba(246,183,60,0.6)", a); circle(x, y, 12, C.gold, a); }
-    const rp = eio(P(t, L0(9) + 0.8, 1.4)); if (rp > 0) { const [cx, cy] = routeLine(["A", "B", "C", "D", "E"], t, C.teal, 16, a, rp); if (rp < 1) { halo(cx, cy, 60, "rgba(31,181,181,0.45)", a); T("🚗", cx, cy, { size: 54, a }); } } }
-  // weights: white discs at the midpoints, they appear on «الرقم» and bump on every unit
-  const wT = AT(2, "الرقم") - 0.1, bump = ["دقائق", "كيلومترات", "أجرة"].reduce((m, w) => Math.max(m, imp(t, AT(2, w, "أجره") - 0.05, 0.45)), 0);
-  EDGES.forEach(([u, v, w], i) => { const p = N[u], q = N[v], k = u + v, wp = pop(t, wT + i * 0.07, 0.4); if (wp <= 0) return; const s = wp * (1 + 0.18 * bump);
-    const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, hot = (TRAP.includes(k) && win(t, L0(3) - 0.1, L0(4) - 0.1, 0.25) > 0) || (t >= L0(9) && BEST.includes(k)), why = false;
-    const col = hot ? (t >= L0(9) ? C.teal : C.red) : C.navy;
-    withT(mx, my, s, s, 0, () => { circle(0, 0, 32, "#ffffff", a * clamp(wp * 2), 10); ring(0, 0, 32, hot || why ? col : C.line, 4, a * clamp(wp * 2)); T(String(w), 0, 3, { size: 34, fam: "mono", color: col, a: a * clamp(wp * 2) }); }); });
-  // where each place came from: a small arrowhead on the road from its best neighbour (that is how the route is read back at the end)
-  ORDER.forEach((k) => { const { from, tu } = distAt(k, t); if (!from) return; const p = N[from], q = N[k], f = 0.66, x = lerp(p.x, q.x, f), y = lerp(p.y, q.y, f), an = Math.atan2(q.y - p.y, q.x - p.x), g = eo(P(t, tu, 0.35));
-    const col = t >= L0(9) ? C.teal : C.navy; withT(x, y, g, g, an, () => { poly([[-16, -15], [12, 0], [-16, 15]], col, 4, a * g, true, col); }); });
-  // pulses travelling along a road toward the place they update, with the sum written over the road
-  PL.up.forEach(([tu, v, d, from, tb]) => { if (!from) return; const u = P(t, tu - 0.45, 0.45), p = N[from], q = N[v];
-    if (u > 0 && u < 1) { const x = lerp(p.x, q.x, eio(u)), y = lerp(p.y, q.y, eio(u)); halo(x, y, 40, "rgba(31,181,181,0.55)", a); circle(x, y, 12, C.teal, a); }
-    const b0 = tb ?? tu - 0.5, ba = a * P(t, b0, 0.25) * (1 - P(t, tu + 1.2, 0.3)); if (ba <= 0) return; const bs = pop(t, b0, 0.4);
-    const bx = (p.x + q.x) / 2, by = (p.y + q.y) / 2 - 78;
+// ---------- the sum for the road being added: «2 + 3 = 5», next to the road, on the side facing the middle of the map
+function sums(t, a) {
+  PL.up.forEach(([tu, v, d, from]) => { if (!from) return; const p = N[from], q = N[v];
+    const u = P(t, tu - 0.5, 0.45); if (u > 0 && u < 1) { const x = lerp(p.x, q.x, eio(u)), y = lerp(p.y, q.y, eio(u)); halo(x, y, 40, "rgba(31,181,181,0.55)", a); circle(x, y, 12, C.teal, a); }
+    const ba = a * P(t, tu - 0.45, 0.25) * (1 - P(t, tu + 1.6, 0.3)); if (ba <= 0) return; const bs = pop(t, tu - 0.45, 0.4);
+    // perpendicular to the road, on the side facing the middle of the map, clear of the road's number disc
+    const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, ex = q.x - p.x, ey = q.y - p.y, L = Math.hypot(ex, ey) || 1; let nx = -ey / L, ny = ex / L;
+    if (nx * (CX - mx) + ny * (CY - my) < 0) { nx = -nx; ny = -ny; } const bx = mx + nx * 118, by = my + ny * 118;
     const dFrom = PL.up.filter((x) => x[1] === from && x[0] <= tu).pop()[2], s = `${dFrom} + ${W8[ek(from, v)]} = ${d}`;
-    withT(bx, by, bs, bs, 0, () => { const w = measure(s, 34, 900, "mono") + 40; fillRR(-w / 2, -30, w, 60, 30, "#ffffff", ba, 12); strokeRR(-w / 2, -30, w, 60, 30, C.teal, 3, ba); T(s, 0, 3, { size: 34, fam: "mono", color: C.navy, a: ba }); }); });
+    withT(bx, by, bs, bs, 0, () => { const w = measure(s, 38, 900, "mono") + 44; fillRR(-w / 2, -33, w, 66, 33, "#ffffff", ba, 14); strokeRR(-w / 2, -33, w, 66, 33, C.teal, 4, ba); T(s, 0, 3, { size: 38, fam: "mono", color: C.navy, a: ba }); }); });
 }
-// ---------- the strip under the graph (y 1225): the stop counts, the units, the trap sum, the ∞ note, the two-step loop, why, the verdict
-const BY = 1225;
-function chip(x, w, txt, bg, fg, a, o = {}) { if (a <= 0) return; fillRR(x - w / 2, BY - 46, w, 92, 46, bg, a, o.sh ?? 12); if (o.stroke) strokeRR(x - w / 2, BY - 46, w, 92, 46, o.stroke, 4, a); T(txt, x, BY + 4, { size: o.size || 40, color: fg, a, fam: o.fam }); }
-function popChip(t, t0, t1, x, w, txt, bg, fg, a, o = {}) { const s = pop(t, t0, 0.45) * (1 - P(t, t1, 0.25)); if (s <= 0) return; withT(x, BY, s, s, 0, () => withT(-x, -BY, 1, 1, 0, () => chip(x, w, txt, bg, fg, a * clamp(s * 2), o))); }
+// ---------- the strip under the map (y 1250): never more than two chips
+const BY = 1250;
+function chipAt(x, w, txt, bg, fg, s, a, o = {}) { if (s <= 0) return; withT(x, BY, s, s, 0, () => { fillRR(-w / 2, -46, w, 92, 46, bg, a * clamp(s * 2), o.sh ?? 12); if (o.stroke) strokeRR(-w / 2, -46, w, 92, 46, o.stroke, 4, a * clamp(s * 2)); T(txt, 0, 4, { size: o.size || 40, color: fg, a: a * clamp(s * 2), fam: o.fam }); if (o.strike) seg(-w / 2 + 34, 4, -w / 2 + 34 + (w - 68) * eio(o.strike), 4, C.red, 6, a * clamp(s * 2)); }); }
 function strip(t, a) {
   if (a <= 0) return;
-  // hook: «محطتين» vs «4 محطات», a gold «؟» between them on «أسرع»
-  const h1 = L0(1) - 0.3; popChip(t, AT(0, "بمحطتين") - 0.2, h1, 790, 250, "محطتين", C.navy, "#fff", a); popChip(t, AT(0, "بأربع") - 0.2, h1, 330, 250, "4 محطات", C.teal2, "#fff", a);
-  { const q = pop(t, AT(0, "أسرع") - 0.15, 0.45) * (1 - P(t, h1, 0.25)); if (q > 0) withT(560, BY, q, q, Math.sin(t * 8) * 0.08, () => { circle(0, 0, 50, C.gold, a * clamp(q * 2), 14); T("؟", 0, 8, { size: 66, color: "#fff", a: a * clamp(q * 2) }); }); }
-  // answer: «✗ عدد المحطات» (struck) then «✓ مجموع الأرقام», under the name card
-  { const e = 1 - P(t, L0(2) - 0.2, 0.25), c1 = pop(t, AT(1, "تجمع") - 0.15, 0.45), c2 = pop(t, AT(1, "تعد") - 0.1, 0.45);
-    if (c1 > 0 && e > 0) withT(725, 1010, c1 * e, c1 * e, 0, () => { fillRR(-200, -46, 400, 92, 46, C.teal, a * clamp(c1 * 2), 14); T("✓ مجموع الأرقام", 0, 4, { size: 40, color: "#fff", a: a * clamp(c1 * 2) }); });
-    if (c2 > 0 && e > 0) withT(345, 1010, c2 * e, c2 * e, 0, () => { fillRR(-190, -46, 380, 92, 46, C.redSoft, a * clamp(c2 * 2), 10); strokeRR(-190, -46, 380, 92, 46, C.red, 3, a * clamp(c2 * 2)); T("✗ عدد المحطات", 0, 4, { size: 40, color: C.red, a: a * clamp(c2 * 2) }); seg(-150, 4, -150 + 300 * eio(P(t, AT(1, "المحطات") + 0.2, 0.35)), 4, C.red, 6, a * clamp(c2 * 2)); }); }
-  // cost: one chip that flips to each unit as it is said
+  // hook: «محطة وحدة» vs «محطتين», then a gold «؟» in the middle of the map
+  const h1 = L0(1) - 0.25, e0 = 1 - P(t, h1, 0.25);
+  chipAt(330, 270, "محطة وحدة", C.navy, "#fff", pop(t, AT(0, "بمحطة") - 0.15, 0.45) * e0, a);
+  chipAt(760, 270, "محطتين", C.teal2, "#fff", pop(t, AT(0, "بمحطتين") - 0.15, 0.45) * e0, a);
+  { const q = pop(t, AT(0, "أسرع") - 0.15, 0.45) * e0; if (q > 0) withT(CX, CY, q, q, Math.sin(t * 8) * 0.08, () => { circle(0, 0, 56, C.gold, a * clamp(q * 2), 14); T("؟", 0, 9, { size: 74, color: "#fff", a: a * clamp(q * 2) }); }); }
+  // answer: «✗ عدد المحطات» struck, then «✓ مجموع الأرقام»
+  { const e = 1 - P(t, L0(2) - 0.2, 0.25);
+    chipAt(330, 360, "✗ عدد المحطات", C.redSoft, C.red, pop(t, AT(1, "تعد") - 0.1, 0.45) * e, a, { stroke: C.red, sh: 8, strike: P(t, AT(1, "المحطات") + 0.2, 0.35) });
+    chipAt(760, 380, "✓ مجموع الأرقام", C.teal, "#fff", pop(t, AT(1, "تجمع") - 0.15, 0.45) * e, a, { sh: 14 }); }
+  // the unit: one chip that flips to each unit as it is said
   { const us = [["⏱️ دقائق", "دقائق"], ["📏 كيلومترات", "كيلومترات"], ["💵 أجرة", "أجرة"]], e = 1 - P(t, L0(3) - 0.25, 0.25); let cur = -1;
     us.forEach(([, w], i) => { if (t >= AT(2, w, "أجره") - 0.15) cur = i; });
-    if (cur >= 0 && e > 0) { const t0 = AT(2, us[cur][1], "أجره") - 0.15, f = cur ? Math.abs(Math.cos(Math.PI * clamp(P(t, t0 - 0.12, 0.24)) / 1)) : 1, s = (cur ? 1 : pop(t, t0, 0.45)) * e;
-      withT(560, BY, s, s * (cur && t < t0 + 0.12 ? Math.max(0.05, f) : 1), 0, () => { fillRR(-250, -46, 500, 92, 46, "#ffffff", a, 14); strokeRR(-250, -46, 500, 92, 46, C.teal, 4, a); T(us[cur][0], 0, 4, { size: 44, color: C.navy, a }); }); } }
-  // trap: 6 + 9 = 15 built as it is said
-  { const t6 = AT(3, "ستة", "سته") - 0.1, t9 = AT(3, "تسعه", "تسعة") - 0.1, t15 = AT(3, "خمس") - 0.1, s = pop(t, t6, 0.45) * (1 - P(t, L0(4) - 0.2, 0.25));
-    if (s > 0) withT(560, BY, s, s, 0, () => { fillRR(-280, -48, 560, 96, 48, C.redSoft, a * clamp(s * 2), 10);
-      T("6", -40, 4, { size: 48, fam: "mono", color: C.red, a: a * clamp(s * 2) }); T("+ 9", 50, 4, { size: 48, fam: "mono", color: C.red, a: a * P(t, t9, 0.25) });
-      T("= 15", 170, 4, { size: 48, fam: "mono", color: C.red, a: a * P(t, t15, 0.25) }); T("دقيقة", -185, 4, { size: 40, color: C.red, a: a * P(t, t15 + 0.2, 0.25) }); }); }
-  // the loop: ① fix the cheapest ② update the neighbours; it stays through the run and lights up on every use
-  { const e = 1 - P(t, L0(9) - 0.25, 0.25), s1 = pop(t, AT(4, "انتقل") - 0.1, 0.45) * e, s2 = pop(t, AT(4, "واكتب") - 0.1, 0.45) * e;
-    const g1 = [5, 6, 7, 8].reduce((m, i) => Math.max(m, imp(t, L0(i) - 0.05, 0.7)), imp(t, AT(4, "انتقل"), 0.7)), g2 = PL.up.reduce((m, x) => (x[3] ? Math.max(m, imp(t, x[0], 0.7)) : m), imp(t, AT(4, "واكتب"), 0.7));
-    if (s1 > 0) withT(745, BY, s1 * (1 + 0.08 * g1), s1 * (1 + 0.08 * g1), 0, () => { halo(0, 0, 260, "rgba(246,183,60,0.5)", a * g1); fillRR(-200, -46, 400, 92, 46, C.navy, a * clamp(s1 * 2), 14); T("① روح للأقرب 📍", 0, 4, { size: 38, color: "#fff", a: a * clamp(s1 * 2) }); });
-    if (s2 > 0) withT(335, BY, s2 * (1 + 0.08 * g2), s2 * (1 + 0.08 * g2), 0, () => { halo(0, 0, 260, "rgba(31,181,181,0.5)", a * g2); fillRR(-200, -46, 400, 92, 46, C.teal, a * clamp(s2 * 2), 14); T("② حدّث جيرانو ✏️", 0, 4, { size: 38, color: "#fff", a: a * clamp(s2 * 2) }); }); }
-  // verdict: 4 stops = 10 min ✓ vs 2 stops = 15 min ✗
-  { const e = 1 - P(t, SCN.teaser.t0 - 0.2, 0.25), v1 = pop(t, AT(9, "أربع") - 0.1, 0.45) * e, v2 = pop(t, AT(9, "أسرع") - 0.1, 0.45) * e;
-    if (v1 > 0) withT(745, BY, v1, v1, 0, () => { fillRR(-205, -46, 410, 92, 46, C.teal, a * clamp(v1 * 2), 14); T("✓ 4 محطات = 10 د", 0, 4, { size: 38, color: "#fff", a: a * clamp(v1 * 2) }); });
-    if (v2 > 0) withT(330, BY, v2, v2, 0, () => { fillRR(-195, -46, 390, 92, 46, C.redSoft, a * clamp(v2 * 2), 10); strokeRR(-195, -46, 390, 92, 46, C.red, 3, a * clamp(v2 * 2)); T("محطتين = 15 د", 0, 4, { size: 38, color: C.red, a: a * clamp(v2 * 2) });
-      seg(-160, 4, -160 + 320 * eio(P(t, AT(9, "أسرع") + 0.2, 0.35)), 4, C.red, 6, a * clamp(v2 * 2)); }); }
-}
-// ---------- the name card (line 1), over the dimmed graph
-function nameCard(t) {
-  const tn = AT(1, "Deekstra", "ديكسترا") - 0.1; if (t < tn - 0.2 || t > L0(2) + 0.2) return; const k = lerp(0.8, 1, back(P(t, tn, 0.45), 1.5)), ex = 1 - P(t, L0(2) - 0.2, 0.3), q = clamp(P(t, tn - 0.05, 0.2) * 2);
-  withT(540, 790, k * ex, k * ex, 0, () => { fillRR(-300, -90, 600, 180, 46, C.navy, q * ex, 36); T("Dijkstra", 0, 6, { size: 86, color: "#ffffff", fam: "mono", a: q * ex }); });
-  const r = imp(t, tn + 0.15, 0.7); ring(540, 790, 160 + 260 * (1 - r), hexA(C.teal, 0.6), 10 * r + 1, r * ex); sparkle(540, 790, tn + 0.15, { n: 34, r: 420 });
+    if (cur >= 0 && e > 0) { const t0 = AT(2, us[cur][1], "أجره") - 0.15, fl = cur && t < t0 + 0.12 ? Math.max(0.05, Math.abs(Math.cos(Math.PI * clamp(P(t, t0 - 0.12, 0.24))))) : 1, s = (cur ? 1 : pop(t, t0, 0.45)) * e;
+      withT(640, BY, s, s * fl, 0, () => { fillRR(-250, -46, 500, 92, 46, "#ffffff", a, 14); strokeRR(-250, -46, 500, 92, 46, C.teal, 4, a); T(us[cur][0], 0, 4, { size: 44, color: C.navy, a }); }); } }
+  // the method and the run: one chip that says the rule, glowing every time a new place is chosen
+  { const e = 1 - P(t, RES() - 0.2, 0.25), s = pop(t, AT(3, "وننتقل") - 0.1, 0.45) * e, g = [5, 6, 7].reduce((m, i) => Math.max(m, imp(t, L0(i) - 0.05, 0.8)), imp(t, AT(3, "أقرب"), 0.8));
+    if (s > 0) { halo(640, BY, 300, "rgba(246,183,60,0.5)", a * g * s); chipAt(640, 520, "📍 دايماً لأقرب مكان", C.navy, "#fff", s * (1 + 0.07 * g), a, { sh: 14 }); } }
+  // verdict: 2 stops = 8 min ✓ vs 1 stop = 15 min ✗
+  { const e = 1 - P(t, SCN.teaser.t0 - 0.2, 0.25);
+    chipAt(760, 380, "✓ محطتين = 8 د", C.teal, "#fff", pop(t, AT(8, "الأسرع") - 0.1, 0.45) * e, a, { sh: 14 });
+    chipAt(330, 380, "محطة وحدة = 15 د", C.redSoft, C.red, pop(t, AT(8, "بدل") - 0.1, 0.45) * e, a, { stroke: C.red, sh: 8, strike: P(t, AT(8, "بدل") + 0.35, 0.35) }); }
 }
 SCENES.graph = (t) => {
-  if (!PL) PL = plan(); const a = gA(t); if (a <= 0) return; const g = a * gDim(t);
-  edges(t, g); ORDER.forEach((k) => node(k, t, g));
-  // result: count the stops along the best route as the car passes them
-  if (t >= L0(9)) ["B", "C", "D", "E"].forEach((k, i) => { const c = pop(t, L0(9) + 0.8 + (i + 1) * 0.35 - 0.1, 0.4) * (1 - P(t, SCN.teaser.t0 - 0.2, 0.25)); if (c <= 0) return;
-    withT(N[k].x - 54, N[k].y + 50, c, c, 0, () => { circle(0, 0, 24, C.teal, g * clamp(c * 2), 6); T(String(i + 1), 0, 3, { size: 28, fam: "mono", color: "#fff", a: g * clamp(c * 2) }); }); });
-  if (t >= L0(9) + 2.2 && t < SCN.teaser.t0) sparkle(N.E.x, N.E.y, L0(9) + 2.2, { n: 34, r: 300 });
-  strip(t, a); nameCard(t);
+  if (!PL) PL = plan(); const a = gA(t); if (a <= 0) return;
+  roads(t, a); ORDER.forEach((k) => place(k, t, a)); sums(t, a);
+  if (t >= RES() + 1.6 && t < SCN.teaser.t0) sparkle(N.O.x, N.O.y, RES() + 1.6, { n: 34, r: 300 });
+  strip(t, a);
 };
 // ---------- teaser: "?" -> «في الريل القادم» -> follow card
-const TL_ = 10;
+const TL_ = 9;
 SCENES.teaser = (t) => {
   const XO = 1 - eio(P(t, -0.2 + AT(TL_, "تابع") - 0.25, 0.35));
   const s0 = SCN.teaser.t0; if (t < s0 - 0.1) return; const e = eo(P(t, s0, 0.5)); KR("wink", 540, 1720 + (1 - e) * 600, 700, { bob: 0.6 });
@@ -154,9 +141,9 @@ SCENES.teaser = (t) => {
   const p = pop(t, rv + 0.1, 0.5); withT(540, 900 - 160 * (1 - XO), p * XO, p * XO, 0, () => T("في الريل القادم 👀", 0, 0, { size: 84, color: C.teal, a: clamp(p * 2) * XO }));
   followOutro(t, TL_);
 };
-// ---------- host bottom-left, under the graph, from the first frame
+// ---------- host bottom-left, under the map, from the first frame
 const HOSTX = 200, HOSTY = 1740, HOSTH = 420;
-function hostPose(t) { const seq = [[0, "thinking"], [AT(1, "Deekstra", "ديكسترا") - 0.2, "presenting"], [L0(3), "thinking"], [L0(4), "idea"], [L0(5), "studying"], [L0(9) + 1.6, "celebrating"], [L0(9) + 3.0, "happy"]];
+function hostPose(t) { const seq = [[0, "thinking"], [L0(1) - 0.1, "presenting"], [L0(3), "idea"], [L0(4), "studying"], [AT(6, "خمس") - 0.1, "surprised"], [L0(7), "studying"], [AT(7, "ثماني", "ثمان"), "idea"], [RES() + 1.6, "celebrating"], [RES() + 3.0, "happy"]];
   let c = seq[0]; for (const q of seq) if (t >= q[0]) c = q; return c; }
 SCENES.khwarizmo = (t) => {
   const t1 = SCN.teaser.t0 - 0.1; if (t > t1 + 0.45) return;
@@ -170,16 +157,17 @@ SCENES.order = ["graph", "teaser", "khwarizmo"];
 window.collectSfx = () => {
   PL = PL || plan(); const e = [], ev = (t, k, v = 0) => e.push({ t: +t.toFixed(3), k, v });
   ev(0.02, "hit"); ev(0.05, "pop");
-  ev(AT(0, "بمحطتين") - 0.35, "swish", 1); ev(AT(0, "بمحطتين") - 0.05, "tick", 1); ev(AT(0, "بمحطتين") + 0.07, "tick", 2);
-  ev(AT(0, "بأربع") - 0.35, "swish", 2); for (let i = 0; i < 4; i++) ev(AT(0, "بأربع") - 0.05 + i * 0.12, "tick", 3 + i); ev(AT(0, "أسرع") - 0.15, "pop", 2);
-  ev(L0(1) - 0.25, "swish", 0); ev(AT(1, "Deekstra", "ديكسترا") - 0.15, "flip", 1); ev(AT(1, "Deekstra", "ديكسترا") + 0.05, "found", 9); ev(AT(1, "تعد") - 0.1, "no"); ev(AT(1, "تجمع") - 0.15, "pop", 1);
-  ev(L0(2) - 0.2, "swish", 3); EDGES.forEach((x, i) => ev(AT(2, "الرقم") - 0.1 + i * 0.07, "tick", i % 7)); ["دقائق", "كيلومترات", "أجرة"].forEach((w, i) => ev(AT(2, w, "أجره") - 0.15, i ? "flip" : "pop", 2 + i));
-  ev(L0(3) - 0.1, "swish", 1); ev(AT(3, "ستة", "سته") - 0.1, "pop", 1); ev(AT(3, "تسعه", "تسعة") - 0.1, "tick", 2); ev(AT(3, "خمس") - 0.1, "no");
-  ev(AT(4, "انتقل") - 0.1, "drop"); ev(AT(4, "واكتب") - 0.1, "pop", 2);
-  ORDER.forEach((k, i) => ev(L0(5) - 0.45 + i * 0.06, "card", i));
-  PL.up.forEach(([tu, v, d, from, tb], i) => { if (from) { ev(tu - 0.45, "swish", i % 4); ev((tb ?? tu - 0.5), "card", i % 5); } ev(tu, "pop", 2 + (i % 4)); });
-  ORDER.forEach((k) => { ev(PL.cur[k][0], "drop"); ev(PL.cur[k][1], "tick", 4); });
-  ev(L0(9) + 0.05, "rise", 2); ev(AT(9, "أربع") - 0.1, "found", 4); ev(AT(9, "أسرع") - 0.1, "no"); for (let i = 0; i < 4; i++) ev(L0(9) + 0.8 + (i + 1) * 0.35 - 0.1, "tick", 3 + i); ev(L0(9) + 2.2, "found", 9);
+  const t1 = AT(0, "بمحطة") - 0.35, t2 = AT(0, "بمحطتين") - 0.35;
+  ev(t1, "swish", 1); ev(t1 + 0.4, "tick", 1); ev(AT(0, "بمحطة") - 0.15, "pop", 1);
+  ev(t2, "swish", 2); ev(t2 + 0.35, "tick", 2); ev(t2 + 0.6, "tick", 3); ev(AT(0, "بمحطتين") - 0.15, "pop", 2); ev(AT(0, "أسرع") - 0.15, "pop", 3);
+  ev(L0(1) - 0.2, "swish", 0); ev(AT(1, "تعد") - 0.1, "no"); ev(AT(1, "تجمع") - 0.15, "found", 4);
+  EDGES.forEach((x, i) => ev(AT(1, "الأرقام") - 0.1 + i * 0.08, "tick", i % 7));
+  ["دقائق", "كيلومترات", "أجرة"].forEach((w, i) => ev(AT(2, w, "أجره") - 0.15, i ? "flip" : "pop", 2 + i));
+  ev(AT(3, "وننتقل") - 0.1, "card");
+  PL.up.forEach(([tu, v, d, from], i) => { if (from) { ev(tu - 0.5, "swish", i % 4); ev(tu - 0.45, "card", i % 5); } ev(tu, "pop", 2 + (i % 4)); });
+  ORDER.forEach((k) => ev(PL.cur[k][0], "drop"));
+  ev(AT(7, "ثماني", "ثمان") + 0.05, "no"); ev(AT(7, "ثماني", "ثمان") + 0.4, "found", 6);
+  ev(RES() + 0.2, "rise", 2); ev(AT(8, "الأسرع") - 0.1, "found", 4); ev(AT(8, "بدل") - 0.1, "no"); ev(RES() + 1.6, "found", 9);
   ev(SCN.teaser.t0 + 0.05, "pop"); ev(AT(TL_, "Reel") + 0.1, "pop", 1); { const tf = AT(TL_, "تابع") - 0.2, tt = Math.max(tf + 0.85, AT(TL_, "إنجاز") + 0.05); ev(tf, "card"); ev(tt - 0.04, "pop", 2); ev(tt + 0.04, "found", 9); ev(tt + 0.2, "rise", 3); }
   return { total: TL.total, scenes: TL.scenes, events: e.sort((a, b) => a.t - b.t) };
 };
