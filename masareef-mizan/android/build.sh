@@ -6,7 +6,9 @@ set -e
 cd "$(dirname "$0")"
 B=$(mktemp -d); T=$ANDROID_BUILD_TOOLS
 "$T/aapt2" compile --dir res -o "$B/res.zip"
-"$T/aapt2" link -o "$B/base.apk" -I "$ANDROID_JAR" --manifest AndroidManifest.xml "$B/res.zip"
+mkdir -p "$B/assets/vendor"
+(cd ../public && cp index.html manifest.webmanifest icon.svg icon-192.png icon-512.png "$B/assets/" && cp vendor/*.js "$B/assets/vendor/")
+"$T/aapt2" link -A "$B/assets" -o "$B/base.apk" -I "$ANDROID_JAR" --manifest AndroidManifest.xml "$B/res.zip"
 mkdir "$B/classes"
 javac -nowarn --release 8 -classpath "$ANDROID_JAR" -d "$B/classes" src/com/abdalgani/masareef/*.java
 "$T/d8" --release --min-api 21 --lib "$ANDROID_JAR" --output "$B" $(find "$B/classes" -name '*.class')

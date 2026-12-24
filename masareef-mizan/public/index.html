@@ -180,6 +180,7 @@ input{font-family:inherit}
 .price.ok{background:var(--in);border-color:var(--in);color:#fff;transition:none}
 .price{transition:background .5s,color .5s}
 body.worker .topbar,body.worker main,body.worker .bottomnav,body.worker .fab,body.worker #auth{display:none !important}
+body.boot>*{visibility:hidden !important}   /* لحد ما يجهز، حتى ما تلمع صفحة المدير عند العامل */
 body.worker{padding:0}
 #wPeople[hidden]{display:none}
 #worker{display:none;max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 30px}
@@ -477,7 +478,8 @@ body.worker #worker{display:block}
 }
 </style>
 </head>
-<body>
+<body class="boot">
+<script>setTimeout(function(){ document.body.classList.remove("boot"); }, 6000);</script>
 
 <header class="topbar">
   <div class="wrap">
@@ -664,7 +666,7 @@ body.worker #worker{display:block}
         </div>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 4.3<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 4.4<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -2170,7 +2172,7 @@ function renderWorker(){
   const st = $('#wStatus');
   st.className = 'w-st' + (wk.closed ? ' bad' : '');
   st.textContent = wk.closed ? '⛔ المدير لغى هالباركود. اطلب منه باركود جديد.' + (left ? ' في ' + left + ' حركة ما انبعتت.' : '')
-    : left ? (navigator.onLine ? '⏳ عم تنبعت ' : '📴 بدون نت، محفوظة وبتنبعت لحالها: ') + left + ' حركة' : '✅ كله مبعوت للمدير';
+    : left ? (navigator.onLine && wk.ok !== false ? '⏳ عم تنبعت ' : '📴 بدون نت، محفوظة وبتنبعت لحالها: ') + left + ' حركة' : '✅ كله مبعوت للمدير';
   $('#wAdd').disabled = $('#wOut').disabled = wk.closed;
   $('#wList').innerHTML = today.slice().reverse().map(t => {
     const out = t.type === 'expense', p = (wk.people || []).find(x => x[0] === t.person), kind = out ? 'مصروف' : 'دخل';
@@ -2584,6 +2586,7 @@ renderSyncPanel();
 if(IN_APK || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 4) document.documentElement.classList.add('lite');
 renderWorker();
 if(!wk && !sync.cfg && !localStorage.getItem('mizan.skip') && !/sync=|worker=/.test(location.hash)) showAuth('login');
+document.body.classList.remove('boot');
 syncJoinFromHash().then(joined => { if(wk) flushWorker(); else if(!joined && sync.cfg) syncNow('init'); else if(!joined && !sync.cfg && !localStorage.getItem('mizan.skip')) showAuth('login'); });
 setInterval(() => { if(wk && document.visibilityState === 'visible') flushWorker(); }, 10000);
 document.addEventListener('visibilitychange', () => { if(wk && document.visibilityState === 'visible') flushWorker(); });
@@ -2596,7 +2599,9 @@ document.addEventListener('visibilitychange', () => { if(sync.cfg && document.vi
 window.addEventListener('online', () => { if(sync.cfg) syncNow('online'); });
 
 /* service worker */
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+if(/MasareefApp\/(?!1\b)/.test(navigator.userAgent)){   // التطبيق بيفتح الملفات من الجوال مباشرة
+  if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(l => l.forEach(x => x.unregister())).catch(() => {});
+}else if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   });

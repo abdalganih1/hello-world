@@ -14,8 +14,10 @@ import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -30,12 +32,15 @@ public class MainActivity extends Activity {
     private static final int CAMERA = 1, PICK = 2, SAVE = 3, MIN_WEBVIEW = 80;
     private static long lastGone = -60000;
     private WebView web;
+    private Site site;
+    private long leftAt;
     private PermissionRequest cameraAsk;
     private ValueCallback<Uri[]> picking;
     private String saving;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        site = new Site(this, HOST);
         web = new WebView(this);
         web.setBackgroundColor(0xFFF4F6F8);
         setContentView(web);
@@ -47,26 +52,24 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
         String ua = s.getUserAgentString();
-        s.setUserAgentString(ua + " MasareefApp/1");
+        s.setUserAgentString(ua + " MasareefApp/2");
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void save(final String name, final String text) {
                 runOnUiThread(new Runnable() { @Override public void run() { askWhereToSave(name, text); } });
             }
         }, "MasareefApp");
+        /* نسخة 1.1 من التطبيق كانت تعتمد على service worker. لحد ما الصفحة تشيله، طلباته كمان بتنخدم من الجوال */
+        if (Build.VERSION.SDK_INT >= 24) ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest q) { return site.answer(q); }
+        });
         web.setWebViewClient(new WebViewClient() {
             @SuppressWarnings("deprecation")
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                if (ours(Uri.parse(url))) return false;
+                if (ours(Uri.parse(url)) && !url.endsWith(".apk")) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { /* ما في برنامج بيفتحه */ }
                 return true;
             }
-            @SuppressWarnings("deprecation")
-            @Override public void onReceivedError(WebView v, int code, String text, String url) {
-                if (Build.VERSION.SDK_INT < 23) offline();
-            }
-            @Override public void onReceivedError(WebView v, WebResourceRequest q, WebResourceError e) {
-                if (q.isForMainFrame()) offline();
-            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) { return site.answer(q); }
             /* الجوال الضعيف ممكن يسكّر محرّك الصفحة ليفضّي ذاكرة. بدون هالدالة بيسكّر التطبيق كله، فمنفتحها من جديد (البيانات محفوظة) */
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 ((ViewGroup) v.getParent()).removeView(v);
@@ -114,7 +117,6 @@ public class MainActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getData() != null) open(i); }
 
-    private void offline() { page("ما في نت", "أول مرة بس بدّه نت ليحمّل البرنامج. بعدها بيشتغل بدون نت.", HOME, "جرّب مرة تانية"); }
     private void page(String title, String text, String url, String button) {
         web.loadDataWithBaseURL(null, "<!doctype html><html dir=rtl lang=ar><meta name=viewport content='width=device-width'><body style='font:17px/1.8 sans-serif;padding:22vh 24px 0;text-align:center;background:#f4f6f8;color:#0f172a'><h2>"
             + title + "</h2><p>" + text + "</p><a href='" + url + "' style='display:block;margin-top:24px;padding:14px;border-radius:14px;background:#0f766e;color:#fff;font-weight:bold;text-decoration:none'>" + button + "</a>", "text/html", "utf-8", null);
@@ -146,8 +148,14 @@ public class MainActivity extends Activity {
         cameraAsk = null;
     }
     @Override protected void onDestroy() { super.onDestroy(); web.destroy(); }
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onPause() { super.onPause(); web.onPause(); leftAt = SystemClock.elapsedRealtime(); }
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        /* رجع بعد غياب ونزلت نسخة جديدة من البرنامج: منفتحها */
+        if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 10 * 60000 && site.takeFresh()) web.reload();
+        site.update();
+    }
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() { moveTaskToBack(true); }
 }
