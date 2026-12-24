@@ -647,7 +647,7 @@ body.worker #worker{display:block}
         </div>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 4.0<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 4.1<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -2001,9 +2001,18 @@ async function settleWorker(cfg, boxes){
     }catch(e){}
   }));
 }
+/* حركات هالعامل اللي حذفها أو عدّلها المدير بآخر الأيام، حتى تنعكس على جواله (جواله بيحتفظ بيومين بس) */
+function workerChanges(id){
+  const since = Date.now() - 3 * 864e5, own = x => x.startsWith('wk.' + id + '.') ? x.split('.')[2] : id === 'w1' && x.startsWith('w_') ? x.slice(2) : '';
+  const gone = Object.keys(db.del || {}).filter(x => own(x) && db.del[x] > since).sort((a,b) => db.del[b] - db.del[a]).slice(0, 200).map(own);
+  const edits = db.txs.filter(t => t.updated > since && t.created > since && own(t.id)).sort((a,b) => b.updated - a.updated).slice(0, 60)
+    .map(t => [own(t.id), t.type === 'income' ? 'income' : 'expense', t.amount, String(t.note || '').slice(0, 80), t.person || '', t.date]);
+  return { gone, edits };
+}
 /* فتح الصندوق ونشر اسم العامل والتسعيرات والأسماء إله (بس إذا تغيّرت) */
 async function openInbox(me, k){
   const pf = { txs:[], wid:me.id, name:me.name, prices: activePrices().map(p => p.v), people: pickable('expense').slice(0, 40).map(p => [p.id, p.name.slice(0, 40)]) };
+  Object.assign(pf, workerChanges(me.id));
   const sig = k.id + JSON.stringify(pf);
   if(sync.wSig[me.id] === sig) return 200;
   const r = await inboxCall(k.id, { op:'open', owner:k.owner, profile: await syncSeal(k.key, k.id, pf) });
@@ -2088,7 +2097,11 @@ async function joinWorker(w){
   }catch(e){ toast('أول دخول بدّه نت. تأكد من الاتصال'); return false; }
   hideAuth(); closeSheet(); renderWorker(); flushWorker(); return true;
 }
-function wProfile(me, p){ me.wid = p.wid || 'w1'; me.name = p.name || 'العامل'; me.prices = p.prices || []; me.people = p.people || []; }
+function wProfile(me, p){ me.wid = p.wid || 'w1'; me.name = p.name || 'العامل'; me.prices = p.prices || []; me.people = p.people || [];
+  const gone = new Set(p.gone || []), edits = new Map((p.edits || []).map(e => [e[0], e]));
+  me.txs = me.txs.filter(t => !(t.sent && gone.has(t.id)));
+  me.txs.forEach(t => { const e = t.sent && edits.get(t.id); if(e) [, t.type, t.amount, t.note, t.person, t.date] = e; });
+}
 function addWorkerTx(type, amount, note, person){
   const now = Date.now();
   wk.txs.push({ id: uid() + uid().slice(-5), type, amount, note, person, date: todayStr(), created: now, sent:false });
@@ -2553,7 +2566,7 @@ if(IN_APK || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 4) 
 renderWorker();
 if(!wk && !sync.cfg && !localStorage.getItem('mizan.skip') && !/sync=|worker=/.test(location.hash)) showAuth('login');
 syncJoinFromHash().then(joined => { if(wk) flushWorker(); else if(!joined && sync.cfg) syncNow('init'); else if(!joined && !sync.cfg && !localStorage.getItem('mizan.skip')) showAuth('login'); });
-setInterval(() => { if(wk && document.visibilityState === 'visible') flushWorker(); }, 30000);
+setInterval(() => { if(wk && document.visibilityState === 'visible') flushWorker(); }, 10000);
 document.addEventListener('visibilitychange', () => { if(wk && document.visibilityState === 'visible') flushWorker(); });
 window.addEventListener('online', () => flushWorker());
 window.addEventListener('offline', () => renderWorker());

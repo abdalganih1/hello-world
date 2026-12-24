@@ -7,8 +7,11 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -25,6 +28,7 @@ import java.util.regex.Pattern;
 public class MainActivity extends Activity {
     private static final String HOST = "masareef-mizan.pages.dev", HOME = "https://" + HOST + "/";
     private static final int CAMERA = 1, PICK = 2, SAVE = 3, MIN_WEBVIEW = 80;
+    private static long lastGone = -60000;
     private WebView web;
     private PermissionRequest cameraAsk;
     private ValueCallback<Uri[]> picking;
@@ -63,6 +67,16 @@ public class MainActivity extends Activity {
             @Override public void onReceivedError(WebView v, WebResourceRequest q, WebResourceError e) {
                 if (q.isForMainFrame()) offline();
             }
+            /* الجوال الضعيف ممكن يسكّر محرّك الصفحة ليفضّي ذاكرة. بدون هالدالة بيسكّر التطبيق كله، فمنفتحها من جديد (البيانات محفوظة) */
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                ((ViewGroup) v.getParent()).removeView(v);
+                v.destroy();
+                long now = SystemClock.elapsedRealtime();
+                boolean again = now - lastGone < 15000;
+                lastGone = now;
+                if (again) finish(); else recreate();
+                return true;
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest ask) {
@@ -93,7 +107,9 @@ public class MainActivity extends Activity {
     private static void grant(PermissionRequest ask) { ask.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); }
 
     private void open(Intent i) {
-        Uri u = i == null ? null : i.getData();
+        /* رابط الباركود بينفتح مرة وحدة: ما بينعاد إذا رجع التطبيق من القائمة أو انفتح من جديد */
+        Uri u = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getData();
+        if (i != null) i.setData(null);
         web.loadUrl(ours(u) ? u.toString() : HOME);
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getData() != null) open(i); }
@@ -129,6 +145,7 @@ public class MainActivity extends Activity {
         if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) grant(cameraAsk); else cameraAsk.deny();
         cameraAsk = null;
     }
+    @Override protected void onDestroy() { super.onDestroy(); web.destroy(); }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @SuppressWarnings("deprecation")

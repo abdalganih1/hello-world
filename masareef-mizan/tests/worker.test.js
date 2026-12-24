@@ -46,6 +46,10 @@ const { chromium } = require('playwright'), path = require('path'), assert = req
   await m.evaluate(() => { const t = db.txs.find(x => x.amount === 50); openSheet(t); deleteTx(); setPrice('SYP:250', false); }); await sync(m); await sync(m);
   assert.equal(await m.evaluate(() => drawerCash().SYP), 590);
   await w.evaluate(async () => { while(wBusy) await new Promise(r => setTimeout(r, 50)); await flushWorker(); }); assert.equal(await w.locator('#wPrices [data-v="250"]').count(), 1);
+  /* الحذف والتعديل عند المدير بينعكسوا عند العامل */
+  assert.equal(await w.locator('#wList .tx').count(), 3); assert.doesNotMatch(await w.textContent('#wList'), /50(?!0)(?<!150)/);
+  await m.evaluate(() => { openSheet(db.txs.find(x => x.amount === 70)); $('#fAmount').value = '75'; saveTx(); }); await sync(m); await w.evaluate(() => flushWorker()); await w.waitForFunction(() => wk.txs.some(t => t.amount === 75) && !wk.txs.some(t => t.amount === 70));
+  await m.evaluate(() => { openSheet(db.txs.find(x => x.amount === 75)); $('#fAmount').value = '70'; saveTx(); }); await sync(m);
 
   /* محاولات تجاوز من جهاز العامل: سحب من الدرج، سالب، انتحال عامل تاني، قراءة، مسح، إغلاق، وفتح السجل بمفتاحه */
   const hack = await w.evaluate(async () => {
