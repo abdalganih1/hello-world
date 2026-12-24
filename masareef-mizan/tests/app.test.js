@@ -57,12 +57,14 @@ async function localServer(){
   answer = '٢٥٠'; await p.click('#prices .add');
   assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','150','250','400']);
   assert.deepEqual(await p.$$eval('#quick button', l => l.map(x => x.dataset.type)), ['income','expense']);
-  /* كبسة وحدة = دخل محفوظ بيزيد الرصيد، مع قلب واسم اختياري وتراجع */
+  /* كبسة وحدة = دخل محفوظ بيزيد الرصيد، بلا أي نافذة، والحذف من القائمة */
   await p.click('#prices [data-price="SYP:150"]');
   assert.deepEqual(await p.evaluate(() => db.txs.map(t => [t.type, t.amount, t.person])), [['income',150,'']]); assert.equal(await p.evaluate(() => drawerCash().SYP), 150);
-  await p.click('#qbar .flip'); assert.equal(await p.evaluate(() => drawerCash().SYP), -150); await p.click('#qbar .flip'); assert.equal(await p.evaluate(() => drawerCash().SYP), 150); assert.equal(await p.isVisible('#sheet.show'), false);
-  await p.click('#qbar .names button:text-is("عمار")'); assert.equal(await p.evaluate(() => personName(db.txs[0].person)), 'عمار'); await shot(p, 'quick');
-  await p.click('#qbar .undo'); assert.equal(await count(p), 0);
+  assert.equal(await p.textContent('#toast'), 'انضافت التسعيرة ✅');   // آخر رسالة من إضافة التسعيرة، والكبسة ما طلّعت شي
+  await shot(p, 'quick');
+  await p.click('#prices [data-price="SYP:150"]'); assert.equal(await p.evaluate(() => drawerCash().SYP), 300);   // كبستين = حركتين
+  for(let n = 2; n; n--){ await p.click('#txList .tx'); await p.click('#delBtn'); await closed(p); }
+  assert.equal(await count(p), 0);
   await p.click('#quick [data-type=income]'); assert.deepEqual(await p.$$eval('#typeSeg button', l => l.map(x => x.dataset.type)), ['income','expense']);
   await p.click('#sheetPrices [data-price="SYP:100"]'); await closed(p);
   assert.deepEqual(await p.evaluate(() => db.txs.map(t => [t.type, t.amount])), [['income',100]]);

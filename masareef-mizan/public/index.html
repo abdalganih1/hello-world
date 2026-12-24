@@ -177,21 +177,8 @@ input{font-family:inherit}
 .price.add{border-style:dashed;color:var(--muted);font-size:13px}
 .price.del{border-color:var(--out);color:var(--out)}
 .price small{font-size:11px;font-weight:700;opacity:.75}
-.qbar{position:fixed;inset-inline:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;z-index:55;background:#0f172a;color:#fff;border-radius:18px;padding:13px 14px;box-shadow:0 14px 36px rgba(0,0,0,.35);display:none}
-.qbar.show{display:block}
-.qbar .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:800}
-.qbar .undo{color:#fda4af;font-weight:800;padding:8px 10px;font-size:14px}
-.qbar .flip{color:#99f6e4;font-weight:800;padding:8px 10px;font-size:13px}
-.qbar .names{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
-.qbar .names button{background:rgba(255,255,255,.14);border-radius:11px;padding:9px 13px;font-size:13px;font-weight:700}
-.qbar .names button.on{background:#2dd4bf;color:#042f2e}
-.inst-bar{display:flex;align-items:center;gap:10px;margin-top:14px;padding:11px 14px;border-radius:16px;background:var(--brand-soft);color:var(--brand-ink);font-size:13px;font-weight:800}
-.inst-bar[hidden],#instCard[hidden]{display:none}
-.inst-bar .go{flex:1;text-align:start;padding:6px 0;font-weight:800}
-.inst-bar .x{padding:6px 8px;opacity:.7}
-.steps{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:11px}
-.steps li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14.5px;font-weight:700;line-height:1.7}
-.steps svg{width:21px;height:21px;vertical-align:-5px;color:#0a84ff}
+.price.ok{background:var(--in);border-color:var(--in);color:#fff;transition:none}
+.price{transition:background .5s,color .5s}
 .link{font-size:12.5px;font-weight:700;color:var(--brand-ink);padding:6px}
 .sugs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .sugs button{background:var(--brand-soft);color:var(--brand-ink);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -542,7 +529,7 @@ input{font-family:inherit}
         <button class="btn danger" id="clearBtn" style="margin-top:12px;width:100%">حذف كل العمليات</button>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 2.3<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 2.4<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -658,7 +645,6 @@ input{font-family:inherit}
   <button class="btn" id="scanClose" style="max-width:400px;color:var(--text)">إلغاء</button>
 </div>
 
-<div class="qbar" id="qbar" role="status"></div>
 <div class="toast" id="toast"></div>
 
 <script src="vendor/qrcode.js"></script>
@@ -1189,21 +1175,15 @@ function usePrice(id){
   state.cur = p.cur; syncSeg();
 }
 
-/* كبسة عالتسعيرة = دخل مسجّل فوراً (بيزيد الرصيد). بعدها شريط لثواني: تراجع، قلبها مصروف، أو كبسة على اسم (اختياري). */
+/* كبسة عالتسعيرة = دخل مسجّل فوراً (بيزيد الرصيد). بلا أي نافذة: الزر بيلمع أخضر بس، والتعديل أو الحذف من قائمة العمليات. */
 function quickAdd(id){
   const p = activePrices().find(x => x.id === id); if(!p) return;
   const now = Date.now();
   const t = { id: uid(), type:'income', amount:p.v, currency:p.cur, cat:'income', person:'', date: todayStr(), note:'', rate: Number(db.settings.rate) || 0, created: now };
   db.txs.push(t); state.month = t.date.slice(0,7);
-  save(); renderAll(); showQbar(t.id);
-}
-function hideQbar(){ clearTimeout(state.qTimer); $('#qbar').classList.remove('show'); }
-function showQbar(id){
-  const t = db.txs.find(x => x.id === id); if(!t) return hideQbar();
-  $('#qbar').innerHTML = `<div class="top"><span>✅ انضاف ${TYPES[t.type].name} ${moneyHTML(t.amount, t.currency)}</span><span><button class="flip" data-flip="${esc(id)}">خلّيها ${t.type === 'income' ? 'مصروف' : 'دخل'}</button><button class="undo" data-undo="${esc(id)}">تراجع</button></span></div>
-    <div class="names">${pickable('expense').map(p => `<button class="${p.id === t.person ? 'on' : ''}" data-tx="${esc(id)}" data-person="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>`;
-  $('#qbar').classList.add('show');
-  clearTimeout(state.qTimer); state.qTimer = setTimeout(hideQbar, 7000);
+  save(); renderAll();
+  const b = document.querySelector('#prices [data-price="' + id + '"]');
+  if(b){ b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 250); }
 }
 
 /* ================= توقّع الملاحظة ================= */
@@ -1248,7 +1228,6 @@ function renderSugs(){
 }
 
 function openSheet(tx, type){
-  hideQbar();
   $('#pSheet').classList.remove('show');
   state.editing = tx ? tx.id : null;
   const isEdit = !!tx;
@@ -2019,19 +1998,6 @@ $('#prices').addEventListener('click', e => {
   if(b.dataset.add) return addPrice();
   if(state.priceEdit){ if(confirm('حذف هالتسعيرة؟')) setPrice(b.dataset.price, true); return; }
   quickAdd(b.dataset.price);
-});
-$('#qbar').addEventListener('click', e => {
-  const b = e.target.closest('button'); if(!b) return;
-  const i = db.txs.findIndex(t => t.id === (b.dataset.undo || b.dataset.flip || b.dataset.tx));
-  if(i < 0) return hideQbar();
-  const t = db.txs[i], now = Math.max(Date.now(), stamp(t) + 1);
-  if(b.dataset.undo){ db.del[t.id] = now; db.txs.splice(i, 1); save(); hideQbar(); renderAll(); toast('انلغت الحركة'); return; }
-  if(b.dataset.flip){
-    const type = t.type === 'income' ? 'expense' : 'income';
-    db.txs[i] = Object.assign({}, t, { type, cat:type, updated: now }); save(); renderAll(); showQbar(t.id); return;
-  }
-  db.txs[i] = Object.assign({}, t, { person: t.person === b.dataset.person ? '' : b.dataset.person, updated: now });
-  save(); renderAll(); showQbar(t.id);
 });
 $('#priceEdit').addEventListener('click', () => { state.priceEdit = !state.priceEdit; renderPrices(); });
 $('#sheetPrices').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; usePrice(b.dataset.price); if(!state.editing) saveTx(); });   // حركة جديدة: بتنحفظ فوراً
