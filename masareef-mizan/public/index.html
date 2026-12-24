@@ -184,6 +184,9 @@ input{font-family:inherit}
 .sugs button{background:var(--brand-soft);color:var(--brand-ink);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr{padding:10px 0;border-top:1px solid var(--line);display:block;width:100%;text-align:start}
 .pr:first-child{border-top:0}
+.pr .n{float:inline-end;font-size:12px;color:var(--muted);font-weight:700}
+.pr .l.in{color:var(--in);font-weight:800} .pr .l.out{color:var(--out);font-weight:800}
+.nt{padding:2px 0 12px} .nt .tx{box-shadow:none}
 .pr b{display:block;font-size:14px;margin-bottom:3px}
 .pr span.l{display:inline-block;font-size:12px;color:var(--muted);margin-inline-end:14px}
 .full{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 18px 40px;display:none}
@@ -524,6 +527,13 @@ input{font-family:inherit}
       <div class="card net-card"><span class="lbl">الصافي (دخل − مصروف)</span><span class="v" id="rNet">—</span></div>
     </div>
 
+    <div class="card pad" id="notesCard" style="margin-top:12px">
+      <h2>الفرز حسب الملاحظة</h2>
+      <p class="hint">اضغط على أي ملاحظة لتشوف حركاتها.</p>
+      <div class="seg" id="noteSpan" style="margin-top:10px"><button data-span="month">هالشهر</button><button data-span="all">كل الفترة</button></div>
+      <div class="psum" id="rNotes" style="margin-top:10px"></div>
+    </div>
+
     <div class="card pad" style="margin-top:12px">
       <h2>توزيع المصاريف حسب الملاحظة</h2>
       <p class="hint" id="donutHint">—</p>
@@ -603,7 +613,7 @@ input{font-family:inherit}
         <button class="btn danger" id="clearBtn" style="margin-top:12px;width:100%">حذف كل العمليات</button>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 2.5<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 2.6<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -837,7 +847,7 @@ function normalize(obj){
   return d;
 }
 
-let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pEdit:null, pRoles:[] };
+let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pEdit:null, pRoles:[], noteSpan:'month', noteOpen:null };
 
 /* حالة المزامنة. المفتاح السرّي بمفتاح تخزين مستقل، فما بيطلع بملف التصدير ولا ببيانات التطبيق. */
 const SYNC_KEY = 'mizan.sync';
@@ -1160,6 +1170,8 @@ function renderReports(){
       <span class="l">دخل ${pairHTML(u.income)}</span><span class="l">مصروف ${pairHTML(u.expense)}</span>${u.draw.SYP || u.draw.USD ? `<span class="l">سحب ${pairHTML(u.draw)}</span>` : ''}</button>`;
   }).join('') : '<div class="hint"><span>ما في حركات بهالشهر.</span></div>';
 
+  renderNotes();
+
   /* donut */
   const byCat = {};
   list.filter(t => GROUPS.expense.includes(t.type)).forEach(t => {
@@ -1220,6 +1232,28 @@ function renderReports(){
       <span class="bar-label">${MONTHS_SHORT[mo-1]}</span>
     </div>`;
   }).join('');
+}
+
+/* الحركات مجمّعة حسب الملاحظة. نفس الملاحظة بكتابة مختلفة شوي (ة/ه، أ/ا، فراغات) بتنحسب وحدة. */
+function noteGroups(list){
+  const map = new Map();
+  list.slice().sort((a,b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0)).forEach(t => {
+    const s = TYPES[t.type].cash; if(!s) return;
+    const k = normText(t.note), g = map.get(k) || { k, name: k ? t.note : 'بدون ملاحظة', inc:0, out:0, txs:[] };
+    if(s > 0) g.inc += conv(t, 'SYP'); else g.out += conv(t, 'SYP');
+    g.txs.push(t); map.set(k, g);
+  });
+  return [...map.values()].sort((a,b) => (a.k === '') - (b.k === '') || (b.inc + b.out) - (a.inc + a.out));
+}
+function renderNotes(){
+  const all = state.noteSpan === 'all', gs = noteGroups(all ? db.txs : monthTxs(state.month));
+  $$('#noteSpan button').forEach(b => b.classList.toggle('active', (b.dataset.span === 'all') === all));
+  $('#rNotes').innerHTML = gs.length ? gs.map(g => {
+    const open = state.noteOpen === g.k;
+    return `<button class="pr" data-note="${esc(g.k)}" aria-expanded="${open}"><b>${esc(g.name)}<span class="n">${g.txs.length} حركة ${open ? '▴' : '▾'}</span></b>
+      ${g.inc ? `<span class="l in">دخل ${moneyHTML(g.inc, 'SYP')}</span>` : ''}${g.out ? `<span class="l out">مصروف ${moneyHTML(g.out, 'SYP')}</span>` : ''}</button>` +
+      (open ? `<div class="tx-list nt">${g.txs.map(txRow).join('')}</div>` : '');
+  }).join('') : `<div class="hint"><span>ما في حركات ${all ? 'بعد' : 'بهالشهر'}.</span></div>`;
 }
 
 /* ================= settings ================= */
@@ -2031,6 +2065,13 @@ $('#pAdd').addEventListener('click', () => openPerson(null));
 $('#pClose').addEventListener('click', closeSheet);
 $('#pSave').addEventListener('click', savePerson);
 $('#pDel').addEventListener('click', deletePerson);
+$('#noteSpan').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.noteSpan = b.dataset.span; renderNotes(); } });
+$('#rNotes').addEventListener('click', e => {
+  const x = e.target.closest('.tx');
+  if(x){ const tx = db.txs.find(t => t.id === x.dataset.id); if(tx) openSheet(tx); return; }
+  const b = e.target.closest('[data-note]');
+  if(b){ state.noteOpen = state.noteOpen === b.dataset.note ? null : b.dataset.note; renderNotes(); }
+});
 $('#rDraws').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if(b && personById(b.dataset.pid)) openPerson(b.dataset.pid); });
 $('#pTxs').addEventListener('click', e => {
   const b = e.target.closest('.tx'); if(!b) return;

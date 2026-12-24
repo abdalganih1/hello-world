@@ -80,6 +80,16 @@ async function localServer(){
   assert.equal(await p.inputValue('#fNote'), 'قهوة للمحل'); await p.click('#closeSheet'); await closed(p);
   await shot(p, 'home2'); await view(p, 'people'); await shot(p, 'people2'); await p.click('#pList .tx >> nth=1'); await shot(p, 'person'); await p.click('#pClose'); await p.waitForTimeout(320); await view(p, 'reports'); await shot(p, 'reports2');
   assert.match(await p.textContent('#rDraws'), /بدون اسم/);
+  /* الفرز حسب الملاحظة: تجميع، تفاصيل، وكل الفترة */
+  assert.deepEqual(await p.evaluate(() => { const T = (note, type, amount, date) => ({ id: note + type + amount, type, amount, currency:'SYP', note, date, created:1 });
+    return noteGroups([T('قهوة','expense',10,'2026-01-01'), T(' قهوه ','expense',5,'2026-02-01'), T('ميزان','income',50,'2026-01-01'), T('','income',900,'2026-01-01'), T('ميزان','expense',1,'2026-01-02')]).map(g => [g.name.trim(), g.inc, g.out, g.txs.length]); }),
+    [['ميزان',50,1,2], ['قهوه',0,15,2], ['بدون ملاحظة',900,0,1]]);
+  await p.click('#rNotes [data-note="قهوه للمحل"]'); assert.equal(await p.locator('#rNotes .nt .tx').count(), 1);
+  await p.locator('#notesCard').scrollIntoViewIfNeeded(); await shot(p, 'notes');
+  await p.evaluate(() => { state.month = shiftMonth(state.month, -1); renderReports(); }); assert.equal(await p.locator('#rNotes .pr').count(), 0);
+  await p.click('#noteSpan [data-span=all]'); assert.equal(await p.locator('#rNotes > .pr').count(), 3);
+  await p.evaluate(() => { state.month = shiftMonth(state.month, 1); renderAll(); });
+  await p.click('#rNotes .nt .tx'); assert.equal(await p.inputValue('#fNote'), 'قهوة للمحل'); await p.click('#closeSheet'); await closed(p);
 
   /* بلا سعر صرف ولا دولار بالواجهة، وحركة دولار قديمة بتضل محسوبة بسعرها */
   for(const v of ['home','people','reports','settings']){ await view(p, v); assert.doesNotMatch(await p.evaluate(() => document.querySelector('main').innerText + document.querySelector('.topbar').innerText), /\$|دولار|سعر الصرف/, v); }
