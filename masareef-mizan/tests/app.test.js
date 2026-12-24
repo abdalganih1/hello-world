@@ -57,9 +57,10 @@ async function localServer(){
   answer = '٢٥٠'; await p.click('#prices .add');
   assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','150','250','400']);
   assert.deepEqual(await p.$$eval('#quick button', l => l.map(x => x.dataset.type)), ['income','expense']);
-  /* كبسة وحدة = مصروف محفوظ، مع اسم اختياري وتراجع */
+  /* كبسة وحدة = دخل محفوظ بيزيد الرصيد، مع قلب واسم اختياري وتراجع */
   await p.click('#prices [data-price="SYP:150"]');
-  assert.deepEqual(await p.evaluate(() => db.txs.map(t => [t.type, t.amount, t.person])), [['expense',150,'']]); assert.equal(await p.isVisible('#sheet.show'), false);
+  assert.deepEqual(await p.evaluate(() => db.txs.map(t => [t.type, t.amount, t.person])), [['income',150,'']]); assert.equal(await p.evaluate(() => drawerCash().SYP), 150);
+  await p.click('#qbar .flip'); assert.equal(await p.evaluate(() => drawerCash().SYP), -150); await p.click('#qbar .flip'); assert.equal(await p.evaluate(() => drawerCash().SYP), 150); assert.equal(await p.isVisible('#sheet.show'), false);
   await p.click('#qbar .names button:text-is("عمار")'); assert.equal(await p.evaluate(() => personName(db.txs[0].person)), 'عمار'); await shot(p, 'quick');
   await p.click('#qbar .undo'); assert.equal(await count(p), 0);
   await p.click('#quick [data-type=income]'); assert.deepEqual(await p.$$eval('#typeSeg button', l => l.map(x => x.dataset.type)), ['income','expense']);

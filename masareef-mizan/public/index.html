@@ -181,6 +181,7 @@ input{font-family:inherit}
 .qbar.show{display:block}
 .qbar .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:800}
 .qbar .undo{color:#fda4af;font-weight:800;padding:8px 10px;font-size:14px}
+.qbar .flip{color:#99f6e4;font-weight:800;padding:8px 10px;font-size:13px}
 .qbar .names{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .qbar .names button{background:rgba(255,255,255,.14);border-radius:11px;padding:9px 13px;font-size:13px;font-weight:700}
 .qbar .names button.on{background:#2dd4bf;color:#042f2e}
@@ -541,7 +542,7 @@ input{font-family:inherit}
         <button class="btn danger" id="clearBtn" style="margin-top:12px;width:100%">حذف كل العمليات</button>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 2.2<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 2.3<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -1188,18 +1189,18 @@ function usePrice(id){
   state.cur = p.cur; syncSeg();
 }
 
-/* كبسة عالتسعيرة = مصروف مسجّل فوراً. بعدها شريط لثواني: تراجع، أو كبسة على اسم (اختياري). */
-function quickExpense(id){
+/* كبسة عالتسعيرة = دخل مسجّل فوراً (بيزيد الرصيد). بعدها شريط لثواني: تراجع، قلبها مصروف، أو كبسة على اسم (اختياري). */
+function quickAdd(id){
   const p = activePrices().find(x => x.id === id); if(!p) return;
   const now = Date.now();
-  const t = { id: uid(), type:'expense', amount:p.v, currency:p.cur, cat:'expense', person:'', date: todayStr(), note:'', rate: Number(db.settings.rate) || 0, created: now };
+  const t = { id: uid(), type:'income', amount:p.v, currency:p.cur, cat:'income', person:'', date: todayStr(), note:'', rate: Number(db.settings.rate) || 0, created: now };
   db.txs.push(t); state.month = t.date.slice(0,7);
   save(); renderAll(); showQbar(t.id);
 }
 function hideQbar(){ clearTimeout(state.qTimer); $('#qbar').classList.remove('show'); }
 function showQbar(id){
   const t = db.txs.find(x => x.id === id); if(!t) return hideQbar();
-  $('#qbar').innerHTML = `<div class="top"><span>✅ انضاف مصروف ${moneyHTML(t.amount, t.currency)}</span><button class="undo" data-undo="${esc(id)}">تراجع</button></div>
+  $('#qbar').innerHTML = `<div class="top"><span>✅ انضاف ${TYPES[t.type].name} ${moneyHTML(t.amount, t.currency)}</span><span><button class="flip" data-flip="${esc(id)}">خلّيها ${t.type === 'income' ? 'مصروف' : 'دخل'}</button><button class="undo" data-undo="${esc(id)}">تراجع</button></span></div>
     <div class="names">${pickable('expense').map(p => `<button class="${p.id === t.person ? 'on' : ''}" data-tx="${esc(id)}" data-person="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>`;
   $('#qbar').classList.add('show');
   clearTimeout(state.qTimer); state.qTimer = setTimeout(hideQbar, 7000);
@@ -2017,14 +2018,18 @@ $('#prices').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.add) return addPrice();
   if(state.priceEdit){ if(confirm('حذف هالتسعيرة؟')) setPrice(b.dataset.price, true); return; }
-  quickExpense(b.dataset.price);
+  quickAdd(b.dataset.price);
 });
 $('#qbar').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
-  const i = db.txs.findIndex(t => t.id === (b.dataset.undo || b.dataset.tx));
+  const i = db.txs.findIndex(t => t.id === (b.dataset.undo || b.dataset.flip || b.dataset.tx));
   if(i < 0) return hideQbar();
   const t = db.txs[i], now = Math.max(Date.now(), stamp(t) + 1);
   if(b.dataset.undo){ db.del[t.id] = now; db.txs.splice(i, 1); save(); hideQbar(); renderAll(); toast('انلغت الحركة'); return; }
+  if(b.dataset.flip){
+    const type = t.type === 'income' ? 'expense' : 'income';
+    db.txs[i] = Object.assign({}, t, { type, cat:type, updated: now }); save(); renderAll(); showQbar(t.id); return;
+  }
   db.txs[i] = Object.assign({}, t, { person: t.person === b.dataset.person ? '' : b.dataset.person, updated: now });
   save(); renderAll(); showQbar(t.id);
 });
