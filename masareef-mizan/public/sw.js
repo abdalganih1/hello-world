@@ -1,5 +1,5 @@
 /* مصاريفي — service worker (offline cache) */
-const CACHE = 'mizan-v5';
+const CACHE = 'mizan-v6';
 const ASSETS = [
   './',
   './manifest.webmanifest',
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
 
   const url = new URL(req.url);
   // المزامنة وأي موقع آخر: لا نلمسها أبداً — لا كاش ولا اعتراض.
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.endsWith('.apk') || url.pathname.startsWith('/.well-known/')) return;
 
   // Network-first for the app shell so updates arrive, cache as fallback (offline).
   if (req.mode === 'navigate') {

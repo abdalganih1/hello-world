@@ -11,7 +11,7 @@ module.exports = async function localServer(){
   const env = { ROOM: { getByName: n => { if(!rooms.has(n)) rooms.set(n, mk()); return rooms.get(n); } },
     ASSETS: { fetch: async r => { const u = new URL(r.url).pathname, p = path.join(PUB, u === '/' ? 'index.html' : u);
       if(!fs.existsSync(p)) return new Response('', { status: 404 });
-      return new Response(fs.readFileSync(p), { headers: { 'content-type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' } }); } } };
+      return new Response(fs.readFileSync(p), { headers: { 'content-type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : p.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/octet-stream' } }); } } };
   const srv = http.createServer(async (q, s) => {
     const ch = []; for await (const c of q) ch.push(c);
     const r = await W.default.fetch(new Request('http://localhost' + q.url, { method: q.method, headers: { 'content-type': 'x' }, body: ch.length ? Buffer.concat(ch) : undefined }), env, {});

@@ -181,16 +181,24 @@ input{font-family:inherit}
 .price{transition:background .5s,color .5s}
 body.worker .topbar,body.worker main,body.worker .bottomnav,body.worker .fab,body.worker #auth{display:none !important}
 body.worker{padding:0}
+#wPeople[hidden]{display:none}
 #worker{display:none;max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 30px}
 body.worker #worker{display:block}
 .w-day{padding:18px 20px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#0f766e,#0891b2)}
-.w-day>span{font-size:13px;font-weight:700;opacity:.9} .w-day strong{display:block;font-size:32px;font-weight:800;margin-top:4px}
+.w-day>span{font-size:13px;font-weight:700;opacity:.9} .w-day strong{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:21px;font-weight:800;margin-top:6px}
+.w-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .w-acts[hidden]{display:none}
+.w-go{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px} .w-go .btn{min-height:54px;font-size:17px}
+#wOut{background:var(--out);border-color:var(--out);color:#fff} .w-go .btn:disabled{opacity:.45}
+#worker .field>.chips{margin-top:0} #wSugs:empty{display:none}
 #worker .prices{margin-top:14px} #worker .price{min-height:66px;font-size:22px;flex-basis:40%}
 #worker .w-st{font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 2px 8px;line-height:1.7}
 #worker .w-st.bad{color:var(--out)}
 .w-exit{display:block;margin:26px auto 0;color:var(--muted);font-size:12.5px;font-weight:700;padding:10px}
 #instSteps{list-style:none;padding:0;margin:14px 0 0}
 #instSteps li{margin-bottom:10px}
+/* تطبيق أندرويد والأجهزة الضعيفة: بلا ضباب ولا حركات */
+.lite *,.lite *::before,.lite *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;animation:none !important;transition:none !important}
+.lite .topbar,.lite .bottomnav{background:var(--card)}
 .link{font-size:12.5px;font-weight:700;color:var(--brand-ink);padding:6px}
 .sugs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .sugs button{background:var(--brand-soft);color:var(--brand-ink);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -425,7 +433,7 @@ body.worker #worker{display:block}
   body.worker{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
   body.worker #worker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;max-width:1000px;align-items:start;padding-top:12px}
   .w-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-  .w-day{padding:11px 16px} .w-day strong{font-size:25px;margin:0}
+  .w-day{padding:11px 16px} .w-day strong{font-size:18px;margin:0} .w-go{margin-top:10px} .w-go .btn{min-height:46px}
   #worker .price{min-height:48px;flex-basis:84px} #worker .prices{margin-top:9px} #worker .field{margin-top:9px} #worker .w-st{margin-top:4px} .w-exit{margin-top:12px}
 }
 /* جوال بالعرض: الشاشة قصيرة، فمنشيل الشريط العلوي (المظهر موجود بالإعدادات) */
@@ -546,6 +554,13 @@ body.worker #worker{display:block}
       <div class="card net-card"><span class="lbl">الصافي (دخل − مصروف)</span><span class="v" id="rNet">—</span></div>
     </div>
 
+    <div class="card pad" id="workCard" style="margin-top:12px" hidden>
+      <h2>جرد العمال</h2>
+      <p class="hint">كل عامل شو دخّل وشو صرف. اضغط على اسمه لتشوف حركاته.</p>
+      <div class="seg" id="workSpan" style="margin-top:10px"><button data-span="day">اليوم</button><button data-span="month">هالشهر</button></div>
+      <div class="psum" id="rWork" style="margin-top:10px"></div>
+    </div>
+
     <div class="card pad" id="notesCard" style="margin-top:12px">
       <h2>الفرز حسب الملاحظة</h2>
       <p class="hint">اضغط على أي ملاحظة لتشوف حركاتها.</p>
@@ -587,9 +602,14 @@ body.worker #worker{display:block}
           <p class="hint" id="acctLine"></p>
           <div class="sync-status" id="syncStatus"></div>
           <div class="seg" id="qrTab" style="margin-top:12px"><button data-qr="manager">👑 باركود المدير</button><button data-qr="worker">👷 باركود العامل</button></div>
+          <div id="wBox" hidden>
+            <div class="chips" id="wChips" style="margin-top:12px"></div>
+            <label class="field"><span>اسم العامل</span><input id="wName" type="text" maxlength="40" autocomplete="off" placeholder="مثلاً: أحمد (نهاري)"></label>
+            <button class="btn primary" id="wCreate" style="width:100%;margin-top:10px">اعمل باركود لهالعامل</button>
+          </div>
           <div class="qr-wrap" id="syncQr"></div>
           <p class="hint" id="qrHint"></p>
-          <button class="btn" id="wRotate" style="width:100%;margin-top:10px" hidden>إلغاء هالباركود وعمل واحد جديد</button>
+          <div class="w-acts" id="wActs" hidden><button class="btn" id="wRotate">باركود جديد</button><button class="btn" id="wDel">حذف العامل</button></div>
           <label class="sync-link"><textarea id="syncLink" readonly rows="3" aria-label="رابط المزامنة" autocomplete="off" spellcheck="false"></textarea></label>
           <div class="inline wrap">
             <button class="btn" id="syncCopy">📋 نسخ الرابط</button>
@@ -627,7 +647,7 @@ body.worker #worker{display:block}
         </div>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 3.1<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 4.0<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -635,11 +655,13 @@ body.worker #worker{display:block}
 <!-- ============ صفحة العامل: دخل بس ============ -->
 <section id="worker">
   <div class="col-a">
-    <div class="w-day"><span>سجّلت اليوم من هالجهاز</span><strong id="wDay">—</strong></div>
+    <div class="w-day"><span id="wHi"></span><strong id="wDay">—</strong></div>
     <div class="prices" id="wPrices"></div>
     <div class="w-in"><label class="field"><span>مبلغ تاني</span><input id="wAmount" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></label>
     <label class="field"><span>ملاحظة (اختياري)</span><input id="wNote" type="text" autocomplete="off" maxlength="80"></label></div>
-    <button class="btn primary" id="wAdd" style="width:100%;margin-top:12px;min-height:52px">إضافة دخل</button>
+    <div class="sugs" id="wSugs"></div>
+    <div class="field"><span>مين صرف؟ (اختياري)</span><div class="chips" id="wPeople"></div></div>
+    <div class="w-go"><button class="btn primary" id="wAdd">＋ دخل</button><button class="btn" id="wOut">− مصروف</button></div>
   </div>
   <div class="col-b">
     <p class="w-st" id="wStatus" role="status"></p>
@@ -827,7 +849,7 @@ const MONTHS_SHORT = ['ك2','شباط','آذار','نيسان','أيار','حز�
 /* ================= state ================= */
 /* العرض بالليرة بس. rate والدولار بيضلوا بالبيانات لحركات دولار قديمة أو مستوردة: بتتحوّل بسعرها المسجّل معها. */
 function defaults(){
-  return { settings:{ rate:12000, currency:'SYP', theme:'auto', rateUpdated:null }, txs:[], people:seedPeople(), prices:seedPrices(), del:{}, wk:0 };
+  return { settings:{ rate:12000, currency:'SYP', theme:'auto', rateUpdated:null }, txs:[], people:seedPeople(), prices:seedPrices(), del:{}, workers:[] };
 }
 function load(){
   try{
@@ -836,13 +858,36 @@ function load(){
     const d = defaults();
     d.settings = Object.assign(d.settings, raw.settings || {}, { currency:'SYP' });
     d.txs = Array.isArray(raw.txs) ? raw.txs : [];
-    d.wk = Number(raw.wk) || 0;
+    d.workers = normWorkers(raw);
     if(Array.isArray(raw.people)) d.people = mergePeople(d.people, normPeople(raw.people));
     if(Array.isArray(raw.prices)) d.prices = mergePrices(d.prices, normPrices(raw.prices));
     d.del = (raw.del && typeof raw.del === 'object') ? Object.assign({}, raw.del) : {};   // شواهد الحذف
     return d;
   }catch(e){ return defaults(); }
 }
+/* العمال: { id, name, n: رقم الباركود الحالي (بيزيد لما ينلغى), off: محذوف, updated }.
+   wk: النسخة الأولى كان فيها باركود عامل واحد بلا اسم، منخليه «العامل». */
+function normWorkers(d){
+  const l = (Array.isArray(d && d.workers) ? d.workers : []).filter(w => w && /^w[A-Za-z0-9]{1,40}$/.test(w.id) && w.name)
+    .map(w => ({ id:w.id, name:String(w.name).slice(0, 40), n:Math.max(1, Number(w.n) || 1), off:!!w.off, updated:Number(w.updated) || 0 }));
+  if(d && Number(d.wk) > 0) l.push({ id:'w1', name:'العامل', n:Number(d.wk), off:false, updated:1 });
+  return mergeWorkers(l, []);
+}
+function workerKey(w){ return JSON.stringify([w.id, w.name, w.n, w.off, w.updated]); }
+function mergeWorkers(a, b){
+  const map = new Map();
+  for(const w of a.concat(b)){
+    const o = map.get(w.id);
+    if(!o){ map.set(w.id, w); continue; }
+    const x = w.updated > o.updated || (w.updated === o.updated && workerKey(w) > workerKey(o)) ? w : o;
+    map.set(w.id, Object.assign({}, x, { n: Math.max(w.n, o.n) }));
+  }
+  return [...map.values()].sort((x, y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+}
+function activeWorkers(){ return db.workers.filter(w => !w.off); }
+/* مين العامل اللي سجّل الحركة: مكتوب برقمها نفسه (wk.<العامل>.<الحركة>)، فما بيضيع ولا بيتغيّر بالتعديل */
+function byWorker(t){ const m = /^wk\.([^.]+)\./.exec(t.id); return m ? m[1] : /^w_/.test(t.id) ? 'w1' : ''; }
+function workerName(id){ const w = db.workers.find(x => x.id === id); return w ? w.name : 'العامل'; }
 function normPeople(list){
   return (Array.isArray(list) ? list : []).filter(p => p && p.id && p.name).map(p => ({
     id: String(p.id), name: String(p.name),
@@ -858,7 +903,7 @@ function normalize(obj){
   const d = defaults();
   if(obj && typeof obj === 'object'){
     d.settings = Object.assign(d.settings, obj.settings || {}, { currency:'SYP' });
-    d.wk = Number(obj.wk) || 0;   // رقم باركود العامل الحالي (٠ = ما انعمل)
+    d.workers = normWorkers(obj);
     if(Array.isArray(obj.people)) d.people = mergePeople(d.people, normPeople(obj.people));
     if(Array.isArray(obj.prices)) d.prices = mergePrices(d.prices, normPrices(obj.prices));
     d.del = (obj.del && typeof obj.del === 'object') ? Object.assign({}, obj.del) : {};
@@ -881,12 +926,12 @@ function normalize(obj){
   return d;
 }
 
-let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pEdit:null, pRoles:[], qrTab:'manager', noteSpan:'month', noteOpen:null };
+let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pEdit:null, pRoles:[], qrTab:'manager', noteSpan:'month', noteOpen:null, wid:null, workSpan:'day', workOpen:null };
 
 /* حالة المزامنة. المفتاح السرّي بمفتاح تخزين مستقل، فما بيطلع بملف التصدير ولا ببيانات التطبيق. */
 const SYNC_KEY = 'mizan.sync';
 const SYNC_SECRET_RE = /^[A-Za-z0-9_-]{40,64}$/;
-let sync = { cfg:syncLoad(), rev:0, ver:0, okVer:-1, busy:false, queued:false, timer:null, lastOk:0, lastErr:null, applying:false, qrFor:'' };
+let sync = { cfg:syncLoad(), rev:0, ver:0, okVer:-1, busy:false, queued:false, timer:null, lastOk:0, lastErr:null, applying:false, qrFor:'', wSig:{} };
 /* كل حساب إله سجل منفصل على الجهاز. بدون حساب: المفتاح الأساسي. */
 function ledKey(){ return KEY + (sync.cfg && sync.cfg.led ? '.' + sync.cfg.led : ''); }
 let db = load();
@@ -1092,7 +1137,8 @@ function txRow(t){
   const c = txKind(t);
   const what = t.note || c.name;
   const title = t.person ? personName(t.person) + ' · ' + what : what;
-  const sub = fmtDate(t.date) + (t.note ? ' · ' + c.name : '');
+  const by = byWorker(t);
+  const sub = (by ? '👷 ' + workerName(by) + ' · ' : '') + fmtDate(t.date) + (t.note ? ' · ' + c.name : '');
   const sign = ty.cash > 0 ? '+' : ty.cash < 0 ? '−' : '';
   const cls = ty.cash > 0 ? 'in' : (ty.cash < 0 && t.type !== 'draw') ? 'out' : 'due';
   return `<button class="tx" data-id="${esc(t.id)}">
@@ -1203,6 +1249,7 @@ function renderReports(){
       <span class="l">دخل ${pairHTML(u.income)}</span><span class="l">مصروف ${pairHTML(u.expense)}</span>${u.draw.SYP || u.draw.USD ? `<span class="l">سحب ${pairHTML(u.draw)}</span>` : ''}</button>`;
   }).join('') : '<div class="hint"><span>ما في حركات بهالشهر.</span></div>';
 
+  renderWork();
   renderNotes();
 
   /* donut */
@@ -1278,6 +1325,20 @@ function noteGroups(list){
   });
   return [...map.values()].sort((a,b) => (a.k === '') - (b.k === '') || (b.inc + b.out) - (a.inc + a.out));
 }
+/* جرد العمال: كل عامل شو دخّل وشو صرف */
+function renderWork(){
+  const day = state.workSpan === 'day', list = (day ? db.txs.filter(t => t.date === todayStr()) : monthTxs(state.month)).filter(byWorker);
+  const ids = [...new Set(activeWorkers().map(w => w.id).concat(list.map(byWorker)))];
+  $('#workCard').hidden = !ids.length && !db.txs.some(byWorker);
+  $$('#workSpan button').forEach(b => b.classList.toggle('active', (b.dataset.span === 'day') === day));
+  $('#rWork').innerHTML = ids.length ? ids.map(id => {
+    const txs = list.filter(t => byWorker(t) === id).sort((a,b) => (b.created || 0) - (a.created || 0)), open = state.workOpen === id;
+    const inc = sumBy(txs, 'income', 'SYP'), out = sumBy(txs, 'expense', 'SYP');
+    return `<button class="pr" data-work="${esc(id)}" aria-expanded="${open}"><b>👷 ${esc(workerName(id))}<span class="n">${txs.length} حركة ${open ? '▴' : '▾'}</span></b>
+      <span class="l in">دخل ${moneyHTML(inc, 'SYP')}</span><span class="l out">مصروف ${moneyHTML(out, 'SYP')}</span><span class="l">الباقي معه ${moneyHTML(inc - out, 'SYP')}</span></button>` +
+      (open && txs.length ? `<div class="tx-list nt">${txs.map(txRow).join('')}</div>` : '');
+  }).join('') : '<div class="hint"><span>ما في حركات.</span></div>';
+}
 function renderNotes(){
   const all = state.noteSpan === 'all', gs = noteGroups(all ? db.txs : monthTxs(state.month));
   $$('#noteSpan button').forEach(b => b.classList.toggle('active', (b.dataset.span === 'all') === all));
@@ -1351,9 +1412,9 @@ function likeness(a, b){
   return 2 * n / (x.size + y.size);
 }
 /* الملاحظات القديمة اللي بتشبه المكتوب: بتبلّش فيه، فيها كلمة بتبلّش فيه، فيها منه، أو قريبة منه بالإملاء */
-function suggestNotes(q, type){
+function suggestNotes(q, type, txs){
   const seen = new Map();
-  db.txs.forEach(t => {
+  (txs || db.txs).forEach(t => {
     const k = normText(t.note); if(!k) return;
     const o = seen.get(k) || { note:t.note, k, n:0, same:0, last:0 };
     o.n++; if(t.type === type) o.same++;
@@ -1527,6 +1588,7 @@ function deleteTx(){
 /* ================= import / export ================= */
 function exportData(){
   const payload = JSON.stringify(db, null, 2);
+  if(window.MasareefApp){ MasareefApp.save('masareef-mizan-' + todayStr() + '.json', payload); return; }   // التطبيق بيفتح نافذة حفظ
   const blob = new Blob([payload], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1549,7 +1611,7 @@ function importData(file){
     const before = db;
     db = normalize(data);
     /* الأسماء بتندمج وما بتنمحى: ملف من «مصاريفي» القديم ما فيه أسماء أصلاً */
-    db.wk = before.wk;
+    db.workers = mergeWorkers(before.workers, db.workers);
     db.prices = mergePrices(before.prices, Array.isArray(data.prices) ? db.prices : []);
     db.people = mergePeople(before.people, Array.isArray(data.people) ? db.people : []);
     /* «استبدال كامل»: عمليات الملف تصير الأحدث، واللي اختفت من الملف بيصير إلها شاهد حذف —
@@ -1678,7 +1740,7 @@ function mergeDocs(a, b){
   const tB = Date.parse(b.rateUpdated) || 0;
   const pick = (tB >= tA && rateB > 0) ? b : a;
   const rate = Number(pick.rate) > 0 ? Number(pick.rate) : (rateB || rateA);
-  return { v: 1, wk: Math.max(Number(a.wk) || 0, Number(b.wk) || 0), txs, people: mergePeople(a.people, b.people), prices: mergePrices(a.prices, b.prices), del: sortKeys(del), rate, rateUpdated: pick.rateUpdated || null };
+  return { v: 1, workers: mergeWorkers(normWorkers(a), normWorkers(b)), txs, people: mergePeople(a.people, b.people), prices: mergePrices(a.prices, b.prices), del: sortKeys(del), rate, rateUpdated: pick.rateUpdated || null };
 }
 /* بصمة ثابتة لمقارنة نسختين بغضّ النظر عن ترتيب المفاتيح */
 function canonical(doc){
@@ -1688,7 +1750,7 @@ function canonical(doc){
     .map(t => [t.id, t.type, t.amount, t.currency, t.cat, t.date, t.note || '', t.rate, t.created || 0, t.updated || 0, t.person || '']);
   const people = mergePeople(d.people, []).map(personKey);
   const del = Object.keys(d.del || {}).sort().map(k => [k, d.del[k]]);
-  return JSON.stringify([Number(d.wk) || 0, txs, people, mergePrices(d.prices, []).map(p => [p.id, !!p.off, p.updated || 0]), del, [d.rate, d.rateUpdated || null]]);
+  return JSON.stringify([normWorkers(d).map(workerKey), txs, people, mergePrices(d.prices, []).map(p => [p.id, !!p.off, p.updated || 0]), del, [d.rate, d.rateUpdated || null]]);
 }
 /* === sync:core:end === */
 
@@ -1721,7 +1783,7 @@ function docFromDb(){
       id: t.id, type: t.type, amount: t.amount, currency: t.currency, cat: t.cat, person: t.person || '', date: t.date,
       note: t.note || '', rate: Number(t.rate) || 0, created: Number(t.created) || 0, updated: Number(t.updated) || 0
     })),
-    wk: db.wk,
+    workers: db.workers,
     people: db.people,
     prices: db.prices,
     del: Object.assign({}, db.del || {}),
@@ -1738,7 +1800,7 @@ function applyDocToDb(doc){
         rateUpdated: doc.rateUpdated || db.settings.rateUpdated
       }),
       txs: doc.txs,
-      wk: doc.wk,
+      workers: normWorkers(doc),
       people: doc.people,
       prices: doc.prices,
       del: doc.del
@@ -1875,19 +1937,18 @@ function renderSyncPanel(){
   $('#passBtn').textContent = sync.cfg.phone ? '🔑 تغيير كلمة السر' : '🔑 إنشاء حساب برقم';
   const w = state.qrTab === 'worker';
   $$('#qrTab button').forEach(b => b.classList.toggle('active', (b.dataset.qr === 'worker') === w));
-  $('#wRotate').hidden = !w;
-  $('#qrHint').textContent = w
-    ? 'العامل بيفتح البرنامج على جواله وبيضغط «دخول بمسح QR». بتطلعله صفحة وحدة بيدخّل فيها مصاري بس: بلا مصروف، ولا حذف، ولا تقارير، ولا إعدادات.'
-    : 'هالباركود بيعطي كل الصلاحيات، متل كلمة السر. امسحه بجهازك إنت بس، والعامل إله باركوده.';
+  $('#wBox').hidden = !w; if(!w) $('#wActs').hidden = true;
+  if(!w) $('#qrHint').textContent = 'هالباركود بيعطي كل الصلاحيات، متل كلمة السر. امسحه بجهازك إنت بس، وكل عامل إله باركوده.';
   if(w) showWorkerQr(); else drawQr(syncLink());
   renderSyncStatus();
 }
 /* ================= العامل =================
-   باركود العامل فيه مفتاح مشتق من مفتاح المدير برقم (wk). منه ما بينعرف مفتاح المدير، وكل اللي بيقدر عليه:
-   يقرا التسعيرات، ويحط حركات بصندوق. جهاز المدير بيسحب الصندوق، وما بيقبل منه إلا دخل. */
-async function workerKeys(secret, wk){
+   كل عامل إله باركود فيه مفتاح مشتق من مفتاح المدير ورقم العامل ورقم باركوده (n). منه ما بينعرف مفتاح المدير، وكل اللي
+   بيقدر عليه: يقرا التسعيرات والأسماء، ويحط حركات بصندوقه. جهاز المدير بيسحب الصندوق وبيكتب اسم العامل عالحركة بنفسه. */
+async function workerKeys(secret, me){
   const km = await crypto.subtle.importKey('raw', unb64u(secret), 'HKDF', false, ['deriveBits']);
-  const bits = info => crypto.subtle.deriveBits({ name:'HKDF', hash:'SHA-256', salt: SYNC_TE.encode('mizan-worker-v1'), info: SYNC_TE.encode(info + ':' + wk) }, km, 256);
+  const tag = (me.id === 'w1' ? '' : ':' + me.id) + ':' + me.n;
+  const bits = info => crypto.subtle.deriveBits({ name:'HKDF', hash:'SHA-256', salt: SYNC_TE.encode('mizan-worker-v1'), info: SYNC_TE.encode(info + tag) }, km, 256);
   const w = b64u(await bits('key')), d = await syncDerive(w);
   return { w, id: d.roomId, key: d.key, owner: b64u(await bits('owner')) };
 }
@@ -1897,91 +1958,119 @@ async function inboxCall(id, body){
   let json = null; try{ json = await r.json(); }catch(e){}
   return { status: r.status, json: json || {} };
 }
-/* تنظيف حركة جاية من العامل: مهما كان مكتوب فيها، بتدخل «دخل» بالليرة وباسم العامل، ورقمها ما بيقدر يطابق حركة تانية */
-function workerTx(id, t, at){
+/* تنظيف حركة جاية من العامل: دخل أو مصروف بس، بالليرة، ورقمها فيه رقم العامل فما بيقدر يطابق حركة تانية ولا ينتحل عامل تاني */
+function workerTx(wid, id, t, at){
   const amount = Math.round(Number(t && t.amount) * 100) / 100;
   if(!(amount > 0 && amount <= 1e12)) return null;
+  const type = t.type === 'expense' ? 'expense' : 'income';
   const DAY = 864e5, c = Number(t.created), created = c > at - 60 * DAY && c <= at ? c : at;
   const day = x => new Date(x).toISOString().slice(0, 10);
   const date = /^\d{4}-\d\d-\d\d$/.test(t.date) && t.date >= day(at - 60 * DAY) && t.date <= day(at + DAY) ? t.date : day(at);
-  return { id:'w_' + id, type:'income', amount, currency:'SYP', cat:'income', person:'p_worker', date, note: String(t.note || '').slice(0, 80), rate:1, created, updated:0 };
+  const p = personById(String(t.person || ''));
+  return { id:'wk.' + wid + '.' + id, type, amount, currency:'SYP', cat:firstCat(type), person: p ? p.id : '', date, note: String(t.note || '').slice(0, 80), rate:1, created, updated:0 };
 }
-/* بيرجّع أرقام الحركات اللي انسحبت. ما بينمسحوا من الصندوق إلا بعد ما ينرفع السجل، فما بيضيع شي إذا انقطع النت بالنص. */
+/* بيرجّع [{k, ids}] لكل صندوق انفتح. الحركات ما بتنمسح من الصندوق إلا بعد ما ينرفع السجل، فما بيضيع شي إذا انقطع النت بالنص. */
 async function pullWorker(cfg){
-  if(!db.wk) return [];
-  try{
-    const k = await workerKeys(cfg.secret, db.wk), r = await inboxCall(k.id, { op:'pull', owner:k.owner });
-    if(r.status === 404) sync.wSig = '';
-    if(r.status !== 200 || !r.json.items.length) return [];
-    const add = [];
-    for(const it of r.json.items){
-      try{ const t = workerTx(it.id, (await syncOpen(k.key, k.id, it.blob)).txs[0], it.at); if(t) add.push(t); }catch(e){}   // حركة مو مفهومة: منتجاهلها
-    }
-    if(sync.cfg !== cfg) return [];
-    const have = new Set(db.txs.map(t => t.id)), fresh = add.filter(t => !have.has(t.id) && !db.del[t.id]);
-    if(fresh.length){
-      db.txs.push(...fresh);
-      if(!personById('p_worker')) db.people.push({ id:'p_worker', name:'العامل', roles:['draw'], phone:'', salary:0, salaryCur:'SYP', archived:false, updated:1 });
-      sync.applying = true; try{ save(); }finally{ sync.applying = false; }
-      sync.ver++; renderAll();
-    }
-    return r.json.items.map(i => i.id);
-  }catch(e){ return []; }
+  const got = await Promise.all(activeWorkers().map(async me => {
+    try{
+      const k = await workerKeys(cfg.secret, me), r = await inboxCall(k.id, { op:'pull', owner:k.owner, v:2 });
+      if(r.status !== 200){ if(r.status === 404) delete sync.wSig[me.id]; return null; }
+      const txs = [];
+      for(const it of r.json.items){
+        try{ const t = workerTx(me.id, it.id, (await syncOpen(k.key, k.id, it.blob)).txs[0], it.at); if(t) txs.push(t); }catch(e){}   // حركة مو مفهومة: منتجاهلها
+      }
+      return { me, k, txs, ids: r.json.items.map(i => i.id) };
+    }catch(e){ return null; }
+  }));
+  const boxes = got.filter(Boolean);
+  if(sync.cfg !== cfg) return [];
+  const have = new Set(db.txs.map(t => t.id)), fresh = boxes.flatMap(b => b.txs).filter(t => !have.has(t.id) && !db.del[t.id] && !have.has('w_' + t.id.split('.')[2]));
+  if(fresh.length){
+    db.txs.push(...fresh);
+    sync.applying = true; try{ save(); }finally{ sync.applying = false; }
+    sync.ver++; renderAll();
+  }
+  return boxes;
 }
-async function settleWorker(cfg, ids){
-  if(!db.wk) return;
-  try{
-    const k = await workerKeys(cfg.secret, db.wk);
-    if(ids.length) await inboxCall(k.id, { op:'ack', owner:k.owner, ids });
-    await openInbox(k);
-  }catch(e){}
+async function settleWorker(cfg, boxes){
+  await Promise.all(boxes.map(async b => {
+    try{
+      if(b.ids.length) await inboxCall(b.k.id, { op:'ack', owner:b.k.owner, ids:b.ids });
+      const me = db.workers.find(w => w.id === b.me.id);
+      if(sync.cfg === cfg && me && !me.off && me.n === b.me.n) await openInbox(me, b.k);
+    }catch(e){}
+  }));
 }
-/* فتح الصندوق ونشر التسعيرات للعامل (بس إذا تغيّرت) */
-async function openInbox(k){
-  const prices = activePrices().map(p => p.v), sig = JSON.stringify([k.id, prices]);
-  if(sync.wSig === sig) return 200;
-  const r = await inboxCall(k.id, { op:'open', owner:k.owner, profile: await syncSeal(k.key, k.id, { txs:[], prices }) });
-  if(r.status === 200) sync.wSig = sig;
+/* فتح الصندوق ونشر اسم العامل والتسعيرات والأسماء إله (بس إذا تغيّرت) */
+async function openInbox(me, k){
+  const pf = { txs:[], wid:me.id, name:me.name, prices: activePrices().map(p => p.v), people: pickable('expense').slice(0, 40).map(p => [p.id, p.name.slice(0, 40)]) };
+  const sig = k.id + JSON.stringify(pf);
+  if(sync.wSig[me.id] === sig) return 200;
+  const r = await inboxCall(k.id, { op:'open', owner:k.owner, profile: await syncSeal(k.key, k.id, pf) });
+  if(r.status === 200) sync.wSig[me.id] = sig;
   return r.status;
 }
 /* لوحة المدير: باركود العامل */
 async function showWorkerQr(){
-  const cfg = sync.cfg, still = () => sync.cfg === cfg && state.qrTab === 'worker';
-  if(!db.wk){ db.wk = 1; save(); }
-  const wk = db.wk;
-  if(sync.wQr && sync.wQr.wk === wk && sync.wQr.cfg === cfg) return drawQr(sync.wQr.link);
+  const list = activeWorkers();
+  if(state.wid !== '' && !list.some(w => w.id === state.wid)) state.wid = list.length ? list[0].id : '';
+  const me = list.find(w => w.id === state.wid), cfg = sync.cfg;
+  $('#wChips').innerHTML = list.length ? list.map(w => `<button class="chip ${w === me ? 'active' : ''}" data-wid="${esc(w.id)}">👷 ${esc(w.name)}</button>`).join('') + `<button class="chip ${me ? '' : 'active'}" data-wid="">＋ عامل جديد</button>` : '';
+  $('#wCreate').hidden = !!me; $('#wActs').hidden = !me;
+  const inp = $('#wName'), who = me ? me.id : '';
+  if(inp.dataset.wid !== who || (me && document.activeElement !== inp)){ inp.dataset.wid = who; inp.value = me ? me.name : ''; }
+  $('#qrHint').textContent = me
+    ? '«' + me.name + '» بيفتح البرنامج على جواله وبيضغط «دخول بمسح QR». بيسجّل دخل ومصروف بس، وكل حركة بتنكتب باسمه. بلا حذف ولا تقارير ولا إعدادات.'
+    : 'اكتب اسم العامل واعمل باركوده. كل حركة بيسجّلها بتنكتب باسمه لحالها.';
+  if(!me){ $('#syncQr').innerHTML = ''; $('#syncLink').value = ''; sync.qrFor = ''; return; }
+  const key = me.id + ':' + me.n, still = () => sync.cfg === cfg && state.qrTab === 'worker' && state.wid === me.id;
+  if(sync.wQr && sync.wQr.key === key && sync.wQr.cfg === cfg) return drawQr(sync.wQr.link);
   $('#syncQr').innerHTML = '<p class="hint">⏳ لحظة…</p>'; $('#syncLink').value = ''; sync.qrFor = '';
   let st = 0, k = null;
-  try{ k = await workerKeys(cfg.secret, wk); st = await openInbox(k); }catch(e){}
-  if(!still() || db.wk !== wk) return;
-  if(st === 200){ sync.wQr = { wk, cfg, link: SYNC_HOME + '/#worker=' + k.w }; drawQr(sync.wQr.link); }
-  else $('#syncQr').innerHTML = '<p class="hint">باركود العامل بدّه نت أول مرة. تأكد من الاتصال وارجع اكبس عليه.</p>';
+  try{ k = await workerKeys(cfg.secret, me); st = await openInbox(me, k); }catch(e){}
+  if(!still()) return;
+  if(st === 200){ sync.wQr = { key, cfg, link: SYNC_HOME + '/#worker=' + k.w }; drawQr(sync.wQr.link); }
+  else $('#syncQr').innerHTML = '<p class="hint">باركود العامل بدّه نت أول مرة. تأكد من الاتصال وارجع اكبس على اسمه.</p>';
+}
+function setWorker(w){ db.workers = mergeWorkers(db.workers.filter(x => x.id !== w.id), [Object.assign(w, { updated: Date.now() })]); save(); renderAll(); }
+function createWorker(){
+  const name = $('#wName').value.trim();
+  if(!name){ $('#wName').focus(); return; }
+  const id = 'w' + uid().replace(/[^A-Za-z0-9]/g, '');
+  document.activeElement.blur(); state.wid = id; setWorker({ id, name, n:1, off:false });
+}
+function renameWorker(){
+  const me = activeWorkers().find(w => w.id === $('#wName').dataset.wid), name = $('#wName').value.trim();
+  if(me && name && name !== me.name) setWorker(Object.assign({}, me, { name }));
 }
 function drawQr(link){
   $('#syncLink').value = link;
   if(sync.qrFor !== link){ sync.qrFor = link; $('#syncQr').innerHTML = syncQrSvg(link); }
 }
-async function rotateWorker(){
-  const cfg = sync.cfg, btn = $('#wRotate');
-  if(!twoTap(btn, 'اكبس كمان مرة: أجهزة العمال بتوقف')) return;
+/* إلغاء باركود العامل: مع حذفه، أو مع باركود جديد لنفس الاسم */
+async function rotateWorker(btn, off){
+  const cfg = sync.cfg, me = activeWorkers().find(w => w.id === state.wid);
+  if(!me || !twoTap(btn, off ? 'أكيد؟ اكبس كمان مرة' : 'القديم بيوقف، اكبس كمان')) return;
   btn.disabled = true;
   try{
     await waitIdle();
     if(await syncNow('rotate') !== 'synced') throw new Error('offline');   // أول شي منسحب اللي بالصندوق
-    const k = await workerKeys(cfg.secret, db.wk), r = await inboxCall(k.id, { op:'close', owner:k.owner });
+    const k = await workerKeys(cfg.secret, me), r = await inboxCall(k.id, { op:'close', owner:k.owner });
     if(r.status !== 200 && r.status !== 410 && r.status !== 404) throw new Error('close');
-    db.wk++; save(); renderSyncPanel();
+    const now = db.workers.find(w => w.id === me.id) || me;
+    setWorker(Object.assign({}, now, off ? { off:true } : { n: me.n + 1 }));
   }catch(e){ toast('ما زبطت، تأكد من النت وجرّب مرة تانية'); }
   finally{ btn.disabled = false; }
 }
 
 /* ---- جهاز العامل ---- */
 const WORKER_KEY = 'mizan.worker';
-let wk = null, wBusy = false;   // { w, prices, txs:[{id, amount, note, date, created, sent}], closed }
+let wk = null, wBusy = false;   // { w, wid, name, prices, people:[[id, name]], txs:[{id, type, amount, person, note, date, created, sent}], notes, closed }
 try{ const x = JSON.parse(localStorage.getItem(WORKER_KEY) || 'null'); if(x && SYNC_SECRET_RE.test(x.w)) wk = x; }catch(e){}
 function wSave(){
   const old = Date.now() - 2 * 864e5;
   wk.txs = wk.txs.filter(t => !t.sent || t.created > old);
+  wk.notes = (wk.notes || []).slice(-150);   // لتوقّع الملاحظة
   try{ localStorage.setItem(WORKER_KEY, JSON.stringify(wk)); }catch(e){ toast('تعذّر الحفظ — مساحة التخزين ممتلئة'); }
 }
 async function joinWorker(w){
@@ -1991,16 +2080,29 @@ async function joinWorker(w){
   try{
     const d = await syncDerive(w), r = await inboxCall(d.roomId, { op:'info' });
     if(r.status !== 200){ toast(r.status === 404 || r.status === 410 ? 'هالباركود ملغي، اطلب واحد جديد من المدير' : 'صار خطأ، جرّب بعد شوي'); return false; }
-    const prices = (await syncOpen(d.key, d.roomId, r.json.profile)).prices || [];
+    const pf = await syncOpen(d.key, d.roomId, r.json.profile);
     /* جهاز المدير نفسه: ما منحوّله إلا إذا طلع سجله من عليه، حتى ما يضل قدّام العامل */
     if(sync.cfg){ toast('هالجهاز داخل كمدير. سجّل خروج أول، وبعدها امسح باركود العامل'); return false; }
-    wk = { w, prices, txs:[], closed:false }; wSave();
+    const same = wk && wk.wid === pf.wid;   // باركود جديد لنفس العامل: حركاته بتضل معه
+    wk = { w, txs: same ? wk.txs : [], notes: same ? wk.notes : [], closed:false }; wProfile(wk, pf); wSave();
   }catch(e){ toast('أول دخول بدّه نت. تأكد من الاتصال'); return false; }
-  hideAuth(); closeSheet(); renderWorker(); return true;
+  hideAuth(); closeSheet(); renderWorker(); flushWorker(); return true;
 }
-function addWorkerTx(amount, note){
-  wk.txs.push({ id: uid() + uid().slice(-5), amount, note, date: todayStr(), created: Date.now(), sent:false });
+function wProfile(me, p){ me.wid = p.wid || 'w1'; me.name = p.name || 'العامل'; me.prices = p.prices || []; me.people = p.people || []; }
+function addWorkerTx(type, amount, note, person){
+  const now = Date.now();
+  wk.txs.push({ id: uid() + uid().slice(-5), type, amount, note, person, date: todayStr(), created: now, sent:false });
+  if(note) wk.notes = (wk.notes || []).concat({ note, type, created: now });
   wSave(); renderWorker(); flushWorker();
+}
+/* المبلغ المكتوب: دخل أو مصروف حسب الزر */
+function addTyped(type){
+  const v = parseFloat(normalizeNum($('#wAmount').value));
+  if(!v || v <= 0){ $('#wAmount').focus(); return; }
+  document.activeElement.blur();
+  const note = $('#wNote').value.trim(), person = state.wPerson || '';
+  $('#wAmount').value = $('#wNote').value = ''; state.wPerson = '';
+  addWorkerTx(type, v, note, person);
 }
 async function flushWorker(){
   if(!wk || wBusy) return;
@@ -2010,14 +2112,14 @@ async function flushWorker(){
     const d = await syncDerive(me.w);
     for(;;){
       const batch = me.txs.filter(t => !t.sent).slice(0, 50);
-      const items = await Promise.all(batch.map(async t => ({ id: t.id, blob: await syncSeal(d.key, d.roomId, { txs:[{ amount:t.amount, note:t.note, date:t.date, created:t.created }] }) })));
+      const items = await Promise.all(batch.map(async t => ({ id: t.id, blob: await syncSeal(d.key, d.roomId, { txs:[{ type:t.type || 'income', person:t.person || '', amount:t.amount, note:t.note, date:t.date, created:t.created }] }) })));
       const r = await inboxCall(d.roomId, items.length ? { op:'add', items } : { op:'info' });
       if(wk !== me) return;
       if(r.status === 410 || r.status === 404){ me.closed = true; break; }
       if(r.status !== 200) throw new Error('HTTP ' + r.status);
       me.closed = false; me.ok = true;
       batch.forEach(t => { t.sent = true; });
-      if(!items.length){ me.prices = (await syncOpen(d.key, d.roomId, r.json.profile)).prices || me.prices; break; }
+      if(!items.length){ wProfile(me, await syncOpen(d.key, d.roomId, r.json.profile)); break; }
       wSave();
     }
   }catch(e){ me.ok = false; }
@@ -2028,17 +2130,26 @@ function renderWorker(){
   document.body.classList.toggle('worker', !!wk);
   if(!wk) return;
   const today = wk.txs.filter(t => t.date === todayStr()), left = wk.txs.filter(t => !t.sent).length;
-  $('#wDay').innerHTML = moneyHTML(today.reduce((s,t) => s + t.amount, 0), 'SYP');
+  const sum = out => today.filter(t => (t.type === 'expense') === out).reduce((s,t) => s + t.amount, 0);
+  $('#wHi').textContent = '👷 ' + (wk.name || 'العامل') + ' · اليوم';
+  $('#wDay').innerHTML = '<span>دخل ' + moneyHTML(sum(false), 'SYP') + '</span><span>مصروف ' + moneyHTML(sum(true), 'SYP') + '</span>';
+  $('#wPeople').hidden = wk.closed || !(wk.people || []).length;
+  $('#wPeople').innerHTML = (wk.people || []).map(p => `<button type="button" class="chip ${p[0] === state.wPerson ? 'active' : ''}" data-p="${esc(p[0])}">${esc(p[1])}</button>`).join('');
+  renderWSugs();
   $('#wPrices').innerHTML = wk.closed ? '' : wk.prices.map(v => `<button class="price" data-v="${Number(v)}" dir="ltr">${new Intl.NumberFormat('en-US').format(Number(v))}</button>`).join('');
   const st = $('#wStatus');
   st.className = 'w-st' + (wk.closed ? ' bad' : '');
   st.textContent = wk.closed ? '⛔ المدير لغى هالباركود. اطلب منه باركود جديد.' + (left ? ' في ' + left + ' حركة ما انبعتت.' : '')
     : left ? (navigator.onLine ? '⏳ عم تنبعت ' : '📴 بدون نت، محفوظة وبتنبعت لحالها: ') + left + ' حركة' : '✅ كله مبعوت للمدير';
-  $('#wAdd').disabled = wk.closed;
-  $('#wList').innerHTML = today.slice().reverse().map(t => `<div class="tx"><span class="tx-ico">${t.sent ? '✅' : '⏳'}</span>
-    <span class="tx-main"><span class="tx-title">${esc(t.note || 'دخل')}</span><span class="tx-sub">${new Date(t.created).toLocaleTimeString('ar-SY-u-nu-latn', { hour:'numeric', minute:'2-digit' })}</span></span>
-    <span class="tx-amt in">${moneyHTML(t.amount, 'SYP', '+')}</span></div>`).join('');
+  $('#wAdd').disabled = $('#wOut').disabled = wk.closed;
+  $('#wList').innerHTML = today.slice().reverse().map(t => {
+    const out = t.type === 'expense', p = (wk.people || []).find(x => x[0] === t.person), kind = out ? 'مصروف' : 'دخل';
+    return `<div class="tx"><span class="tx-ico">${t.sent ? '✅' : '⏳'}</span>
+    <span class="tx-main"><span class="tx-title">${esc([p && p[1], t.note || kind].filter(Boolean).join(' · '))}</span><span class="tx-sub">${kind} · ${new Date(t.created).toLocaleTimeString('ar-SY-u-nu-latn', { hour:'numeric', minute:'2-digit' })}</span></span>
+    <span class="tx-amt ${out ? 'out' : 'in'}">${moneyHTML(t.amount, 'SYP', out ? '−' : '+')}</span></div>`;
+  }).join('');
 }
+function renderWSugs(){ $('#wSugs').innerHTML = suggestNotes($('#wNote').value, 'expense', wk.notes || []).map(n => `<button type="button" data-note="${esc(n)}">${esc(n)}</button>`).join(''); }
 function flash(b){ if(b){ b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 250); } }
 
 async function syncJoinFromHash(){
@@ -2078,7 +2189,7 @@ async function enterLedger(secret, phone, own){
   if(guest) applyDocToDb(mergeDocs(docFromDb(), guest));
   save();
   if(guest) localStorage.removeItem(KEY);
-  state.month = monthKey(new Date()); state.qrTab = 'manager'; sync.wSig = ''; sync.wQr = null;
+  state.month = monthKey(new Date()); state.qrTab = 'manager'; state.wid = null; sync.wSig = {}; sync.wQr = null;
   hideAuth(); closeSheet(); applyTheme(); renderAll(); setView('home');
   const r = await syncNow('join');
   if(r === 'synced') toast('أهلاً، سجلّك جاهز ✅ ' + db.txs.length + ' عملية');
@@ -2102,7 +2213,9 @@ async function leaveLedger(msg){
 
 /* ================= تثبيت كتطبيق ================= */
 let installEvt = null;   // أندرويد وكمبيوتر: المتصفح بيعطينا نافذة تثبيت جاهزة. آيفون: خطوات يدوية.
-function isInstalled(){ return navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
+const IN_APK = /MasareefApp/.test(navigator.userAgent);   // جوا تطبيق أندرويد (مجلد android)
+function isInstalled(){ return IN_APK || navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
+function isAndroid(){ return /Android/.test(navigator.userAgent); }
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
 function renderInstall(){
   const off = isInstalled();
@@ -2111,35 +2224,27 @@ function renderInstall(){
   $('#instBar').hidden = off || !!localStorage.getItem('mizan.noinst');
 }
 async function installApp(){
-  if(installEvt){
+  if(installEvt && !isAndroid()){
     const e = installEvt; installEvt = null;
     e.prompt();
     const c = await e.userChoice;
-    /* شاومي ممكن تمنع الأيقونة بصمت بعد الموافقة: إذا ما وصل خبر التثبيت منعرض الحل */
-    if(c && c.outcome === 'accepted'){ clearTimeout(instWait); instWait = setTimeout(() => installHelp(true), 25000); }
     renderInstall(); return;
   }
-  installHelp(false);
-}
-let instWait = 0;
-const ANDROID_FIX = 'إذا ما ظهرت الأيقونة على شاومي أو ريدمي: افتح إعدادات الجوال ← التطبيقات ← Chrome ← الأذونات الأخرى، وفعّل «اختصارات الشاشة الرئيسية»، وارجع ثبّت.';
-function installHelp(failed){
-  const ua = navigator.userAgent, android = /Android/.test(ua);
-  const other = android && (!/Chrome\//.test(ua) || /MiuiBrowser|SamsungBrowser|HuaweiBrowser|UCBrowser|OPR\/|EdgA|; wv\)|FBA[NV]|Instagram/.test(ua));
   const share = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
   $('#instSteps').innerHTML = (isIOS()
     ? ['١. افتح هالرابط بـ Safari: <b dir="ltr">' + location.host + '</b>', '٢. اضغط زر المشاركة ' + share + ' (إذا ما بيّن، اضغط ⋯ أول)', '٣. اختار «إضافة إلى الشاشة الرئيسية» <span dir="ltr">(Add to Home Screen)</span>', '٤. اضغط «إضافة»']
-    : other
-    ? ['١. هالمتصفح ممكن ما يثبّت البرنامج. <a class="btn" style="display:inline-flex;margin:8px 0" href="intent://' + location.host + '/#Intent;scheme=https;package=com.android.chrome;end">افتحه بـ Chrome</a>', '٢. من Chrome اضغط «تثبيت»، أو القائمة ⋮ ثم «إضافة إلى الشاشة الرئيسية»', '٣. أكّد التثبيت']
+    : isAndroid()
+    /* أندرويد: ملف تطبيق مباشر، لأن التثبيت من المتصفح ما بيزبط على كل الأجهزة (شاومي مثلاً) */
+    ? ['<a class="btn primary" style="display:flex;margin-bottom:14px" href="masareef.apk" download="masareef.apk">⬇️ تنزيل التطبيق (أندرويد)</a>', '١. افتح الملف <b dir="ltr">masareef.apk</b> بعد ما ينزل', '٢. إذا طلب إذن «مصادر غير معروفة»، اسمح للمتصفح وارجع كبسة', '٣. اضغط «تثبيت». إذا طلع تحذير من Google، اختار «تثبيت على أي حال»', '٤. افتح التطبيق وادخل بمسح الباركود مرة وحدة']
     : ['١. افتح قائمة المتصفح ⋮', '٢. اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', '٣. أكّد التثبيت']
   ).map(s => '<li>' + s + '</li>').join('');
-  $('#instNote').textContent = !isIOS() ? (android ? (failed ? 'لسا ما وصل تأكيد التثبيت. ' : '') + ANDROID_FIX : '') : wk ? 'بعد التثبيت افتحه من الأيقونة، وامسح باركود العامل مرة وحدة.' : sync.cfg
+  $('#instNote').textContent = !isIOS() ? (isAndroid() ? 'التطبيق خفيف، وبيشتغل على أندرويد 5 وأعلى. وتحديثات البرنامج بتوصل لحالها.' : '') : wk ? 'بعد التثبيت افتحه من الأيقونة، وامسح باركود العامل مرة وحدة.' : sync.cfg
     ? 'أول ما تفتح الأيقونة رح يطلب منك تدخل مرة وحدة، لأن الآيفون بيفصل بيانات التطبيق عن Safari. ادخل بالرقم وكلمة السر، وبيرجع سجلّك كله.'
     : (db.txs.length ? '⚠️ عندك حركات بدون حساب، والآيفون ما بينقلها للأيقونة. قبل التثبيت اعمل حساب من الإعدادات، وبعدها ادخل فيه من الأيقونة.' : 'بعد التثبيت افتحه من الأيقونة، واعمل حسابك أو ادخل من هنيك.');
   $('#inst').classList.add('show');
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
-window.addEventListener('appinstalled', () => { installEvt = null; clearTimeout(instWait); $('#inst').classList.remove('show'); localStorage.setItem('mizan.noinst', '1'); renderInstall(); toast('تثبّت البرنامج ✅'); });
+window.addEventListener('appinstalled', () => { installEvt = null; localStorage.setItem('mizan.noinst', '1'); renderInstall(); toast('تثبّت البرنامج ✅'); });
 
 /* ================= الحساب: رقم هاتف + كلمة سر ================= */
 function normPhone(s){
@@ -2292,6 +2397,8 @@ $('#pAdd').addEventListener('click', () => openPerson(null));
 $('#pClose').addEventListener('click', closeSheet);
 $('#pSave').addEventListener('click', savePerson);
 $('#pDel').addEventListener('click', deletePerson);
+$('#workSpan').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.workSpan = b.dataset.span; renderWork(); } });
+$('#rWork').addEventListener('click', e => { const x = e.target.closest('.tx'); if(x) return openSheet(db.txs.find(t => t.id === x.dataset.id)); const b = e.target.closest('[data-work]'); if(b){ state.workOpen = state.workOpen === b.dataset.work ? null : b.dataset.work; renderWork(); } });
 $('#noteSpan').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.noteSpan = b.dataset.span; renderNotes(); } });
 $('#rNotes').addEventListener('click', e => {
   const x = e.target.closest('.tx');
@@ -2383,16 +2490,21 @@ $('#authSkip').addEventListener('click', () => { localStorage.setItem('mizan.ski
 $('#passBtn').addEventListener('click', () => showAuth(sync.cfg.phone ? 'password' : 'register'));
 $('#scanBtn').addEventListener('click', openScan);
 $('#qrTab').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.qrTab = b.dataset.qr; renderSyncPanel(); } });
-$('#wRotate').addEventListener('click', rotateWorker);
+$('#wRotate').addEventListener('click', () => rotateWorker($('#wRotate'), false));
+$('#wDel').addEventListener('click', () => rotateWorker($('#wDel'), true));
+$('#wCreate').addEventListener('click', createWorker);
+$('#wName').addEventListener('change', renameWorker);
+$('#wName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); if($('#wName').dataset.wid) $('#wName').blur(); else createWorker(); } });
+$('#wChips').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.wid = b.dataset.wid; showWorkerQr(); if(!state.wid) $('#wName').focus(); } });
 $('#wPrices').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
-  const v = b.dataset.v; addWorkerTx(Number(v), ''); flash($('#wPrices [data-v="' + v + '"]'));
+  const v = b.dataset.v; addWorkerTx('income', Number(v), '', ''); flash($('#wPrices [data-v="' + v + '"]'));
 });
-$('#wAdd').addEventListener('click', () => {
-  const v = parseFloat(normalizeNum($('#wAmount').value));
-  if(!v || v <= 0){ $('#wAmount').focus(); return; }
-  addWorkerTx(v, $('#wNote').value.trim()); $('#wAmount').value = $('#wNote').value = ''; document.activeElement.blur();
-});
+$('#wAdd').addEventListener('click', () => addTyped('income'));
+$('#wOut').addEventListener('click', () => addTyped('expense'));
+$('#wNote').addEventListener('input', renderWSugs);
+$('#wSugs').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ $('#wNote').value = b.dataset.note; renderWSugs(); } });
+$('#wPeople').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.wPerson = state.wPerson === b.dataset.p ? '' : b.dataset.p; renderWorker(); } });
 $('#wExit').addEventListener('click', () => {
   if(wk.txs.some(t => !t.sent) && !wk.closed){ toast('في حركات لسا ما انبعتت، افتح النت أول'); return; }
   if(!twoTap($('#wExit'), 'اكبس كمان مرة للخروج')) return;
@@ -2437,6 +2549,7 @@ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().c
 
 /* sync: ربط من الرابط (باركود) ثم مزامنة دورية والصفحة ظاهرة */
 renderSyncPanel();
+if(IN_APK || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 4) document.documentElement.classList.add('lite');
 renderWorker();
 if(!wk && !sync.cfg && !localStorage.getItem('mizan.skip') && !/sync=|worker=/.test(location.hash)) showAuth('login');
 syncJoinFromHash().then(joined => { if(wk) flushWorker(); else if(!joined && sync.cfg) syncNow('init'); else if(!joined && !sync.cfg && !localStorage.getItem('mizan.skip')) showAuth('login'); });

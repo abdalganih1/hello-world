@@ -85,7 +85,8 @@ export class SyncRoom {
     }
     if(x.owner !== await sha(b.owner)) return J(403, { error: 'forbidden' });
     if(x.closed) return J(410, { error: 'closed' });
-    if(b.op === 'pull') return J(200, { items: x.items });
+    /* نسخة قديمة عند المدير (بلا v:2) بتحسب المصروف دخل، فمنخلي الحركات ناطرة لحد ما تتحدّث */
+    if(b.op === 'pull') return J(200, { items: b.v === 2 ? x.items : [] });
     if(b.op === 'ack') { const ids = new Set(b.ids); await s.put('box', Object.assign({}, x, { items: x.items.filter(i => !ids.has(i.id)) })); return J(200, { ok: true }); }
     await s.put('box', { owner: x.owner, profile: '', closed: true, items: [] });
     return J(200, { ok: true });

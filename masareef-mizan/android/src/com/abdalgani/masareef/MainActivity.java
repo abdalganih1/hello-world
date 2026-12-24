@@ -1,0 +1,136 @@
+package com.abdalgani.masareef;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+import java.io.OutputStream;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** نافذة خفيفة للموقع: بتستعمل WebView الموجود بالجوال، فالملف صغير وتحديثات البرنامج بتوصل من الموقع لحالها. */
+public class MainActivity extends Activity {
+    private static final String HOST = "masareef-mizan.pages.dev", HOME = "https://" + HOST + "/";
+    private static final int CAMERA = 1, PICK = 2, SAVE = 3, MIN_WEBVIEW = 80;
+    private WebView web;
+    private PermissionRequest cameraAsk;
+    private ValueCallback<Uri[]> picking;
+    private String saving;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.setBackgroundColor(0xFFF4F6F8);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setTextZoom(100);
+        String ua = s.getUserAgentString();
+        s.setUserAgentString(ua + " MasareefApp/1");
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void save(final String name, final String text) {
+                runOnUiThread(new Runnable() { @Override public void run() { askWhereToSave(name, text); } });
+            }
+        }, "MasareefApp");
+        web.setWebViewClient(new WebViewClient() {
+            @SuppressWarnings("deprecation")
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (ours(Uri.parse(url))) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { /* ما في برنامج بيفتحه */ }
+                return true;
+            }
+            @SuppressWarnings("deprecation")
+            @Override public void onReceivedError(WebView v, int code, String text, String url) {
+                if (Build.VERSION.SDK_INT < 23) offline();
+            }
+            @Override public void onReceivedError(WebView v, WebResourceRequest q, WebResourceError e) {
+                if (q.isForMainFrame()) offline();
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest ask) {
+                boolean video = false;
+                for (String r : ask.getResources()) video |= PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r);
+                if (!video || !ours(ask.getOrigin())) { ask.deny(); return; }
+                if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { grant(ask); return; }
+                cameraAsk = ask;
+                requestPermissions(new String[] { Manifest.permission.CAMERA }, CAMERA);
+            }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams p) {
+                if (picking != null) picking.onReceiveValue(null);
+                picking = done;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
+                } catch (Exception e) { picking = null; return false; }
+                return true;
+            }
+        });
+        Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(ua);
+        if (m.find() && Integer.parseInt(m.group(1)) < MIN_WEBVIEW) {
+            page("لازم تحديث صغير", "محرّك العرض بهالجوال قديم. حدّث «Android System WebView» من متجر Play وارجع افتح التطبيق.",
+                "https://play.google.com/store/apps/details?id=com.google.android.webview", "فتح المتجر");
+        } else open(getIntent());
+    }
+
+    private static boolean ours(Uri u) { return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost()); }
+    private static void grant(PermissionRequest ask) { ask.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); }
+
+    private void open(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        web.loadUrl(ours(u) ? u.toString() : HOME);
+    }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getData() != null) open(i); }
+
+    private void offline() { page("ما في نت", "أول مرة بس بدّه نت ليحمّل البرنامج. بعدها بيشتغل بدون نت.", HOME, "جرّب مرة تانية"); }
+    private void page(String title, String text, String url, String button) {
+        web.loadDataWithBaseURL(null, "<!doctype html><html dir=rtl lang=ar><meta name=viewport content='width=device-width'><body style='font:17px/1.8 sans-serif;padding:22vh 24px 0;text-align:center;background:#f4f6f8;color:#0f172a'><h2>"
+            + title + "</h2><p>" + text + "</p><a href='" + url + "' style='display:block;margin-top:24px;padding:14px;border-radius:14px;background:#0f766e;color:#fff;font-weight:bold;text-decoration:none'>" + button + "</a>", "text/html", "utf-8", null);
+    }
+
+    private void askWhereToSave(String name, String text) {
+        saving = text;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
+        } catch (Exception e) { saving = null; say("ما في برنامج ملفات على هالجوال"); }
+    }
+    private void say(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        Uri u = result == RESULT_OK && data != null ? data.getData() : null;
+        if (code == PICK && picking != null) { picking.onReceiveValue(u == null ? null : new Uri[] { u }); picking = null; }
+        if (code == SAVE) {
+            if (u != null && saving != null) {
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(saving.getBytes("UTF-8")); say("انحفظ الملف ✅"); }
+                catch (Exception e) { say("ما انحفظ الملف"); }
+            }
+            saving = null;
+        }
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        if (code != CAMERA || cameraAsk == null) return;
+        if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) grant(cameraAsk); else cameraAsk.deny();
+        cameraAsk = null;
+    }
+    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { moveTaskToBack(true); }
+}
