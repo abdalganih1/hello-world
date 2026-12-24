@@ -4,4 +4,4 @@ set -e
 cd "$(dirname "$0")"
 rm -rf dist && cp -r public dist && cp sync/worker.js dist/_worker.js
 (cd sync && npx -y wrangler@4 deploy)
-npx -y wrangler@4 pages deploy --branch main
+npx -y wrangler@4 pages deploy --branch main --commit-dirty=true

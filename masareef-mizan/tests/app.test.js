@@ -1,84 +1,133 @@
-/* تشغيل: node tests/app.test.js [URL]   (بدون URL بيشغّل نسخة public محلياً) */
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const PUB = path.join(__dirname, '../public');
-const shots = process.env.SHOTS;
+/* node tests/app.test.js [URL]   بدون URL: بيشغّل public مع خادم المزامنة الحقيقي على تخزين وهمي.
+   مع URL: نفس الفحص على الموقع المنشور برقم تجريبي عشوائي، وبينحذف حسابه بالآخر. */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
+const PUB = path.join(__dirname, '../public'), shots = process.env.SHOTS;
+async function localServer(){
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mz-')), 'w.mjs');
+  fs.copyFileSync(path.join(__dirname, '../sync/worker.js'), f);
+  const W = await import(f), rooms = new Map();
+  const mk = () => { const m = new Map(), s = { get: async k => m.get(k), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async k => m.delete(k), setAlarm: async () => {}, transaction: fn => fn(s) };
+    return new W.SyncRoom({ storage: s, blockConcurrencyWhile: fn => fn() }, {}); };
+  const env = { ROOM: { getByName: n => { if(!rooms.has(n)) rooms.set(n, mk()); return rooms.get(n); } },
+    ASSETS: { fetch: async r => { const u = new URL(r.url).pathname, p = path.join(PUB, u === '/' ? 'index.html' : u);
+      if(!fs.existsSync(p)) return new Response('', { status: 404 });
+      return new Response(fs.readFileSync(p), { headers: { 'content-type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' } }); } } };
+  const srv = http.createServer(async (q, s) => {
+    const ch = []; for await (const c of q) ch.push(c);
+    const r = await W.default.fetch(new Request('http://localhost' + q.url, { method: q.method, headers: { 'content-type': 'x' }, body: ch.length ? Buffer.concat(ch) : undefined }), env, {});
+    s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
+  });
+  await new Promise(ok => srv.listen(0, ok));
+  return { srv, base: 'http://localhost:' + srv.address().port + '/' };
+}
 (async () => {
-  let base = process.argv[2], srv;
-  if(!base){
-    srv = http.createServer((q, s) => {
-      const f = path.join(PUB, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
-      if(!fs.existsSync(f)){ s.writeHead(404); return s.end(); }
-      s.writeHead(200, {'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'}); s.end(fs.readFileSync(f));
-    }).listen(0);
-    base = 'http://localhost:' + srv.address().port + '/';
-  }
+  const L = process.argv[2] ? { base: process.argv[2] } : await localServer(), base = L.base, live = !L.srv;
   const b = await chromium.launch(), errs = [];
-  const device = async () => {
-    const c = await b.newContext({ viewport:{width:390,height:844}, deviceScaleFactor: 2 });
-    const p = await c.newPage();
+  let answer = '', yes = true;
+  const device = async (url = base) => {
+    const c = await b.newContext({ viewport:{width:390,height:844}, deviceScaleFactor: 2 }), p = await c.newPage();
+    p.setDefaultTimeout(12000);
     p.on('pageerror', e => errs.push(e.message));
-    p.on('dialog', d => d.type() === 'prompt' ? d.accept('زبون تجريبي') : d.accept());
-    return p;
+    p.on('dialog', d => d.type() === 'prompt' ? d.accept(answer) : yes ? d.accept() : d.dismiss());
+    await p.goto(url); return p;
   };
-  const shot = (p, n) => shots ? p.waitForTimeout(350).then(() => p.screenshot({ path: path.join(shots, n + '.png') })) : null;
-  const p = await device();
-  await p.goto(base);
-  const add = async (type, amount, { cur='SYP', person, isNew, cat }={}) => {
-    await p.click('#fab'); await p.click(`#typeSeg [data-type=${type}]`);
-    await p.fill('#fAmount', String(amount)); await p.click(`#curSeg [data-cur=${cur}]`);
-    if(isNew) await p.click('#personChips [data-new]');
+  const shot = (p, n) => shots ? p.waitForTimeout(2500).then(() => p.screenshot({ path: path.join(shots, n + '.png') })) : null;
+  const count = p => p.evaluate(() => db.txs.length);
+  const synced = p => p.waitForFunction(() => sync.cfg && sync.lastOk && !sync.busy && sync.okVer === sync.ver);
+  const view = (p, v) => p.click(`.bottomnav [data-view=${v}]`);
+  const closed = async p => { await p.waitForSelector('#sheet:not(.show)', { state:'attached' }); await p.waitForTimeout(320); };
+  const add = async (p, type, amount, { person, note }={}) => {
+    await p.click('#fab'); await p.click(`#typeSeg [data-type=${type}]`); await p.fill('#fAmount', String(amount));
     if(person) await p.click(`#personChips .chip:text-is("${person}")`);
-    if(cat) await p.click(`#catChips [data-cat=${cat}]`);
-    await p.click('#saveBtn'); await p.waitForSelector('#sheet:not(.show)', { state:'attached' }); await p.waitForTimeout(300);
+    if(note) await p.fill('#fNote', note);
+    await p.click('#saveBtn'); await closed(p);
   };
-  await add('deposit', 1000000);
-  await add('income', 500000);
-  await add('income', 100, { cur:'USD' });
-  await add('expense', 200000);
-  await add('draw', 150000, { person:'عمار' });
-  await add('draw', 20, { cur:'USD', person:'محمد' });
-  await add('debt', 300000, { isNew:true });
-  await add('pay', 100000, { person:'زبون تجريبي' });
-  // موظف براتب
-  await p.click('[data-view=people]'); await p.click('#pTab [data-tab=employee]'); await p.click('#pAdd');
-  await p.fill('#pName', 'موظف تجريبي'); await p.fill('#pSalary', '900000'); await p.selectOption('#pSalaryCur', 'SYP'); await p.click('#pSave');
-  await p.waitForTimeout(300); await p.click('[data-view=home]');
-  await add('emp', 250000, { person:'موظف تجريبي', cat:'advance' });
+  const login = async (p, phone, pass, mode) => {
+    if(mode === 'register') await p.click('#authSwap');
+    await p.fill('#aPhone', phone); await p.fill('#aPass', pass); if(mode === 'register') await p.fill('#aPass2', pass);
+    await p.click('#authGo');
+  };
+  const rnd = () => '999' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');   // مفتاح دولة غير مستعمل
+  const phone1 = rnd(), phone2 = rnd();
 
-  const r = await p.evaluate(() => ({ cash: drawerCash(), due: totalDue(), m: monthTxs(state.month),
-    inc: sumBy(monthTxs(state.month),'income','SYP'), out: sumBy(monthTxs(state.month),'expense','SYP'), drw: sumBy(monthTxs(state.month),'draw','SYP'),
-    left: salaryLeft(db.people.find(x => x.salary), state.month) }));
-  assert.deepEqual(r.cash, { SYP: 1000000, USD: 80 });      // 1000+500−200−150+100−250 ألف
-  assert.deepEqual(r.due, { SYP: 200000, USD: 0 });
-  assert.equal(r.inc, 500000 + 1200000 + 100000); assert.equal(r.out, 450000); assert.equal(r.drw, 150000 + 240000);
-  assert.equal(r.left, 650000);
-  await shot(p, 'home');
-  await p.click('#fab'); await p.click('#typeSeg [data-type=draw]');
-  await p.fill('#fAmount', '5000'); await p.click('#saveBtn');
-  assert.equal(await p.evaluate(() => db.txs.length), 9, 'السحب بلا اسم لازم ينرفض'); await shot(p, 'draw');
-  await p.click('#closeSheet'); await p.waitForTimeout(300);
-  await p.click('[data-view=people]'); await p.click('#pTab [data-tab=draw]'); await shot(p, 'people');
-  await p.click('#pTab [data-tab=customer]'); await p.click('#pList .tx'); await shot(p, 'customer');
-  await p.click('#pDel'); assert.equal(await p.evaluate(() => db.people.filter(x => x.archived).length), 0, 'عميل عليه دين ما بينحذف');
-  await p.click('#pClose'); await p.waitForTimeout(300); await p.click('[data-view=reports]'); await shot(p, 'reports');
-  await p.reload(); assert.equal(await p.evaluate(() => db.txs.length), 9);
-  for(const v of ['home','people','reports','settings']){ await p.click(`.bottomnav [data-view=${v}]`); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v + ' overflow'); }
-  // دمج الأسماء متناظر
-  assert(await p.evaluate(() => { const x = { txs:[], people:[{id:'a',name:'1',updated:5}] }, y = { txs:[], people:[{id:'a',name:'2',updated:5}] };
-    return canonical(mergeDocs(x,y)) === canonical(mergeDocs(y,x)); }));
+  /* بدون حساب: تسعيرات، أسماء اختيارية، توقّع ملاحظة */
+  const p = await device();
+  await shot(p, 'login'); await p.click('#authSkip');
+  assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','400']);
+  answer = '٢٥٠'; await p.click('#prices .add');
+  assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','250','400']);
+  await p.click('#prices [data-price="SYP:100"]');
+  assert.deepEqual(await p.$$eval('#personChips .chip:not([data-new])', l => l.map(x => x.textContent)), ['محمد','عمر','عمار','الوالد']);
+  assert.equal(await p.isVisible('#catField'), false);
+  await p.click('#personChips .chip:text-is("عمر")'); await p.fill('#fNote', 'ميزان سيارة كيا'); await p.click('#saveBtn'); await closed(p);
+  await add(p, 'income', 400); await add(p, 'expense', 60, { person:'عمار', note:'قهوة للمحل' });
+  await add(p, 'draw', 30, { person:'الوالد' }); await add(p, 'draw', 10);
+  assert.deepEqual(await p.evaluate(() => ({ c: drawerCash().SYP, i: sumBy(db.txs,'income','SYP'), e: sumBy(db.txs,'expense','SYP') })), { c:400, i:500, e:60 });
+  assert.deepEqual(await p.evaluate(() => ['ميز','كيا','قهوه','قهوا للمحل','xyz'].map(q => suggestNotes(q,'income')[0] || '')), ['ميزان سيارة كيا','ميزان سيارة كيا','قهوة للمحل','قهوة للمحل','']);
+  await p.click('#fab'); await p.fill('#fAmount', '20'); await p.fill('#fNote', 'قهو'); await shot(p, 'note'); await p.click('#noteSugs button');
+  assert.equal(await p.inputValue('#fNote'), 'قهوة للمحل'); await p.click('#closeSheet'); await closed(p);
+  await shot(p, 'home2'); await view(p, 'reports'); await shot(p, 'reports2');
+  assert.match(await p.textContent('#rDraws'), /بدون اسم/);
 
-  if(process.argv[2]){                                     // مزامنة حقيقية بين جهازين، وبعدها تنظيف الغرفة
-    await p.evaluate(() => { syncStore({ secret: b64u(crypto.getRandomValues(new Uint8Array(32))) }); });
-    assert.equal(await p.evaluate(() => syncNow('t')), 'synced');
-    const link = await p.evaluate(() => syncLink()); assert(link.startsWith(new URL(base).origin));
-    const q = await device(); await q.goto(link); await q.waitForFunction(() => db.txs.length === 9, null, { timeout: 15000 });
-    assert.deepEqual(await q.evaluate(() => drawerCash()), r.cash);
-    assert.equal(await q.evaluate(() => db.people.filter(x => !x.archived).length), 4);
-    await q.evaluate(() => { const x = db.people.find(z => z.id === 'p_ammar'); x.name = 'عمار ٢'; x.updated = Date.now(); save(); return syncNow('t'); });
-    await p.waitForTimeout(500); await p.evaluate(() => syncNow('t'));
-    assert.equal(await p.evaluate(() => personName('p_ammar')), 'عمار ٢');
-    assert.equal(await p.evaluate(async () => (await syncRequest((await syncDerive(sync.cfg.secret)).roomId, 'DELETE')).status), 200);
-    console.log('sync ok');
-  }
-  assert.deepEqual(errs, []); console.log('ok'); await b.close(); if(srv) srv.close();
+  /* حساب جديد بيحمل بيانات الجهاز، وجهاز تاني بالرقم وكلمة السر */
+  await view(p, 'settings'); await p.click('#authOpen'); await login(p, phone1, 'secret-1', 'register'); await synced(p);
+  assert.equal(await count(p), 5); await view(p, 'settings'); await shot(p, 'settings2'); await view(p, 'home');
+  const q = await device(); await login(q, phone1, 'غلط-كلمة'); await q.waitForFunction(() => /غلط/.test(document.querySelector('#authErr').textContent));
+  await login(q, phone1, 'secret-1'); await synced(q); assert.equal(await count(q), 5);
+  assert.equal(await q.evaluate(() => activePrices().length), 4);
+
+  /* QR: الباركود المرسوم نفسه بينقرا بالقارئ، ورابطه بيدخّل جهاز تالت */
+  const read = await p.evaluate(async () => { const s = new XMLSerializer().serializeToString(document.querySelector('#syncQr svg')).replace('<svg ', '<svg width="600" height="600" ');
+    const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); await i.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 600; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 600, 600); return jsQR(x.getImageData(0,0,600,600).data, 600, 600).data; });
+  assert.equal(read, await p.evaluate(() => syncLink()));
+  const z = await device(); await z.evaluate(d => joinQr(new URLSearchParams(d.split('#')[1])), read); await synced(z);
+  assert.equal(await count(z), 5); assert.equal(await z.evaluate(() => sync.cfg.phone), phone1);
+
+  /* أوفلاين: فتح البرنامج من جديد بلا نت، تسجيل، ورجوع النت */
+  await q.evaluate(() => navigator.serviceWorker.ready); assert(await q.evaluate(async () => !!(await caches.match('./')) && !!(await caches.match('./vendor/jsQR.js'))), 'كاش');
+  await q.context().setOffline(true); await q.reload(); assert.equal(await count(q), 5);
+  await add(q, 'income', 50, { person:'محمد', note:'أوفلاين' }); assert.equal(await count(q), 6);
+  await add(p, 'income', 100);
+  await q.context().setOffline(false); await q.evaluate(() => dispatchEvent(new Event('online'))); await synced(q);
+  await p.evaluate(() => syncNow('t')); await synced(p); await q.evaluate(() => syncNow('t'));
+  assert.equal(await count(p), 7); assert.equal(await count(q), 7);
+  assert.equal(await p.evaluate(async () => { const { roomId } = await syncDerive(sync.cfg.secret); return (await syncRequest(roomId, 'GET', null, '?since=' + sync.rev)).json.same; }), true);
+
+  /* رقم تاني = سجل فاضي منفصل، والرجوع للأول بيرجّع سجله */
+  await view(z, 'settings'); await z.click('#syncLeave'); await z.waitForSelector('#auth.show'); assert.equal(await count(z), 0);
+  assert.equal(await z.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('mizan.v1.')).length), 0);
+  await login(z, phone2, 'secret-2', 'register'); await synced(z); assert.equal(await count(z), 0);
+  await z.click('[data-view=home]'); await add(z, 'income', 999); await synced(z);
+  await view(z, 'settings'); await z.click('#syncLeave'); await z.waitForSelector('#auth.show');
+  await login(z, phone1, 'secret-1'); await synced(z); assert.equal(await count(z), 7);
+  assert.equal(await z.evaluate(() => db.txs.some(t => t.amount === 999)), false);
+
+  /* رفض ضم حركات «بدون حساب»: بتضل لحالها */
+  const g = await device(); await g.click('#authSkip'); await add(g, 'income', 777); await view(g, 'settings'); await g.click('#authOpen');
+  yes = false; await login(g, phone2, 'secret-2'); await synced(g); yes = true;
+  assert.deepEqual(await g.evaluate(() => db.txs.map(t => t.amount)), [999]);
+  assert.equal(await g.evaluate(() => JSON.parse(localStorage.getItem('mizan.v1')).txs[0].amount), 777);
+
+  /* تغيير كلمة السر، حجز الرقم، القفل */
+  await view(p, 'settings'); await p.click('#passBtn');
+  await p.fill('#aPass', 'new-pass-9'); await p.fill('#aPass2', 'new-pass-9'); await p.click('#authGo'); await p.waitForSelector('#auth:not(.show)', { state:'attached' });
+  const call = (ph, pw, op) => p.evaluate(async ([ph, pw, op]) => { const k = await acctKeys(ph, pw); return (await acctCall(k.id, { op, auth:k.auth, owner:'x', wrapped:'x' })).status; }, [ph, pw, op]);
+  assert.equal(await call(phone1, 'secret-1', 'login'), 401); assert.equal(await call(phone1, 'new-pass-9', 'login'), 200);
+  assert.equal(await call(phone1, 'hack-hack', 'register'), 409); assert.equal(await call(phone1, 'hack-hack', 'password'), 403); assert.equal(await call(phone1, 'x', 'delete'), 403);
+  for(let i = 0; i < 8; i++) assert.equal(await call(phone2, 'bad' + i, 'login'), 401);
+  assert.equal(await call(phone2, 'secret-2', 'login'), 429);
+
+  /* سجل كبير بينضغط وبيرجع متل ما هو */
+  assert(await p.evaluate(async () => { const { roomId, key } = await syncDerive(sync.cfg.secret); const d = docFromDb();
+    d.txs = Array.from({ length: 20000 }, (_, i) => Object.assign({}, d.txs[0], { id: uid() + i, amount: i + 1 }));
+    const s = await syncSeal(key, roomId, d); return s.length < 1500000 && canonical(await syncOpen(key, roomId, s)) === canonical(d); }), 'ضغط');
+  for(const v of ['home','people','reports','settings']){ await view(p, v); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v + ' overflow'); }
+
+  /* حذف الحسابين (تنظيف): البيانات بتضل عالجهاز، والأجهزة التانية بتنفصل بدون ما تخسر شي */
+  await view(p, 'settings'); await p.click('#syncWipe'); await p.waitForFunction(() => !sync.cfg); assert.equal(await count(p), 7);
+  await q.evaluate(() => syncNow('t')); assert.equal(await q.evaluate(() => sync.cfg), null); assert.equal(await count(q), 7);
+  await view(g, 'settings'); await g.click('#syncWipe'); await g.waitForFunction(() => !sync.cfg);
+  assert.equal(await call(phone1, 'new-pass-9', 'login'), 401);
+  assert.deepEqual(errs, []); console.log('ok', live ? 'live' : 'local'); await b.close(); if(L.srv) L.srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

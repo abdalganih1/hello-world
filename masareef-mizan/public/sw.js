@@ -1,18 +1,18 @@
 /* مصاريفي — service worker (offline cache) */
-const CACHE = 'mizan-v1';
+const CACHE = 'mizan-v2';
 const ASSETS = [
   './',
-  './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './vendor/qrcode.js'
+  './vendor/qrcode.js',
+  './vendor/jsQR.js'
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS).catch(() => {})).then(() => self.skipWaiting())
+    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
   );
 });
 
@@ -34,15 +34,14 @@ self.addEventListener('fetch', e => {
 
   // Network-first for the app shell so updates arrive, cache as fallback (offline).
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+    /* نت ضعيف أو مقطوع: بعد ٢.٥ ثانية منفتح النسخة المحفوظة، والتحديث بيكمل بالخلفية */
+    const net = fetch(req).then(res => {
+      if(res.ok && url.pathname === '/'){ const copy = res.clone(); caches.open(CACHE).then(c => c.put('./', copy)); }
+      return res;
+    });
+    e.waitUntil(net.catch(() => {}));
+    const cached = () => caches.match('./').then(hit => hit || net);
+    e.respondWith(Promise.race([net, new Promise(ok => setTimeout(ok, 2500))]).then(res => res || cached(), cached));
     return;
   }
 

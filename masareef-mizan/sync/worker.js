@@ -5,7 +5,9 @@
 export const MAX_BLOB = 1500000;                        // حد طول النص المشفّر (محارف base64url)
 export const WRITE_LIMIT = 60;                          // كتابة لكل غرفة…
 export const WRITE_WINDOW_MS = 60000;                   // …كل دقيقة
-export const IDLE_MS = 180 * 24 * 3600 * 1000;          // غرفة بلا كتابة ١٨٠ يوماً تُمحى
+export const IDLE_MS = 1095 * 24 * 3600 * 1000;         // سجل بلا كتابة ٣ سنين يُمحى
+export const LOGIN_TRIES = 8;                           // محاولات كلمة سر غلط…
+export const LOGIN_LOCK_MS = 15 * 60000;                // …وبعدها قفل ربع ساعة
 export const TOMB_MS = 90 * 24 * 3600 * 1000;           // شاهد «الحذف السحابي» يعيش ٩٠ يوماً
 export const IP_LIMIT = 600;                            // طلبات لكل عنوان IP…
 export const IP_WINDOW_MS = 600000;                     // …كل ١٠ دقائق
@@ -22,16 +24,50 @@ const J = (status, body, extra) => new Response(JSON.stringify(body), {
 });
 const pub = d => ({ rev: d.rev, blob: d.blob || null, deleted: !!d.deleted, updatedAt: d.updatedAt, bytes: d.bytes || 0 });
 
+const sha = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))))
+  .map(x => x.toString(16).padStart(2, '0')).join('');
+
 export class SyncRoom {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.writes = [];
   }
 
+  /* حساب رقم الهاتف. السيرفر بيخزّن: هاش مفتاح الدخول + مفتاح السجل ملفوف (مشفّر بكلمة السر).
+     لا كلمة السر ولا مفتاح السجل بيوصلوا لهون. owner = إثبات إن الجهاز معه مفتاح السجل أصلاً. */
+  async account(b) {
+    const s = this.ctx.storage, a = await s.get('acct'), now = Date.now();
+    if(b.op === 'register') {
+      if(a) return J(409, { error: 'exists' });
+      await s.put('acct', { auth: await sha(b.auth), owner: await sha(b.owner), wrapped: b.wrapped, fails: 0, until: 0, createdAt: now });
+      return J(200, { ok: true });
+    }
+    if(b.op === 'login') {
+      if(!a) return J(401, { error: 'bad_login' });
+      if(a.until > now) return J(429, { error: 'locked', minutes: Math.ceil((a.until - now) / 60000) });
+      if(a.auth !== await sha(b.auth)) {
+        const fails = a.fails + 1, lock = fails >= LOGIN_TRIES;
+        await s.put('acct', Object.assign({}, a, { fails: lock ? 0 : fails, until: lock ? now + LOGIN_LOCK_MS : 0 }));
+        return J(401, { error: 'bad_login' });
+      }
+      if(a.fails || a.until) await s.put('acct', Object.assign({}, a, { fails: 0, until: 0 }));
+      return J(200, { wrapped: a.wrapped });
+    }
+    if(!a || a.owner !== await sha(b.owner)) return J(403, { error: 'forbidden' });
+    if(b.op === 'password') {
+      await s.put('acct', Object.assign({}, a, { auth: await sha(b.auth), wrapped: b.wrapped, fails: 0, until: 0 }));
+      return J(200, { ok: true });
+    }
+    await s.delete('acct');
+    return J(200, { ok: true });
+  }
+
   read() { return this.ctx.storage.get('doc'); }
 
-  async getDoc() {
+  /* since: إذا النسخة ما تغيّرت منرجّع رقمها بس، بلا المحتوى (توفير نت) */
+  async getDoc(since) {
     const d = await this.read();
+    if(d && !d.deleted && since && since === String(d.rev)) return { status: 200, body: { rev: d.rev, same: true } };
     return d ? { status: 200, body: pub(d) } : { status: 404, body: { error: 'not_found' } };
   }
 
@@ -87,9 +123,10 @@ export class SyncRoom {
   async fetch(input, init) {
     const request = input instanceof Request ? input : new Request(input, init);
     const url = new URL(request.url);
+    if(url.pathname === '/acct') return this.ctx.blockConcurrencyWhile(async () => this.account(await request.json()));
     if(url.pathname !== '/doc') return J(404, { error: 'not_found' });
     const method = request.method;
-    if(method === 'GET') { const r = await this.getDoc(); return J(r.status, r.body); }
+    if(method === 'GET') { const r = await this.getDoc(url.searchParams.get('since')); return J(r.status, r.body); }
     if(method === 'DELETE') { const r = await this.wipeDoc(); return J(r.status, r.body); }
     if(method === 'PUT') {
       let data = null;
@@ -150,7 +187,7 @@ async function handleSyncInner(request, env) {
   }
   const room = roomStub(env, id);
   const ROOM_URL = 'https://room.internal/doc';   // عنوان مصطنع: الغرفة تقرأ المسار فقط
-  if(request.method === 'GET') return room.fetch(ROOM_URL);
+  if(request.method === 'GET') return room.fetch(ROOM_URL + url.search);
   if(request.method === 'DELETE') return room.fetch(ROOM_URL, { method: 'DELETE' });
 
   let text;
@@ -167,6 +204,20 @@ async function handleSyncInner(request, env) {
   });
 }
 
+const ACCT_FIELDS = { register: ['auth','owner','wrapped'], login: ['auth'], password: ['auth','owner','wrapped'], delete: ['owner'] };
+async function handleAccount(request, env) {
+  const m = new URL(request.url).pathname.match(/^\/api\/account\/([^/]+)$/);
+  if(!m || !ID_RE.test(m[1])) return J(400, { error: 'bad_id' });
+  if(request.method !== 'POST') return J(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+  if(!ipAllowed(request.headers.get('CF-Connecting-IP') || 'unknown')) return J(429, { error: 'rate_limited' }, { 'retry-after': '60' });
+  let b;
+  try { b = JSON.parse((await request.text()).slice(0, 4096)); } catch (e) { return J(400, { error: 'bad_request' }); }
+  const need = b && Object.hasOwn(ACCT_FIELDS, b.op) ? ACCT_FIELDS[b.op] : null;
+  if(!need || need.some(k => typeof b[k] !== 'string' || !b[k] || b[k].length > 512)) return J(400, { error: 'bad_request' });
+  try { return await roomStub(env, 'acct:' + m[1]).fetch('https://room.internal/acct', { method: 'POST', body: JSON.stringify(b) }); }
+  catch (e) { console.error('account error:', (e && e.message) || e); return J(500, { error: 'internal' }); }
+}
+
 /* عمود النص: أي خطأ داخلي يُسجَّل فقط، ولا تُكشف تفاصيله للعلن. */
 export async function handleSync(request, env) {
   try { return await handleSyncInner(request, env); }
@@ -179,6 +230,7 @@ export async function handleSync(request, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
     if(url.pathname.startsWith('/api/')) {
       return url.pathname.startsWith('/api/sync') ? handleSync(request, env) : J(404, { error: 'not_found' });
     }

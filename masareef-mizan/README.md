@@ -3,8 +3,9 @@
 نسخة من «مصاريفي» مخصّصة لمحل: درج كاش، سحوبات بالاسم، موظفين ورواتب، وديون عملاء (ل.س و$).
 
 - الموقع: https://masareef-mizan.pages.dev (مشروع Pages: `masareef-mizan`)
-- `public/`: التطبيق (ملف HTML واحد). البيانات بالجهاز (localStorage `mizan.v1`).
+- `public/`: التطبيق (ملف HTML واحد). البيانات بالجهاز (localStorage `mizan.v1`، ولكل حساب مفتاحه `mizan.v1.<led>`). بيشتغل أوفلاين عبر `sw.js`: مع كل تعديل على الأصول زيد رقم `CACHE`.
 - `sync/`: خادم المزامنة `masareef-mizan-sync` (Durable Object). بيشوف نص مشفّر فقط.
+- الحساب: رقم هاتف + كلمة سر. من كلمة السر منشتق (PBKDF2) مفتاح دخول ومفتاح تغليف لمفتاح السجل، وكلمة السر ما بتوصل للسيرفر. الـQR بيحمل مفتاح السجل نفسه.
 - الاختبار: `node tests/app.test.js` محلياً، أو مع رابط الموقع ليفحص المزامنة كمان.
 - النشر: `./deploy.sh`. أول مرة فقط: `npx wrangler@4 pages project create masareef-mizan --production-branch main --force`.
 
