@@ -189,6 +189,8 @@ body.worker #worker{display:block}
 #worker .w-st{font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 2px 8px;line-height:1.7}
 #worker .w-st.bad{color:var(--out)}
 .w-exit{display:block;margin:26px auto 0;color:var(--muted);font-size:12.5px;font-weight:700;padding:10px}
+#instSteps{list-style:none;padding:0;margin:14px 0 0}
+#instSteps li{margin-bottom:10px}
 .link{font-size:12.5px;font-weight:700;color:var(--brand-ink);padding:6px}
 .sugs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .sugs button{background:var(--brand-soft);color:var(--brand-ink);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -625,7 +627,7 @@ body.worker #worker{display:block}
         </div>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 3.0<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 3.1<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -642,6 +644,7 @@ body.worker #worker{display:block}
   <div class="col-b">
     <p class="w-st" id="wStatus" role="status"></p>
     <div class="tx-list" id="wList"></div>
+    <button class="w-exit" id="wInst">📲 تثبيت كتطبيق</button>
     <button class="w-exit" id="wExit">خروج من حساب العامل</button>
   </div>
 </section>
@@ -752,6 +755,7 @@ body.worker #worker{display:block}
     <button type="submit" class="btn primary" id="authGo"></button>
     <button type="button" class="btn" id="authSwap"></button>
     <button type="button" class="btn ghost" id="authSkip">متابعة بدون حساب</button>
+    <button type="button" class="btn ghost" id="authInst">📲 تثبيت كتطبيق</button>
     </div>
   </form>
 </div>
@@ -2103,6 +2107,7 @@ function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macin
 function renderInstall(){
   const off = isInstalled();
   $('#instCard').hidden = off;
+  $('#wInst').hidden = $('#authInst').hidden = off;
   $('#instBar').hidden = off || !!localStorage.getItem('mizan.noinst');
 }
 async function installApp(){
@@ -2110,21 +2115,31 @@ async function installApp(){
     const e = installEvt; installEvt = null;
     e.prompt();
     const c = await e.userChoice;
-    if(c && c.outcome === 'accepted') localStorage.setItem('mizan.noinst', '1');
+    /* شاومي ممكن تمنع الأيقونة بصمت بعد الموافقة: إذا ما وصل خبر التثبيت منعرض الحل */
+    if(c && c.outcome === 'accepted'){ clearTimeout(instWait); instWait = setTimeout(() => installHelp(true), 25000); }
     renderInstall(); return;
   }
+  installHelp(false);
+}
+let instWait = 0;
+const ANDROID_FIX = 'إذا ما ظهرت الأيقونة على شاومي أو ريدمي: افتح إعدادات الجوال ← التطبيقات ← Chrome ← الأذونات الأخرى، وفعّل «اختصارات الشاشة الرئيسية»، وارجع ثبّت.';
+function installHelp(failed){
+  const ua = navigator.userAgent, android = /Android/.test(ua);
+  const other = android && (!/Chrome\//.test(ua) || /MiuiBrowser|SamsungBrowser|HuaweiBrowser|UCBrowser|OPR\/|EdgA|; wv\)|FBA[NV]|Instagram/.test(ua));
   const share = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
   $('#instSteps').innerHTML = (isIOS()
     ? ['١. افتح هالرابط بـ Safari: <b dir="ltr">' + location.host + '</b>', '٢. اضغط زر المشاركة ' + share + ' (إذا ما بيّن، اضغط ⋯ أول)', '٣. اختار «إضافة إلى الشاشة الرئيسية» <span dir="ltr">(Add to Home Screen)</span>', '٤. اضغط «إضافة»']
+    : other
+    ? ['١. هالمتصفح ممكن ما يثبّت البرنامج. <a class="btn" style="display:inline-flex;margin:8px 0" href="intent://' + location.host + '/#Intent;scheme=https;package=com.android.chrome;end">افتحه بـ Chrome</a>', '٢. من Chrome اضغط «تثبيت»، أو القائمة ⋮ ثم «إضافة إلى الشاشة الرئيسية»', '٣. أكّد التثبيت']
     : ['١. افتح قائمة المتصفح ⋮', '٢. اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', '٣. أكّد التثبيت']
   ).map(s => '<li>' + s + '</li>').join('');
-  $('#instNote').textContent = !isIOS() ? '' : sync.cfg
+  $('#instNote').textContent = !isIOS() ? (android ? (failed ? 'لسا ما وصل تأكيد التثبيت. ' : '') + ANDROID_FIX : '') : wk ? 'بعد التثبيت افتحه من الأيقونة، وامسح باركود العامل مرة وحدة.' : sync.cfg
     ? 'أول ما تفتح الأيقونة رح يطلب منك تدخل مرة وحدة، لأن الآيفون بيفصل بيانات التطبيق عن Safari. ادخل بالرقم وكلمة السر، وبيرجع سجلّك كله.'
     : (db.txs.length ? '⚠️ عندك حركات بدون حساب، والآيفون ما بينقلها للأيقونة. قبل التثبيت اعمل حساب من الإعدادات، وبعدها ادخل فيه من الأيقونة.' : 'بعد التثبيت افتحه من الأيقونة، واعمل حسابك أو ادخل من هنيك.');
   $('#inst').classList.add('show');
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
-window.addEventListener('appinstalled', () => { installEvt = null; localStorage.setItem('mizan.noinst', '1'); renderInstall(); toast('تثبّت البرنامج ✅'); });
+window.addEventListener('appinstalled', () => { installEvt = null; clearTimeout(instWait); $('#inst').classList.remove('show'); localStorage.setItem('mizan.noinst', '1'); renderInstall(); toast('تثبّت البرنامج ✅'); });
 
 /* ================= الحساب: رقم هاتف + كلمة سر ================= */
 function normPhone(s){
@@ -2383,7 +2398,7 @@ $('#wExit').addEventListener('click', () => {
   if(!twoTap($('#wExit'), 'اكبس كمان مرة للخروج')) return;
   wk = null; localStorage.removeItem(WORKER_KEY); renderWorker(); showAuth('login');
 });
-$('#instBtn').addEventListener('click', installApp);
+['#instBtn', '#wInst', '#authInst'].forEach(s => $(s).addEventListener('click', installApp));
 $('#instBarGo').addEventListener('click', installApp);
 $('#instBarX').addEventListener('click', () => { localStorage.setItem('mizan.noinst', '1'); renderInstall(); });
 $('#instClose').addEventListener('click', () => $('#inst').classList.remove('show'));
