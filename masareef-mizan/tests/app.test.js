@@ -1,30 +1,17 @@
 /* node tests/app.test.js [URL]   بدون URL: بيشغّل public مع خادم المزامنة الحقيقي على تخزين وهمي.
    مع URL: نفس الفحص على الموقع المنشور برقم تجريبي عشوائي، وبينحذف حسابه بالآخر. */
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
-const PUB = path.join(__dirname, '../public'), shots = process.env.SHOTS;
-async function localServer(){
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mz-')), 'w.mjs');
-  fs.copyFileSync(path.join(__dirname, '../sync/worker.js'), f);
-  const W = await import(f), rooms = new Map();
-  const mk = () => { const m = new Map(), s = { get: async k => m.get(k), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async k => m.delete(k), setAlarm: async () => {}, transaction: fn => fn(s) };
-    return new W.SyncRoom({ storage: s, blockConcurrencyWhile: fn => fn() }, {}); };
-  const env = { ROOM: { getByName: n => { if(!rooms.has(n)) rooms.set(n, mk()); return rooms.get(n); } },
-    ASSETS: { fetch: async r => { const u = new URL(r.url).pathname, p = path.join(PUB, u === '/' ? 'index.html' : u);
-      if(!fs.existsSync(p)) return new Response('', { status: 404 });
-      return new Response(fs.readFileSync(p), { headers: { 'content-type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' } }); } } };
-  const srv = http.createServer(async (q, s) => {
-    const ch = []; for await (const c of q) ch.push(c);
-    const r = await W.default.fetch(new Request('http://localhost' + q.url, { method: q.method, headers: { 'content-type': 'x' }, body: ch.length ? Buffer.concat(ch) : undefined }), env, {});
-    s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
-  });
-  await new Promise(ok => srv.listen(0, ok));
-  return { srv, base: 'http://localhost:' + srv.address().port + '/' };
-}
+const { chromium } = require('playwright'), path = require('path'), assert = require('assert');
+const shots = process.env.SHOTS;
+const localServer = require('./server');
 (async () => {
   const L = process.argv[2] ? { base: process.argv[2] } : await localServer(), base = L.base, live = !L.srv;
   const b = await chromium.launch(), errs = [];
   let answer = '', yes = true, confirms = 0;
-  const wipe = async (p, sel) => { await p.click(sel); await p.waitForTimeout(500); await p.click(sel); };
+  /* حذف حساب التجربة من السيرفر (ما إله زر بالواجهة) */
+  const wipe = p => p.evaluate(async () => { await waitIdle(); const { secret, phone } = sync.cfg;
+    const id = b64u((await crypto.subtle.digest('SHA-256', SYNC_TE.encode('mizan-phone:' + phone))).slice(0, 24));
+    const a = await acctCall(id, { op:'delete', owner: await ownerTag(secret) }), r = await syncRequest((await syncDerive(secret)).roomId, 'DELETE');
+    await syncNow('t'); return [a.status, r.status]; });
   const device = async (url = base) => {
     const c = await b.newContext({ viewport:{width:390,height:844}, deviceScaleFactor: 2 }), p = await c.newPage();
     p.setDefaultTimeout(12000);
@@ -67,14 +54,14 @@ async function localServer(){
   await p.click('#prices [data-price="SYP:150"]'); assert.equal(await p.evaluate(() => drawerCash().SYP), 300);   // كبستين = حركتين
   for(let n = 2; n; n--){ await p.click('#txList .tx'); await p.click('#delBtn'); await closed(p); }
   assert.equal(await count(p), 0);
-  /* الحذف كله بلا نوافذ: تسعيرة، اسم، وكل العمليات (كبستين على نفس الزر) */
+  /* الحذف كله بلا نوافذ: تسعيرة، اسم، وعملية. وما في حذف جماعي */
   await p.click('#priceEdit'); await p.click('#prices [data-price="SYP:250"]'); assert.equal(await p.evaluate(() => activePrices().length), 4); await p.click('#priceEdit');
   await p.evaluate(() => setPrice('SYP:250', false));
   await view(p, 'people'); await p.click('#pList .tx >> nth=3'); await p.click('#pDel'); await closed(p); assert.equal(await p.locator('#pList .tx').count(), 3);
   await p.evaluate(() => { personById('p_alwalid').archived = false; renderAll(); });
   await view(p, 'home'); await p.click('#prices [data-price="SYP:50"]'); await view(p, 'settings');
-  await p.click('#clearBtn'); assert.equal(await count(p), 1); assert.match(await p.textContent('#clearBtn'), /كمان مرة/);
-  await p.waitForTimeout(500); await p.click('#clearBtn'); assert.equal(await count(p), 0); await view(p, 'home');
+  assert.doesNotMatch(await p.innerText('#view-settings'), /حذف/);
+  await view(p, 'home'); await p.click('#txList .tx'); await p.click('#delBtn'); await closed(p); assert.equal(await count(p), 0);
   assert.equal(confirms, 0);
   await p.click('#quick [data-type=income]'); assert.deepEqual(await p.$$eval('#typeSeg button', l => l.map(x => x.dataset.type)), ['income','expense']);
   await p.click('#sheetPrices [data-price="SYP:100"]'); await closed(p);
@@ -176,9 +163,9 @@ async function localServer(){
   for(const v of ['home','people','reports','settings']){ await view(p, v); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v + ' overflow'); }
 
   /* حذف الحسابين (تنظيف): البيانات بتضل عالجهاز، والأجهزة التانية بتنفصل بدون ما تخسر شي */
-  await view(p, 'settings'); await wipe(p, '#syncWipe'); await p.waitForFunction(() => !sync.cfg); assert.equal(await count(p), 7);
+  assert.deepEqual(await wipe(p), [200, 200]); await p.waitForFunction(() => !sync.cfg); assert.equal(await count(p), 7);
   await q.evaluate(() => syncNow('t')); assert.equal(await q.evaluate(() => sync.cfg), null); assert.equal(await count(q), 7);
-  await view(g, 'settings'); await wipe(g, '#syncWipe'); await g.waitForFunction(() => !sync.cfg);
+  assert.deepEqual(await wipe(g), [200, 200]); await g.waitForFunction(() => !sync.cfg);
   assert.equal(await call(phone1, 'new-pass-9', 'login'), 401);
   assert.deepEqual(errs, []); console.log('ok', live ? 'live' : 'local'); await b.close(); if(L.srv) L.srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

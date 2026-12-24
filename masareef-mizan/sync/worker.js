@@ -9,7 +9,7 @@ export const IDLE_MS = 1095 * 24 * 3600 * 1000;         // سجل بلا كتا�
 export const LOGIN_TRIES = 8;                           // محاولات كلمة سر غلط…
 export const LOGIN_LOCK_MS = 15 * 60000;                // …وبعدها قفل ربع ساعة
 export const TOMB_MS = 90 * 24 * 3600 * 1000;           // شاهد «الحذف السحابي» يعيش ٩٠ يوماً
-export const IP_LIMIT = 600;                            // طلبات لكل عنوان IP…
+export const IP_LIMIT = 1500;                           // طلبات لكل عنوان IP…
 export const IP_WINDOW_MS = 600000;                     // …كل ١٠ دقائق
 
 const ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -59,6 +59,35 @@ export class SyncRoom {
       return J(200, { ok: true });
     }
     await s.delete('acct');
+    return J(200, { ok: true });
+  }
+
+  /* صندوق العامل: العامل بيقدر يضيف بس (add) ويقرا التسعيرات (info).
+     القراءة والمسح والإغلاق بدهم owner، وهاد مشتق من مفتاح المدير وما بيوصل للعامل. */
+  async inbox(b) {
+    const s = this.ctx.storage, x = await s.get('box');
+    if(b.op === 'open') {
+      if(x && x.owner !== await sha(b.owner)) return J(403, { error: 'forbidden' });
+      if(x && x.closed) return J(410, { error: 'closed' });
+      await s.put('box', { owner: await sha(b.owner), profile: b.profile, closed: false, items: x ? x.items : [] });
+      return J(200, { ok: true });
+    }
+    if(!x) return J(404, { error: 'not_found' });
+    if(b.op === 'info') return x.closed ? J(410, { error: 'closed' }) : J(200, { profile: x.profile });
+    if(b.op === 'add') {
+      if(x.closed) return J(410, { error: 'closed' });
+      if(!this._allowWrite()) return J(429, { error: 'rate_limited' });
+      const have = new Set(x.items.map(i => i.id)), at = Date.now();
+      const fresh = b.items.filter(i => !have.has(i.id) && have.add(i.id)).map(i => ({ id: i.id, blob: i.blob, at }));
+      if(x.items.length + fresh.length > INBOX_MAX) return J(507, { error: 'full' });
+      if(fresh.length) await s.put('box', Object.assign({}, x, { items: x.items.concat(fresh) }));
+      return J(200, { ok: true });
+    }
+    if(x.owner !== await sha(b.owner)) return J(403, { error: 'forbidden' });
+    if(x.closed) return J(410, { error: 'closed' });
+    if(b.op === 'pull') return J(200, { items: x.items });
+    if(b.op === 'ack') { const ids = new Set(b.ids); await s.put('box', Object.assign({}, x, { items: x.items.filter(i => !ids.has(i.id)) })); return J(200, { ok: true }); }
+    await s.put('box', { owner: x.owner, profile: '', closed: true, items: [] });
     return J(200, { ok: true });
   }
 
@@ -123,6 +152,7 @@ export class SyncRoom {
   async fetch(input, init) {
     const request = input instanceof Request ? input : new Request(input, init);
     const url = new URL(request.url);
+    if(url.pathname === '/inbox') return this.ctx.blockConcurrencyWhile(async () => this.inbox(await request.json()));
     if(url.pathname === '/acct') return this.ctx.blockConcurrencyWhile(async () => this.account(await request.json()));
     if(url.pathname !== '/doc') return J(404, { error: 'not_found' });
     const method = request.method;
@@ -204,6 +234,29 @@ async function handleSyncInner(request, env) {
   });
 }
 
+export const INBOX_MAX = 3000;                          // حركات ناطرة المدير بالصندوق (كل وحدة لحد ٦٠٠ حرف)
+const isStr = (v, n) => typeof v === 'string' && v.length > 0 && v.length <= n;
+const ITEM_RE = /^[A-Za-z0-9_-]{6,40}$/;
+const INBOX_OPS = {
+  open: b => isStr(b.owner, 128) && isStr(b.profile, 20000),
+  info: () => true,
+  add: b => Array.isArray(b.items) && b.items.length > 0 && b.items.length <= 50 && b.items.every(i => i && isStr(i.id, 40) && ITEM_RE.test(i.id) && isStr(i.blob, 600)),
+  pull: b => isStr(b.owner, 128),
+  ack: b => isStr(b.owner, 128) && Array.isArray(b.ids) && b.ids.length <= INBOX_MAX && b.ids.every(i => isStr(i, 40)),
+  close: b => isStr(b.owner, 128),
+};
+async function handleInbox(request, env) {
+  const m = new URL(request.url).pathname.match(/^\/api\/inbox\/([^/]+)$/);
+  if(!m || !ID_RE.test(m[1])) return J(400, { error: 'bad_id' });
+  if(request.method !== 'POST') return J(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+  if(!ipAllowed(request.headers.get('CF-Connecting-IP') || 'unknown')) return J(429, { error: 'rate_limited' }, { 'retry-after': '60' });
+  let b;
+  try { const t = await request.text(); if(t.length > 200000) return J(413, { error: 'too_large' }); b = JSON.parse(t); } catch (e) { return J(400, { error: 'bad_request' }); }
+  if(!b || !Object.hasOwn(INBOX_OPS, b.op) || !INBOX_OPS[b.op](b)) return J(400, { error: 'bad_request' });
+  try { return await roomStub(env, 'inbox:' + m[1]).fetch('https://room.internal/inbox', { method: 'POST', body: JSON.stringify(b) }); }
+  catch (e) { console.error('inbox error:', (e && e.message) || e); return J(500, { error: 'internal' }); }
+}
+
 const ACCT_FIELDS = { register: ['auth','owner','wrapped'], login: ['auth'], password: ['auth','owner','wrapped'], delete: ['owner'] };
 async function handleAccount(request, env) {
   const m = new URL(request.url).pathname.match(/^\/api\/account\/([^/]+)$/);
@@ -230,6 +283,7 @@ export async function handleSync(request, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(url.pathname.startsWith('/api/inbox/')) return handleInbox(request, env);
     if(url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
     if(url.pathname.startsWith('/api/')) {
       return url.pathname.startsWith('/api/sync') ? handleSync(request, env) : J(404, { error: 'not_found' });

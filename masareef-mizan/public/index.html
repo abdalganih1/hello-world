@@ -179,6 +179,16 @@ input{font-family:inherit}
 .price small{font-size:11px;font-weight:700;opacity:.75}
 .price.ok{background:var(--in);border-color:var(--in);color:#fff;transition:none}
 .price{transition:background .5s,color .5s}
+body.worker .topbar,body.worker main,body.worker .bottomnav,body.worker .fab,body.worker #auth{display:none !important}
+body.worker{padding:0}
+#worker{display:none;max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 30px}
+body.worker #worker{display:block}
+.w-day{padding:18px 20px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#0f766e,#0891b2)}
+.w-day>span{font-size:13px;font-weight:700;opacity:.9} .w-day strong{display:block;font-size:32px;font-weight:800;margin-top:4px}
+#worker .prices{margin-top:14px} #worker .price{min-height:66px;font-size:22px;flex-basis:40%}
+#worker .w-st{font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 2px 8px;line-height:1.7}
+#worker .w-st.bad{color:var(--out)}
+.w-exit{display:block;margin:26px auto 0;color:var(--muted);font-size:12.5px;font-weight:700;padding:10px}
 .link{font-size:12.5px;font-weight:700;color:var(--brand-ink);padding:6px}
 .sugs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .sugs button{background:var(--brand-soft);color:var(--brand-ink);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -409,6 +419,13 @@ input{font-family:inherit}
   #scanVideo{width:auto;max-width:100%;height:62vh}
   #scan p{margin:8px 0 !important}
 }
+@media (orientation:landscape) and (min-width:560px){
+  body.worker{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  body.worker #worker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;max-width:1000px;align-items:start;padding-top:12px}
+  .w-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .w-day{padding:11px 16px} .w-day strong{font-size:25px;margin:0}
+  #worker .price{min-height:48px;flex-basis:84px} #worker .prices{margin-top:9px} #worker .field{margin-top:9px} #worker .w-st{margin-top:4px} .w-exit{margin-top:12px}
+}
 /* جوال بالعرض: الشاشة قصيرة، فمنشيل الشريط العلوي (المظهر موجود بالإعدادات) */
 @media (orientation:landscape) and (min-width:560px) and (max-height:520px){
   .topbar{display:none}
@@ -558,6 +575,31 @@ input{font-family:inherit}
   <!-- ============ SETTINGS ============ -->
   <section id="view-settings" class="view">
     <div class="stack">
+      <div class="card pad">
+        <h2>الحساب والمزامنة 🔗</h2>
+        <div id="syncOff">
+          <p class="hint">هالجهاز بدون حساب، وبياناته عليه لحاله. ادخل برقمك أو امسح QR من جهاز تاني.</p>
+          <button class="btn primary" id="authOpen" style="margin-top:12px;width:100%">دخول أو حساب جديد</button>
+        </div>
+        <div id="syncOn" hidden>
+          <p class="hint" id="acctLine"></p>
+          <div class="sync-status" id="syncStatus"></div>
+          <div class="seg" id="qrTab" style="margin-top:12px"><button data-qr="manager">👑 باركود المدير</button><button data-qr="worker">👷 باركود العامل</button></div>
+          <div class="qr-wrap" id="syncQr"></div>
+          <p class="hint" id="qrHint"></p>
+          <button class="btn" id="wRotate" style="width:100%;margin-top:10px" hidden>إلغاء هالباركود وعمل واحد جديد</button>
+          <label class="sync-link"><textarea id="syncLink" readonly rows="3" aria-label="رابط المزامنة" autocomplete="off" spellcheck="false"></textarea></label>
+          <div class="inline wrap">
+            <button class="btn" id="syncCopy">📋 نسخ الرابط</button>
+            <button class="btn" id="syncNowBtn">🔄 مزامنة الآن</button>
+          </div>
+          <div class="inline wrap" style="margin-top:8px">
+            <button class="btn" id="passBtn">🔑 كلمة السر</button>
+            <button class="btn ghost" id="syncLeave">تسجيل خروج</button>
+          </div>
+        </div>
+      </div>
+
       <div class="card pad" id="instCard">
         <h2>تثبيت كتطبيق 📲</h2>
         <p class="hint">بيصير إله أيقونة على شاشة الجوال، وبيفتح لحاله بلا متصفح وبدون نت.</p>
@@ -575,30 +617,6 @@ input{font-family:inherit}
       </div>
 
       <div class="card pad">
-        <h2>الحساب والمزامنة 🔗</h2>
-        <div id="syncOff">
-          <p class="hint">هالجهاز بدون حساب، وبياناته عليه لحاله. ادخل برقمك أو امسح QR من جهاز تاني.</p>
-          <button class="btn primary" id="authOpen" style="margin-top:12px;width:100%">دخول أو حساب جديد</button>
-        </div>
-        <div id="syncOn" hidden>
-          <p class="hint" id="acctLine"></p>
-          <div class="sync-status" id="syncStatus"></div>
-          <div class="qr-wrap" id="syncQr"></div>
-          <p class="hint">لتدخل من جهاز تاني: افتح البرنامج عليه، واضغط «دخول بمسح QR». هالباركود متل كلمة السر، لا تعطيه لحدا غريب.</p>
-          <label class="sync-link"><textarea id="syncLink" readonly rows="3" aria-label="رابط المزامنة" autocomplete="off" spellcheck="false"></textarea></label>
-          <div class="inline wrap">
-            <button class="btn" id="syncCopy">📋 نسخ الرابط</button>
-            <button class="btn" id="syncNowBtn">🔄 مزامنة الآن</button>
-          </div>
-          <div class="inline wrap" style="margin-top:8px">
-            <button class="btn" id="passBtn">🔑 كلمة السر</button>
-            <button class="btn ghost" id="syncLeave">تسجيل خروج</button>
-            <button class="btn danger" id="syncWipe">حذف الحساب من السيرفر</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card pad">
         <h2>المظهر</h2>
         <div class="seg" id="sTheme" style="margin-top:12px">
           <button data-theme="light">فاتح</button>
@@ -607,16 +625,26 @@ input{font-family:inherit}
         </div>
       </div>
 
-      <div class="card pad">
-        <h2 style="color:var(--out)">حذف البيانات</h2>
-        <p class="hint">رح ينحذف كل شي من هالجوال. صدّر نسخة احتياطية قبل.</p>
-        <button class="btn danger" id="clearBtn" style="margin-top:12px;width:100%">حذف كل العمليات</button>
-      </div>
-
-      <p class="foot">مصاريفي المحل · نسخة 2.7<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 3.0<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
+
+<!-- ============ صفحة العامل: دخل بس ============ -->
+<section id="worker">
+  <div class="col-a">
+    <div class="w-day"><span>سجّلت اليوم من هالجهاز</span><strong id="wDay">—</strong></div>
+    <div class="prices" id="wPrices"></div>
+    <div class="w-in"><label class="field"><span>مبلغ تاني</span><input id="wAmount" type="text" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+    <label class="field"><span>ملاحظة (اختياري)</span><input id="wNote" type="text" autocomplete="off" maxlength="80"></label></div>
+    <button class="btn primary" id="wAdd" style="width:100%;margin-top:12px;min-height:52px">إضافة دخل</button>
+  </div>
+  <div class="col-b">
+    <p class="w-st" id="wStatus" role="status"></p>
+    <div class="tx-list" id="wList"></div>
+    <button class="w-exit" id="wExit">خروج من حساب العامل</button>
+  </div>
+</section>
 
 <button class="fab" id="fab" aria-label="إضافة عملية">+</button>
 
@@ -795,7 +823,7 @@ const MONTHS_SHORT = ['ك2','شباط','آذار','نيسان','أيار','حز�
 /* ================= state ================= */
 /* العرض بالليرة بس. rate والدولار بيضلوا بالبيانات لحركات دولار قديمة أو مستوردة: بتتحوّل بسعرها المسجّل معها. */
 function defaults(){
-  return { settings:{ rate:12000, currency:'SYP', theme:'auto', rateUpdated:null }, txs:[], people:seedPeople(), prices:seedPrices(), del:{} };
+  return { settings:{ rate:12000, currency:'SYP', theme:'auto', rateUpdated:null }, txs:[], people:seedPeople(), prices:seedPrices(), del:{}, wk:0 };
 }
 function load(){
   try{
@@ -804,6 +832,7 @@ function load(){
     const d = defaults();
     d.settings = Object.assign(d.settings, raw.settings || {}, { currency:'SYP' });
     d.txs = Array.isArray(raw.txs) ? raw.txs : [];
+    d.wk = Number(raw.wk) || 0;
     if(Array.isArray(raw.people)) d.people = mergePeople(d.people, normPeople(raw.people));
     if(Array.isArray(raw.prices)) d.prices = mergePrices(d.prices, normPrices(raw.prices));
     d.del = (raw.del && typeof raw.del === 'object') ? Object.assign({}, raw.del) : {};   // شواهد الحذف
@@ -825,6 +854,7 @@ function normalize(obj){
   const d = defaults();
   if(obj && typeof obj === 'object'){
     d.settings = Object.assign(d.settings, obj.settings || {}, { currency:'SYP' });
+    d.wk = Number(obj.wk) || 0;   // رقم باركود العامل الحالي (٠ = ما انعمل)
     if(Array.isArray(obj.people)) d.people = mergePeople(d.people, normPeople(obj.people));
     if(Array.isArray(obj.prices)) d.prices = mergePrices(d.prices, normPrices(obj.prices));
     d.del = (obj.del && typeof obj.del === 'object') ? Object.assign({}, obj.del) : {};
@@ -847,7 +877,7 @@ function normalize(obj){
   return d;
 }
 
-let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pEdit:null, pRoles:[], noteSpan:'month', noteOpen:null };
+let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pEdit:null, pRoles:[], qrTab:'manager', noteSpan:'month', noteOpen:null };
 
 /* حالة المزامنة. المفتاح السرّي بمفتاح تخزين مستقل، فما بيطلع بملف التصدير ولا ببيانات التطبيق. */
 const SYNC_KEY = 'mizan.sync';
@@ -1471,7 +1501,7 @@ function saveTx(){
   save(); closeSheet(); renderAll();
   toast(isEdit ? 'تم التعديل ✅' : 'تم الحفظ ✅');
 }
-/* لحذف «كل شي» بس: بدل النافذة المنبثقة، الزر نفسه بيطلب كبسة تانية خلال ٤ ثواني */
+/* زر حسّاس بلا نافذة منبثقة: بيطلب كبسة تانية على نفس الزر خلال ٤ ثواني */
 function twoTap(btn, text){
   const now = Date.now();
   if(btn._at){
@@ -1515,6 +1545,7 @@ function importData(file){
     const before = db;
     db = normalize(data);
     /* الأسماء بتندمج وما بتنمحى: ملف من «مصاريفي» القديم ما فيه أسماء أصلاً */
+    db.wk = before.wk;
     db.prices = mergePrices(before.prices, Array.isArray(data.prices) ? db.prices : []);
     db.people = mergePeople(before.people, Array.isArray(data.people) ? db.people : []);
     /* «استبدال كامل»: عمليات الملف تصير الأحدث، واللي اختفت من الملف بيصير إلها شاهد حذف —
@@ -1643,7 +1674,7 @@ function mergeDocs(a, b){
   const tB = Date.parse(b.rateUpdated) || 0;
   const pick = (tB >= tA && rateB > 0) ? b : a;
   const rate = Number(pick.rate) > 0 ? Number(pick.rate) : (rateB || rateA);
-  return { v: 1, txs, people: mergePeople(a.people, b.people), prices: mergePrices(a.prices, b.prices), del: sortKeys(del), rate, rateUpdated: pick.rateUpdated || null };
+  return { v: 1, wk: Math.max(Number(a.wk) || 0, Number(b.wk) || 0), txs, people: mergePeople(a.people, b.people), prices: mergePrices(a.prices, b.prices), del: sortKeys(del), rate, rateUpdated: pick.rateUpdated || null };
 }
 /* بصمة ثابتة لمقارنة نسختين بغضّ النظر عن ترتيب المفاتيح */
 function canonical(doc){
@@ -1653,7 +1684,7 @@ function canonical(doc){
     .map(t => [t.id, t.type, t.amount, t.currency, t.cat, t.date, t.note || '', t.rate, t.created || 0, t.updated || 0, t.person || '']);
   const people = mergePeople(d.people, []).map(personKey);
   const del = Object.keys(d.del || {}).sort().map(k => [k, d.del[k]]);
-  return JSON.stringify([txs, people, mergePrices(d.prices, []).map(p => [p.id, !!p.off, p.updated || 0]), del, [d.rate, d.rateUpdated || null]]);
+  return JSON.stringify([Number(d.wk) || 0, txs, people, mergePrices(d.prices, []).map(p => [p.id, !!p.off, p.updated || 0]), del, [d.rate, d.rateUpdated || null]]);
 }
 /* === sync:core:end === */
 
@@ -1686,6 +1717,7 @@ function docFromDb(){
       id: t.id, type: t.type, amount: t.amount, currency: t.currency, cat: t.cat, person: t.person || '', date: t.date,
       note: t.note || '', rate: Number(t.rate) || 0, created: Number(t.created) || 0, updated: Number(t.updated) || 0
     })),
+    wk: db.wk,
     people: db.people,
     prices: db.prices,
     del: Object.assign({}, db.del || {}),
@@ -1702,6 +1734,7 @@ function applyDocToDb(doc){
         rateUpdated: doc.rateUpdated || db.settings.rateUpdated
       }),
       txs: doc.txs,
+      wk: doc.wk,
       people: doc.people,
       prices: doc.prices,
       del: doc.del
@@ -1743,10 +1776,12 @@ async function syncNow(reason){
   try{
     const { roomId, key } = await syncDerive(sync.cfg.secret);
     let remote = null;
+    const got = await pullWorker(cfg);
+    if(moved()) return 'off';
     const clean = sync.rev && sync.okVer === sync.ver;
     const g = await syncRequest(roomId, 'GET', null, clean ? '?since=' + sync.rev : '');
     if(moved()) return 'off';
-    if(clean && g.status === 200 && g.json && g.json.same){ sync.lastOk = Date.now(); sync.lastErr = null; return 'synced'; }
+    if(clean && g.status === 200 && g.json && g.json.same){ sync.lastOk = Date.now(); sync.lastErr = null; await settleWorker(cfg, got); return 'synced'; }
     if(g.status === 200 && g.json) remote = g.json;
     else if(g.status !== 404) throw new Error('HTTP ' + g.status);
     if(remote && remote.deleted){ syncForgetRemote(); return 'deleted'; }
@@ -1770,7 +1805,7 @@ async function syncNow(reason){
       if(p.status === 413){ sync.lastErr = 'too_large'; result = 'too_large'; break; }
       throw new Error('HTTP ' + p.status);
     }
-    if(result === 'synced'){ sync.lastOk = Date.now(); sync.lastErr = null; }
+    if(result === 'synced'){ sync.lastOk = Date.now(); sync.lastErr = null; await settleWorker(cfg, got); }
     else if(!sync.lastErr) sync.lastErr = 'conflict';
   }catch(e){
     /* أي خطأ فكّ تشفير = توقف فوراً. عمود النص: ما نرفع أبداً فوق نسخة ما قدرنا نقرأها. */
@@ -1834,18 +1869,186 @@ function renderSyncPanel(){
   if(!on){ sync.qrFor = ''; return; }
   $('#acctLine').textContent = sync.cfg.phone ? 'داخل بالرقم +' + sync.cfg.phone : 'هالسجل مربوط بدون رقم هاتف. فيك تعمله حساب من الزر تحت.';
   $('#passBtn').textContent = sync.cfg.phone ? '🔑 تغيير كلمة السر' : '🔑 إنشاء حساب برقم';
-  const link = syncLink();
-  $('#syncLink').value = link;
-  if(sync.qrFor !== link){ sync.qrFor = link; $('#syncQr').innerHTML = syncQrSvg(link); }
+  const w = state.qrTab === 'worker';
+  $$('#qrTab button').forEach(b => b.classList.toggle('active', (b.dataset.qr === 'worker') === w));
+  $('#wRotate').hidden = !w;
+  $('#qrHint').textContent = w
+    ? 'العامل بيفتح البرنامج على جواله وبيضغط «دخول بمسح QR». بتطلعله صفحة وحدة بيدخّل فيها مصاري بس: بلا مصروف، ولا حذف، ولا تقارير، ولا إعدادات.'
+    : 'هالباركود بيعطي كل الصلاحيات، متل كلمة السر. امسحه بجهازك إنت بس، والعامل إله باركوده.';
+  if(w) showWorkerQr(); else drawQr(syncLink());
   renderSyncStatus();
 }
+/* ================= العامل =================
+   باركود العامل فيه مفتاح مشتق من مفتاح المدير برقم (wk). منه ما بينعرف مفتاح المدير، وكل اللي بيقدر عليه:
+   يقرا التسعيرات، ويحط حركات بصندوق. جهاز المدير بيسحب الصندوق، وما بيقبل منه إلا دخل. */
+async function workerKeys(secret, wk){
+  const km = await crypto.subtle.importKey('raw', unb64u(secret), 'HKDF', false, ['deriveBits']);
+  const bits = info => crypto.subtle.deriveBits({ name:'HKDF', hash:'SHA-256', salt: SYNC_TE.encode('mizan-worker-v1'), info: SYNC_TE.encode(info + ':' + wk) }, km, 256);
+  const w = b64u(await bits('key')), d = await syncDerive(w);
+  return { w, id: d.roomId, key: d.key, owner: b64u(await bits('owner')) };
+}
+async function inboxCall(id, body){
+  const r = await fetch('/api/inbox/' + id, { method:'POST', cache:'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
+    headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  let json = null; try{ json = await r.json(); }catch(e){}
+  return { status: r.status, json: json || {} };
+}
+/* تنظيف حركة جاية من العامل: مهما كان مكتوب فيها، بتدخل «دخل» بالليرة وباسم العامل، ورقمها ما بيقدر يطابق حركة تانية */
+function workerTx(id, t, at){
+  const amount = Math.round(Number(t && t.amount) * 100) / 100;
+  if(!(amount > 0 && amount <= 1e12)) return null;
+  const DAY = 864e5, c = Number(t.created), created = c > at - 60 * DAY && c <= at ? c : at;
+  const day = x => new Date(x).toISOString().slice(0, 10);
+  const date = /^\d{4}-\d\d-\d\d$/.test(t.date) && t.date >= day(at - 60 * DAY) && t.date <= day(at + DAY) ? t.date : day(at);
+  return { id:'w_' + id, type:'income', amount, currency:'SYP', cat:'income', person:'p_worker', date, note: String(t.note || '').slice(0, 80), rate:1, created, updated:0 };
+}
+/* بيرجّع أرقام الحركات اللي انسحبت. ما بينمسحوا من الصندوق إلا بعد ما ينرفع السجل، فما بيضيع شي إذا انقطع النت بالنص. */
+async function pullWorker(cfg){
+  if(!db.wk) return [];
+  try{
+    const k = await workerKeys(cfg.secret, db.wk), r = await inboxCall(k.id, { op:'pull', owner:k.owner });
+    if(r.status === 404) sync.wSig = '';
+    if(r.status !== 200 || !r.json.items.length) return [];
+    const add = [];
+    for(const it of r.json.items){
+      try{ const t = workerTx(it.id, (await syncOpen(k.key, k.id, it.blob)).txs[0], it.at); if(t) add.push(t); }catch(e){}   // حركة مو مفهومة: منتجاهلها
+    }
+    if(sync.cfg !== cfg) return [];
+    const have = new Set(db.txs.map(t => t.id)), fresh = add.filter(t => !have.has(t.id) && !db.del[t.id]);
+    if(fresh.length){
+      db.txs.push(...fresh);
+      if(!personById('p_worker')) db.people.push({ id:'p_worker', name:'العامل', roles:['draw'], phone:'', salary:0, salaryCur:'SYP', archived:false, updated:1 });
+      sync.applying = true; try{ save(); }finally{ sync.applying = false; }
+      sync.ver++; renderAll();
+    }
+    return r.json.items.map(i => i.id);
+  }catch(e){ return []; }
+}
+async function settleWorker(cfg, ids){
+  if(!db.wk) return;
+  try{
+    const k = await workerKeys(cfg.secret, db.wk);
+    if(ids.length) await inboxCall(k.id, { op:'ack', owner:k.owner, ids });
+    await openInbox(k);
+  }catch(e){}
+}
+/* فتح الصندوق ونشر التسعيرات للعامل (بس إذا تغيّرت) */
+async function openInbox(k){
+  const prices = activePrices().map(p => p.v), sig = JSON.stringify([k.id, prices]);
+  if(sync.wSig === sig) return 200;
+  const r = await inboxCall(k.id, { op:'open', owner:k.owner, profile: await syncSeal(k.key, k.id, { txs:[], prices }) });
+  if(r.status === 200) sync.wSig = sig;
+  return r.status;
+}
+/* لوحة المدير: باركود العامل */
+async function showWorkerQr(){
+  const cfg = sync.cfg, still = () => sync.cfg === cfg && state.qrTab === 'worker';
+  if(!db.wk){ db.wk = 1; save(); }
+  const wk = db.wk;
+  if(sync.wQr && sync.wQr.wk === wk && sync.wQr.cfg === cfg) return drawQr(sync.wQr.link);
+  $('#syncQr').innerHTML = '<p class="hint">⏳ لحظة…</p>'; $('#syncLink').value = ''; sync.qrFor = '';
+  let st = 0, k = null;
+  try{ k = await workerKeys(cfg.secret, wk); st = await openInbox(k); }catch(e){}
+  if(!still() || db.wk !== wk) return;
+  if(st === 200){ sync.wQr = { wk, cfg, link: SYNC_HOME + '/#worker=' + k.w }; drawQr(sync.wQr.link); }
+  else $('#syncQr').innerHTML = '<p class="hint">باركود العامل بدّه نت أول مرة. تأكد من الاتصال وارجع اكبس عليه.</p>';
+}
+function drawQr(link){
+  $('#syncLink').value = link;
+  if(sync.qrFor !== link){ sync.qrFor = link; $('#syncQr').innerHTML = syncQrSvg(link); }
+}
+async function rotateWorker(){
+  const cfg = sync.cfg, btn = $('#wRotate');
+  if(!twoTap(btn, 'اكبس كمان مرة: أجهزة العمال بتوقف')) return;
+  btn.disabled = true;
+  try{
+    await waitIdle();
+    if(await syncNow('rotate') !== 'synced') throw new Error('offline');   // أول شي منسحب اللي بالصندوق
+    const k = await workerKeys(cfg.secret, db.wk), r = await inboxCall(k.id, { op:'close', owner:k.owner });
+    if(r.status !== 200 && r.status !== 410 && r.status !== 404) throw new Error('close');
+    db.wk++; save(); renderSyncPanel();
+  }catch(e){ toast('ما زبطت، تأكد من النت وجرّب مرة تانية'); }
+  finally{ btn.disabled = false; }
+}
+
+/* ---- جهاز العامل ---- */
+const WORKER_KEY = 'mizan.worker';
+let wk = null, wBusy = false;   // { w, prices, txs:[{id, amount, note, date, created, sent}], closed }
+try{ const x = JSON.parse(localStorage.getItem(WORKER_KEY) || 'null'); if(x && SYNC_SECRET_RE.test(x.w)) wk = x; }catch(e){}
+function wSave(){
+  const old = Date.now() - 2 * 864e5;
+  wk.txs = wk.txs.filter(t => !t.sent || t.created > old);
+  try{ localStorage.setItem(WORKER_KEY, JSON.stringify(wk)); }catch(e){ toast('تعذّر الحفظ — مساحة التخزين ممتلئة'); }
+}
+async function joinWorker(w){
+  if(!SYNC_SECRET_RE.test(w)){ toast('هالباركود مو من البرنامج'); return false; }
+  if(wk && wk.w === w){ renderWorker(); flushWorker(); return true; }
+  if(wk && wk.txs.some(t => !t.sent) && !wk.closed){ toast('في حركات لسا ما انبعتت، افتح النت أول'); return false; }
+  try{
+    const d = await syncDerive(w), r = await inboxCall(d.roomId, { op:'info' });
+    if(r.status !== 200){ toast(r.status === 404 || r.status === 410 ? 'هالباركود ملغي، اطلب واحد جديد من المدير' : 'صار خطأ، جرّب بعد شوي'); return false; }
+    const prices = (await syncOpen(d.key, d.roomId, r.json.profile)).prices || [];
+    /* جهاز المدير نفسه: ما منحوّله إلا إذا طلع سجله من عليه، حتى ما يضل قدّام العامل */
+    if(sync.cfg){ toast('هالجهاز داخل كمدير. سجّل خروج أول، وبعدها امسح باركود العامل'); return false; }
+    wk = { w, prices, txs:[], closed:false }; wSave();
+  }catch(e){ toast('أول دخول بدّه نت. تأكد من الاتصال'); return false; }
+  hideAuth(); closeSheet(); renderWorker(); return true;
+}
+function addWorkerTx(amount, note){
+  wk.txs.push({ id: uid() + uid().slice(-5), amount, note, date: todayStr(), created: Date.now(), sent:false });
+  wSave(); renderWorker(); flushWorker();
+}
+async function flushWorker(){
+  if(!wk || wBusy) return;
+  wBusy = true;
+  const me = wk;
+  try{
+    const d = await syncDerive(me.w);
+    for(;;){
+      const batch = me.txs.filter(t => !t.sent).slice(0, 50);
+      const items = await Promise.all(batch.map(async t => ({ id: t.id, blob: await syncSeal(d.key, d.roomId, { txs:[{ amount:t.amount, note:t.note, date:t.date, created:t.created }] }) })));
+      const r = await inboxCall(d.roomId, items.length ? { op:'add', items } : { op:'info' });
+      if(wk !== me) return;
+      if(r.status === 410 || r.status === 404){ me.closed = true; break; }
+      if(r.status !== 200) throw new Error('HTTP ' + r.status);
+      me.closed = false; me.ok = true;
+      batch.forEach(t => { t.sent = true; });
+      if(!items.length){ me.prices = (await syncOpen(d.key, d.roomId, r.json.profile)).prices || me.prices; break; }
+      wSave();
+    }
+  }catch(e){ me.ok = false; }
+  finally{ wBusy = false; }
+  if(wk === me){ wSave(); renderWorker(); if(me.ok && !me.closed && me.txs.some(t => !t.sent)) flushWorker(); }
+}
+function renderWorker(){
+  document.body.classList.toggle('worker', !!wk);
+  if(!wk) return;
+  const today = wk.txs.filter(t => t.date === todayStr()), left = wk.txs.filter(t => !t.sent).length;
+  $('#wDay').innerHTML = moneyHTML(today.reduce((s,t) => s + t.amount, 0), 'SYP');
+  $('#wPrices').innerHTML = wk.closed ? '' : wk.prices.map(v => `<button class="price" data-v="${Number(v)}" dir="ltr">${new Intl.NumberFormat('en-US').format(Number(v))}</button>`).join('');
+  const st = $('#wStatus');
+  st.className = 'w-st' + (wk.closed ? ' bad' : '');
+  st.textContent = wk.closed ? '⛔ المدير لغى هالباركود. اطلب منه باركود جديد.' + (left ? ' في ' + left + ' حركة ما انبعتت.' : '')
+    : left ? (navigator.onLine ? '⏳ عم تنبعت ' : '📴 بدون نت، محفوظة وبتنبعت لحالها: ') + left + ' حركة' : '✅ كله مبعوت للمدير';
+  $('#wAdd').disabled = wk.closed;
+  $('#wList').innerHTML = today.slice().reverse().map(t => `<div class="tx"><span class="tx-ico">${t.sent ? '✅' : '⏳'}</span>
+    <span class="tx-main"><span class="tx-title">${esc(t.note || 'دخل')}</span><span class="tx-sub">${new Date(t.created).toLocaleTimeString('ar-SY-u-nu-latn', { hour:'numeric', minute:'2-digit' })}</span></span>
+    <span class="tx-amt in">${moneyHTML(t.amount, 'SYP', '+')}</span></div>`).join('');
+}
+function flash(b){ if(b){ b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 250); } }
+
 async function syncJoinFromHash(){
   const q = new URLSearchParams(location.hash.replace(/^#/, ''));
-  if(!q.get('sync')) return false;
+  if(!q.get('sync') && !q.get('worker')) return false;
   history.replaceState(null, '', location.pathname + location.search);   // إزالة المفتاح من شريط العنوان والسجلّ
   return joinQr(q);
 }
 async function joinQr(q){
+  if(q.get('worker')) return joinWorker(q.get('worker'));
+  if(wk){   // جهاز عامل عم يمسح باركود المدير
+    if(wk.txs.some(t => !t.sent) && !wk.closed){ toast('في حركات لسا ما انبعتت، افتح النت أول'); return false; }
+    wk = null; localStorage.removeItem(WORKER_KEY); renderWorker();
+  }
   const secret = q.get('sync');
   if(!secret || !SYNC_SECRET_RE.test(secret)){ toast('هالباركود مو من البرنامج'); return false; }
   return enterLedger(secret, /^\d{8,15}$/.test(q.get('u') || '') ? q.get('u') : '');
@@ -1871,7 +2074,7 @@ async function enterLedger(secret, phone, own){
   if(guest) applyDocToDb(mergeDocs(docFromDb(), guest));
   save();
   if(guest) localStorage.removeItem(KEY);
-  state.month = monthKey(new Date());
+  state.month = monthKey(new Date()); state.qrTab = 'manager'; sync.wSig = ''; sync.wQr = null;
   hideAuth(); closeSheet(); applyTheme(); renderAll(); setView('home');
   const r = await syncNow('join');
   if(r === 'synced') toast('أهلاً، سجلّك جاهز ✅ ' + db.txs.length + ' عملية');
@@ -2157,15 +2360,6 @@ $('#importFile').addEventListener('change', e => {
   if(f) importData(f);
   e.target.value = '';
 });
-$('#clearBtn').addEventListener('click', () => {
-  if(!twoTap($('#clearBtn'), sync.cfg ? 'اكبس كمان مرة: بينحذفوا من كل الأجهزة' : 'اكبس كمان مرة لتحذف الكل')) return;
-  const now = Date.now();
-  db.del = db.del || {};
-  db.txs.forEach(t => { db.del[t.id] = now; });   // شواهد حذف لكل عملية
-  db.txs = [];
-  save(); renderAll(); toast('تم حذف كل العمليات');
-});
-
 /* sync */
 $('#authOpen').addEventListener('click', () => showAuth('login'));
 $('#authForm').addEventListener('submit', e => { e.preventDefault(); submitAuth(); });
@@ -2173,6 +2367,22 @@ $('#authSwap').addEventListener('click', () => { const to = AUTH[state.auth].to;
 $('#authSkip').addEventListener('click', () => { localStorage.setItem('mizan.skip', '1'); hideAuth(); });
 $('#passBtn').addEventListener('click', () => showAuth(sync.cfg.phone ? 'password' : 'register'));
 $('#scanBtn').addEventListener('click', openScan);
+$('#qrTab').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.qrTab = b.dataset.qr; renderSyncPanel(); } });
+$('#wRotate').addEventListener('click', rotateWorker);
+$('#wPrices').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const v = b.dataset.v; addWorkerTx(Number(v), ''); flash($('#wPrices [data-v="' + v + '"]'));
+});
+$('#wAdd').addEventListener('click', () => {
+  const v = parseFloat(normalizeNum($('#wAmount').value));
+  if(!v || v <= 0){ $('#wAmount').focus(); return; }
+  addWorkerTx(v, $('#wNote').value.trim()); $('#wAmount').value = $('#wNote').value = ''; document.activeElement.blur();
+});
+$('#wExit').addEventListener('click', () => {
+  if(wk.txs.some(t => !t.sent) && !wk.closed){ toast('في حركات لسا ما انبعتت، افتح النت أول'); return; }
+  if(!twoTap($('#wExit'), 'اكبس كمان مرة للخروج')) return;
+  wk = null; localStorage.removeItem(WORKER_KEY); renderWorker(); showAuth('login');
+});
 $('#instBtn').addEventListener('click', installApp);
 $('#instBarGo').addEventListener('click', installApp);
 $('#instBarX').addEventListener('click', () => { localStorage.setItem('mizan.noinst', '1'); renderInstall(); });
@@ -2180,7 +2390,8 @@ $('#instClose').addEventListener('click', () => $('#inst').classList.remove('sho
 $('#scanClose').addEventListener('click', closeScan);
 $('#syncCopy').addEventListener('click', async () => {
   if(!sync.cfg) return;
-  const link = syncLink();
+  const link = $('#syncLink').value;
+  if(!link) return;
   try{ await navigator.clipboard.writeText(link); toast('تم نسخ الرابط 📋'); }
   catch(e){
     const inp = $('#syncLink');
@@ -2200,25 +2411,6 @@ $('#syncNowBtn').addEventListener('click', async () => {
 $('#syncLeave').addEventListener('click', async () => {
   if(await leaveLedger(sync.cfg.phone ? 'تسجيل خروج من هالجهاز؟' : 'فكّ الربط من هالجهاز؟ بياناته بتضل عليه.')){ renderSyncPanel(); showAuth('login'); }
 });
-$('#syncWipe').addEventListener('click', async () => {
-  if(!sync.cfg) return;
-  if(!twoTap($('#syncWipe'), 'اكبس كمان مرة لحذف الحساب')) return;
-  try{
-    await waitIdle();
-    const { secret, phone } = sync.cfg;
-    if(phone){
-      const id = b64u((await crypto.subtle.digest('SHA-256', SYNC_TE.encode('mizan-phone:' + phone))).slice(0, 24));
-      const a = await acctCall(id, { op:'delete', owner: await ownerTag(secret) });
-      if(a.status !== 200 && a.status !== 403) throw new Error('acct');
-    }
-    const { roomId } = await syncDerive(secret);
-    const r = await syncRequest(roomId, 'DELETE');
-    if(r.status === 200 || r.status === 404){
-      keepLocally(); renderAll(); toast('انحذف الحساب، وبياناتك ضلّت على هالجهاز');
-    }else toast('تعذّر الحذف — تأكد من الاتصال');
-  }catch(e){ toast('تعذّر الحذف — تأكد من الاتصال'); }
-});
-
 /* keyboard: esc closes */
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSheet(); });
 
@@ -2230,11 +2422,16 @@ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().c
 
 /* sync: ربط من الرابط (باركود) ثم مزامنة دورية والصفحة ظاهرة */
 renderSyncPanel();
-if(!sync.cfg && !localStorage.getItem('mizan.skip') && !location.hash.includes('sync=')) showAuth('login');
-syncJoinFromHash().then(joined => { if(!joined && sync.cfg) syncNow('init'); });
+renderWorker();
+if(!wk && !sync.cfg && !localStorage.getItem('mizan.skip') && !/sync=|worker=/.test(location.hash)) showAuth('login');
+syncJoinFromHash().then(joined => { if(wk) flushWorker(); else if(!joined && sync.cfg) syncNow('init'); else if(!joined && !sync.cfg && !localStorage.getItem('mizan.skip')) showAuth('login'); });
+setInterval(() => { if(wk && document.visibilityState === 'visible') flushWorker(); }, 30000);
+document.addEventListener('visibilitychange', () => { if(wk && document.visibilityState === 'visible') flushWorker(); });
+window.addEventListener('online', () => flushWorker());
+window.addEventListener('offline', () => renderWorker());
 /* الرابط ممكن ينفتح بتطبيق/تبويب مفتوح أصلاً → تنقّل داخل نفس الصفحة بلا إعادة تحميل */
 window.addEventListener('hashchange', () => { syncJoinFromHash(); });
-setInterval(() => { if(sync.cfg && document.visibilityState === 'visible') syncNow('poll'); }, SYNC_POLL_MS);
+setInterval(() => { if(!wk && sync.cfg && document.visibilityState === 'visible') syncNow('poll'); }, SYNC_POLL_MS);
 document.addEventListener('visibilitychange', () => { if(sync.cfg && document.visibilityState === 'visible') syncNow('visible'); });
 window.addEventListener('online', () => { if(sync.cfg) syncNow('online'); });
 

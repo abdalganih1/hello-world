@@ -1,5 +1,5 @@
 /* مصاريفي — service worker (offline cache) */
-const CACHE = 'mizan-v4';
+const CACHE = 'mizan-v5';
 const ASSETS = [
   './',
   './manifest.webmanifest',
