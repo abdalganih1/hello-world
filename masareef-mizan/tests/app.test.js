@@ -23,11 +23,13 @@ async function localServer(){
 (async () => {
   const L = process.argv[2] ? { base: process.argv[2] } : await localServer(), base = L.base, live = !L.srv;
   const b = await chromium.launch(), errs = [];
-  let answer = '', yes = true;
+  let answer = '', yes = true, confirms = 0;
+  const wipe = async (p, sel) => { await p.click(sel); await p.waitForTimeout(500); await p.click(sel); };
   const device = async (url = base) => {
     const c = await b.newContext({ viewport:{width:390,height:844}, deviceScaleFactor: 2 }), p = await c.newPage();
     p.setDefaultTimeout(12000);
     p.on('pageerror', e => errs.push(e.message));
+    p.on('dialog', d => { if(d.type() === 'confirm') confirms++; });
     p.on('dialog', d => d.type() === 'prompt' ? d.accept(answer) : yes ? d.accept() : d.dismiss());
     await p.goto(url); return p;
   };
@@ -65,6 +67,15 @@ async function localServer(){
   await p.click('#prices [data-price="SYP:150"]'); assert.equal(await p.evaluate(() => drawerCash().SYP), 300);   // كبستين = حركتين
   for(let n = 2; n; n--){ await p.click('#txList .tx'); await p.click('#delBtn'); await closed(p); }
   assert.equal(await count(p), 0);
+  /* الحذف كله بلا نوافذ: تسعيرة، اسم، وكل العمليات (كبستين على نفس الزر) */
+  await p.click('#priceEdit'); await p.click('#prices [data-price="SYP:250"]'); assert.equal(await p.evaluate(() => activePrices().length), 4); await p.click('#priceEdit');
+  await p.evaluate(() => setPrice('SYP:250', false));
+  await view(p, 'people'); await p.click('#pList .tx >> nth=3'); await p.click('#pDel'); await closed(p); assert.equal(await p.locator('#pList .tx').count(), 3);
+  await p.evaluate(() => { personById('p_alwalid').archived = false; renderAll(); });
+  await view(p, 'home'); await p.click('#prices [data-price="SYP:50"]'); await view(p, 'settings');
+  await p.click('#clearBtn'); assert.equal(await count(p), 1); assert.match(await p.textContent('#clearBtn'), /كمان مرة/);
+  await p.waitForTimeout(500); await p.click('#clearBtn'); assert.equal(await count(p), 0); await view(p, 'home');
+  assert.equal(confirms, 0);
   await p.click('#quick [data-type=income]'); assert.deepEqual(await p.$$eval('#typeSeg button', l => l.map(x => x.dataset.type)), ['income','expense']);
   await p.click('#sheetPrices [data-price="SYP:100"]'); await closed(p);
   assert.deepEqual(await p.evaluate(() => db.txs.map(t => [t.type, t.amount])), [['income',100]]);
@@ -165,9 +176,9 @@ async function localServer(){
   for(const v of ['home','people','reports','settings']){ await view(p, v); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v + ' overflow'); }
 
   /* حذف الحسابين (تنظيف): البيانات بتضل عالجهاز، والأجهزة التانية بتنفصل بدون ما تخسر شي */
-  await view(p, 'settings'); await p.click('#syncWipe'); await p.waitForFunction(() => !sync.cfg); assert.equal(await count(p), 7);
+  await view(p, 'settings'); await wipe(p, '#syncWipe'); await p.waitForFunction(() => !sync.cfg); assert.equal(await count(p), 7);
   await q.evaluate(() => syncNow('t')); assert.equal(await q.evaluate(() => sync.cfg), null); assert.equal(await count(q), 7);
-  await view(g, 'settings'); await g.click('#syncWipe'); await g.waitForFunction(() => !sync.cfg);
+  await view(g, 'settings'); await wipe(g, '#syncWipe'); await g.waitForFunction(() => !sync.cfg);
   assert.equal(await call(phone1, 'new-pass-9', 'login'), 401);
   assert.deepEqual(errs, []); console.log('ok', live ? 'live' : 'local'); await b.close(); if(L.srv) L.srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

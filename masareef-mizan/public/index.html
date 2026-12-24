@@ -613,7 +613,7 @@ input{font-family:inherit}
         <button class="btn danger" id="clearBtn" style="margin-top:12px;width:100%">حذف كل العمليات</button>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 2.6<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 2.7<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -1131,7 +1131,6 @@ function deletePerson(){
   if(!p) return;
   const d = customerDue(p.id);
   if(d.SYP || d.USD){ toast('ما بينحذف قبل ما يتسكّر حسابه'); return; }
-  if(!confirm('حذف «' + p.name + '» من القوائم؟\nحركاته القديمة بتضل محفوظة باسمه.')) return;
   p.archived = true; p.updated = Date.now();
   save(); closeSheet(); renderAll(); toast('تم الحذف');
 }
@@ -1472,9 +1471,19 @@ function saveTx(){
   save(); closeSheet(); renderAll();
   toast(isEdit ? 'تم التعديل ✅' : 'تم الحفظ ✅');
 }
+/* لحذف «كل شي» بس: بدل النافذة المنبثقة، الزر نفسه بيطلب كبسة تانية خلال ٤ ثواني */
+function twoTap(btn, text){
+  const now = Date.now();
+  if(btn._at){
+    if(now - btn._at < 400) return false;   // كبسة مزدوجة بالغلط
+    clearTimeout(btn._t); btn._at = 0; btn.textContent = btn._label; return true;
+  }
+  btn._at = now; btn._label = btn.textContent; btn.textContent = text;
+  btn._t = setTimeout(() => { btn._at = 0; btn.textContent = btn._label; }, 4000);
+  return false;
+}
 function deleteTx(){
   if(!state.editing) return;
-  if(!confirm('متأكد بدك تحذف هالعملية؟' + (sync.cfg ? '\nالمزامنة مفعّلة: رح تنحذف من كل الأجهزة المربوطة.' : ''))) return;
   db.del = db.del || {};
   db.del[state.editing] = Date.now();   // شاهد حذف: حتى ما ترجع العملية من جهاز تاني
   db.txs = db.txs.filter(t => t.id !== state.editing);
@@ -2124,7 +2133,7 @@ $('#fAmount').addEventListener('input', e => {
 $('#prices').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.add) return addPrice();
-  if(state.priceEdit){ if(confirm('حذف هالتسعيرة؟')) setPrice(b.dataset.price, true); return; }
+  if(state.priceEdit){ setPrice(b.dataset.price, true); return; }
   quickAdd(b.dataset.price);
 });
 $('#priceEdit').addEventListener('click', () => { state.priceEdit = !state.priceEdit; renderPrices(); });
@@ -2149,8 +2158,7 @@ $('#importFile').addEventListener('change', e => {
   e.target.value = '';
 });
 $('#clearBtn').addEventListener('click', () => {
-  if(!confirm('رح تنحذف كل العمليات نهائياً من هالجوال.' + (sync.cfg ? '\nالمزامنة مفعّلة: رح تنحذف من كل الأجهزة المربوطة.' : '') + ' متابعة؟')) return;
-  if(!confirm('تأكيد أخير: بدك تحذف كل شي؟')) return;
+  if(!twoTap($('#clearBtn'), sync.cfg ? 'اكبس كمان مرة: بينحذفوا من كل الأجهزة' : 'اكبس كمان مرة لتحذف الكل')) return;
   const now = Date.now();
   db.del = db.del || {};
   db.txs.forEach(t => { db.del[t.id] = now; });   // شواهد حذف لكل عملية
@@ -2194,8 +2202,7 @@ $('#syncLeave').addEventListener('click', async () => {
 });
 $('#syncWipe').addEventListener('click', async () => {
   if(!sync.cfg) return;
-  if(!confirm('رح ينحذف الحساب والنسخة اللي عالسيرفر، وبتنفصل كل الأجهزة (بيانات كل جهاز بتضل عليه).\nلازم تكون متصل بالنت.\nمتابعة؟')) return;
-  if(!confirm('تأكيد أخير: حذف الحساب؟')) return;
+  if(!twoTap($('#syncWipe'), 'اكبس كمان مرة لحذف الحساب')) return;
   try{
     await waitIdle();
     const { secret, phone } = sync.cfg;
