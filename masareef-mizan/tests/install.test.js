@@ -10,7 +10,7 @@ const { chromium } = require('playwright'), path = require('path'), assert = req
   const f = await p.request.get(new URL(href, L.base).href); assert.equal(f.status(), 200); assert.match(f.headers()['content-type'], /android\.package-archive/); assert.equal((await f.body()).subarray(0, 2).toString(), 'PK');
   await p.waitForTimeout(400); if(process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'inst.png') });
   /* جوا التطبيق: بلا أزرار تثبيت، ووضع خفيف، والتصدير من نافذة الحفظ */
-  const m = await open(A + ' MasareefApp/1'); assert.equal(await m.isVisible('#authInst'), false); assert.equal(await m.evaluate(() => document.documentElement.classList.contains('lite')), true);
+  const m = await open(A + ' MasareefApp/1'); assert.equal(await m.isVisible('#authInst'), false); assert.equal(await m.evaluate(() => { document.body.classList.add('worker'); const v = $('#wInst').offsetParent; document.body.classList.remove('worker'); return v; }), null); assert.equal(await m.evaluate(() => document.documentElement.classList.contains('nogap')), false); assert.equal(await m.evaluate(() => document.documentElement.classList.contains('lite')), true);
   assert.equal(await m.evaluate(() => { let n; window.MasareefApp = { save: (a, b) => { n = a + (JSON.parse(b).txs ? '' : '?'); } }; exportData(); return n; }), await m.evaluate(() => 'masareef-mizan-' + todayStr() + '.json'));
   console.log('install ok'); await b.close(); if(L.srv) L.srv.close();
 })().catch(e => { console.error(String(e.stack || e).slice(0, 900)); process.exit(1); });

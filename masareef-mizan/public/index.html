@@ -196,6 +196,23 @@ body.worker #worker{display:block}
 .w-exit{display:block;margin:26px auto 0;color:var(--muted);font-size:12.5px;font-weight:700;padding:10px}
 #instSteps{list-style:none;padding:0;margin:14px 0 0}
 #instSteps li{margin-bottom:10px}
+/* متصفحات قديمة (WebView قبل 111): بلا color-mix */
+@supports not (color:color-mix(in srgb,red,blue)){
+  .topbar,.bottomnav{background:var(--card);border-color:var(--line)}
+  .logo,.brand-ico{background:var(--brand)}
+  .price{border:1.5px solid var(--brand)} .price.ok{border-color:var(--in)}
+  .bar.in{background:var(--in)} .bar.out{background:var(--out)}
+  .net-card{background:var(--card)}
+}
+/* قبل 84: بلا gap بصفوف flex، فمنحط هوامش بدالها */
+.nogap .prices,.nogap .chips,.nogap .sugs{margin-left:-8px}
+.nogap .prices>*,.nogap .chips>*,.nogap .sugs>*{margin:0 0 8px 8px}
+.nogap .topbar .wrap>*+*,.nogap .tx>*+*,.nogap .seg>*+*,.nogap .sheet-actions>*+*,.nogap .donut-wrap>*+*,.nogap .legend-row>*+*,.nogap .inline>*+*,.nogap .amount-row>*+*,.nogap .chip>*+*,.nogap .btn>*+*,.nogap .mini .label>*+*,.nogap .bar-legend>*+*,.nogap .bar-legend span>*+*,.nogap .psum div>*+*{margin-right:9px}
+.nogap .mini .label .dot{margin-left:6px}
+.nogap .tx-list>*+*,.nogap .legend>*+*{margin-top:9px}
+.nogap .mn>*+*,.nogap .bar-pair>*+*{margin-left:4px}
+.nogap .w-day strong>*+*{margin-right:20px}
+.w-exit[hidden]{display:none}
 /* تطبيق أندرويد والأجهزة الضعيفة: بلا ضباب ولا حركات */
 .lite *,.lite *::before,.lite *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;animation:none !important;transition:none !important}
 .lite .topbar,.lite .bottomnav{background:var(--card)}
@@ -209,7 +226,7 @@ body.worker #worker{display:block}
 .nt{padding:2px 0 12px} .nt .tx{box-shadow:none}
 .pr b{display:block;font-size:14px;margin-bottom:3px}
 .pr span.l{display:inline-block;font-size:12px;color:var(--muted);margin-inline-end:14px}
-.full{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 18px 40px;display:none}
+.full{position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 18px 40px;display:none}
 .full.show{display:block}
 .full .box{max-width:400px;margin:0 auto}
 .full h2{font-size:21px;font-weight:800;margin:14px 0 6px}
@@ -246,7 +263,7 @@ body.worker #worker{display:block}
 .bottomnav button .i{font-size:19px;line-height:1}
 .bottomnav button.active{color:var(--brand-ink);background:var(--brand-soft)}
 .fab{
-  position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline-end:18px;
+  position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:18px;
   z-index:36;width:58px;height:58px;border-radius:20px;display:grid;place-items:center;
   font-size:28px;font-weight:400;color:#fff;
   background:linear-gradient(140deg,var(--brand),#0891b2);
@@ -258,7 +275,7 @@ body.worker #worker{display:block}
 
 /* ---------- sheet ---------- */
 .backdrop{
-  position:fixed;inset:0;z-index:40;background:rgba(2,6,23,.5);opacity:0;pointer-events:none;
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:rgba(2,6,23,.5);opacity:0;pointer-events:none;
   transition:opacity .22s;backdrop-filter:blur(2px);
 }
 .backdrop.show{opacity:1;pointer-events:auto}
@@ -329,7 +346,7 @@ body.worker #worker{display:block}
 .donut-wrap{display:flex;align-items:center;gap:18px;margin-top:6px}
 .donut{position:relative;width:146px;height:146px;flex:0 0 auto}
 .donut svg{width:100%;height:100%;transform:rotate(-90deg)}
-.donut .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 6px}
+.donut .center{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-content:center;text-align:center;padding:0 6px}
 .donut .center b{font-size:12px;font-weight:800;display:block;line-height:1.2;white-space:nowrap}
 .donut .center span{font-size:9px;color:var(--muted);font-weight:700;white-space:nowrap;margin-top:2px}
 .legend{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -385,7 +402,7 @@ body.worker #worker{display:block}
   .bottomnav{top:0;left:auto;width:calc(78px + env(safe-area-inset-right));flex-direction:column;align-items:stretch;
     padding:10px calc(6px + env(safe-area-inset-right)) 10px 6px;border-top:0;border-left:1px solid var(--line)}
   .bottomnav button{flex:0 1 74px;max-width:none;justify-content:center}
-  .fab{bottom:16px;inset-inline-end:calc(16px + env(safe-area-inset-left))}
+  .fab{bottom:16px;left:calc(16px + env(safe-area-inset-left))}
   main:has(#view-home.active) ~ .fab{display:none}
   .toast{bottom:18px}
 
@@ -647,7 +664,7 @@ body.worker #worker{display:block}
         </div>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 4.1<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 4.3<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -2562,6 +2579,8 @@ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().c
 
 /* sync: ربط من الرابط (باركود) ثم مزامنة دورية والصفحة ظاهرة */
 renderSyncPanel();
+{ const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden'; d.innerHTML = '<i></i><i></i>'; document.body.appendChild(d);
+  if(d.scrollHeight !== 1) document.documentElement.classList.add('nogap'); d.remove(); }
 if(IN_APK || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 4) document.documentElement.classList.add('lite');
 renderWorker();
 if(!wk && !sync.cfg && !localStorage.getItem('mizan.skip') && !/sync=|worker=/.test(location.hash)) showAuth('login');
