@@ -53,28 +53,55 @@ async function localServer(){
   /* بدون حساب: تسعيرات، أسماء اختيارية، توقّع ملاحظة */
   const p = await device();
   await shot(p, 'login'); await p.click('#authSkip');
-  assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','400']);
+  assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','150','400']);
   answer = '٢٥٠'; await p.click('#prices .add');
-  assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','250','400']);
-  await p.click('#prices [data-price="SYP:100"]');
+  assert.deepEqual(await p.$$eval('#prices .price:not(.add)', l => l.map(x => x.textContent)), ['50','100','150','250','400']);
+  assert.deepEqual(await p.$$eval('#quick button', l => l.map(x => x.dataset.type)), ['income','expense']);
+  /* كبسة وحدة = مصروف محفوظ، مع اسم اختياري وتراجع */
+  await p.click('#prices [data-price="SYP:150"]');
+  assert.deepEqual(await p.evaluate(() => db.txs.map(t => [t.type, t.amount, t.person])), [['expense',150,'']]); assert.equal(await p.isVisible('#sheet.show'), false);
+  await p.click('#qbar .names button:text-is("عمار")'); assert.equal(await p.evaluate(() => personName(db.txs[0].person)), 'عمار'); await shot(p, 'quick');
+  await p.click('#qbar .undo'); assert.equal(await count(p), 0);
+  await p.click('#quick [data-type=income]'); assert.deepEqual(await p.$$eval('#typeSeg button', l => l.map(x => x.dataset.type)), ['income','expense']);
+  await p.click('#sheetPrices [data-price="SYP:100"]'); await closed(p);
+  assert.deepEqual(await p.evaluate(() => db.txs.map(t => [t.type, t.amount])), [['income',100]]);
+  await p.click('#txList .tx'); await p.click('#sheetPrices [data-price="SYP:50"]'); assert.equal(await p.isVisible('#sheet.show'), true); await p.click('#sheetPrices [data-price="SYP:100"]');
   assert.deepEqual(await p.$$eval('#personChips .chip:not([data-new])', l => l.map(x => x.textContent)), ['محمد','عمر','عمار','الوالد']);
   assert.equal(await p.isVisible('#catField'), false);
   await p.click('#personChips .chip:text-is("عمر")'); await p.fill('#fNote', 'ميزان سيارة كيا'); await p.click('#saveBtn'); await closed(p);
   await add(p, 'income', 400); await add(p, 'expense', 60, { person:'عمار', note:'قهوة للمحل' });
-  await add(p, 'draw', 30, { person:'الوالد' }); await add(p, 'draw', 10);
-  assert.deepEqual(await p.evaluate(() => ({ c: drawerCash().SYP, i: sumBy(db.txs,'income','SYP'), e: sumBy(db.txs,'expense','SYP') })), { c:400, i:500, e:60 });
+  await add(p, 'expense', 30, { person:'الوالد' }); await add(p, 'expense', 10);
+  assert.deepEqual(await p.evaluate(() => ({ c: drawerCash().SYP, i: sumBy(db.txs,'income','SYP'), e: sumBy(db.txs,'expense','SYP') })), { c:400, i:500, e:100 });
   assert.deepEqual(await p.evaluate(() => ['ميز','كيا','قهوه','قهوا للمحل','xyz'].map(q => suggestNotes(q,'income')[0] || '')), ['ميزان سيارة كيا','ميزان سيارة كيا','قهوة للمحل','قهوة للمحل','']);
   await p.click('#fab'); await p.fill('#fAmount', '20'); await p.fill('#fNote', 'قهو'); await shot(p, 'note'); await p.click('#noteSugs button');
   assert.equal(await p.inputValue('#fNote'), 'قهوة للمحل'); await p.click('#closeSheet'); await closed(p);
-  await shot(p, 'home2'); await view(p, 'reports'); await shot(p, 'reports2');
+  await shot(p, 'home2'); await view(p, 'people'); await shot(p, 'people2'); await p.click('#pList .tx >> nth=1'); await shot(p, 'person'); await p.click('#pClose'); await p.waitForTimeout(320); await view(p, 'reports'); await shot(p, 'reports2');
   assert.match(await p.textContent('#rDraws'), /بدون اسم/);
+
+  /* بلا سعر صرف ولا دولار بالواجهة، وحركة دولار قديمة بتضل محسوبة بسعرها */
+  for(const v of ['home','people','reports','settings']){ await view(p, v); assert.doesNotMatch(await p.evaluate(() => document.querySelector('main').innerText + document.querySelector('.topbar').innerText), /\$|دولار|سعر الصرف/, v); }
+  assert.equal(await p.evaluate(() => { const keep = db; db = normalize(Object.assign({}, db, { txs: db.txs.concat({ id:'usd', type:'income', amount:2, currency:'USD', date:todayStr(), rate:100 }) })); renderAll();
+    const o = sumBy(monthTxs(state.month), 'income', 'SYP'); db = keep; renderAll(); return o; }), 700);
+
+  /* التثبيت: خطوات يدوية، ونافذة المتصفح إذا متوفرة، وبيختفي بعد التثبيت */
+  await p.evaluate(() => { installEvt = null; }); await p.click('#instBtn'); assert.equal(await p.locator('#instSteps li').count(), 3); await p.click('#instClose');
+  await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.asked = 1; }; e.userChoice = Promise.resolve({ outcome:'dismissed' }); dispatchEvent(e); });
+  await p.click('#instBtn'); assert.equal(await p.evaluate(() => window.asked), 1); assert.equal(await p.isVisible('#inst'), false);
+  const ios = await b.newContext({ ...require('playwright').devices['iPhone 13'] }), ip = await ios.newPage(); await ip.goto(base); await ip.click('#authSkip');
+  await ip.click('#instBarGo'); assert.equal(await ip.locator('#instSteps li').count(), 4); await shot(ip, 'install'); await ip.click('#instClose');
+  await ip.click('#instBarX'); await ip.reload(); assert.equal(await ip.isVisible('#instBar'), false); await ios.close();
+  await view(p, 'home');
+
+  /* حركات من النسخ الأولى بتضل محسوبة وبتنفتح للتعديل */
+  assert.deepEqual(await p.evaluate(() => { const keep = db; db = normalize(Object.assign({}, db, { txs: db.txs.concat({ id:'old', type:'draw', amount:40, currency:'SYP', person:'p_omar', date:todayStr(), rate:1 }) })); renderAll(); openSheet(db.txs.find(t => t.id === 'old'));
+    const o = [drawerCash().SYP, $('#cDraw').hidden, $$('#typeSeg button').length]; closeSheet(); db = keep; renderAll(); return o; }), [360, false, 3]); await closed(p);
 
   /* حساب جديد بيحمل بيانات الجهاز، وجهاز تاني بالرقم وكلمة السر */
   await view(p, 'settings'); await p.click('#authOpen'); await login(p, phone1, 'secret-1', 'register'); await synced(p);
   assert.equal(await count(p), 5); await view(p, 'settings'); await shot(p, 'settings2'); await view(p, 'home');
   const q = await device(); await login(q, phone1, 'غلط-كلمة'); await q.waitForFunction(() => /غلط/.test(document.querySelector('#authErr').textContent));
   await login(q, phone1, 'secret-1'); await synced(q); assert.equal(await count(q), 5);
-  assert.equal(await q.evaluate(() => activePrices().length), 4);
+  assert.equal(await q.evaluate(() => activePrices().length), 5);
 
   /* QR: الباركود المرسوم نفسه بينقرا بالقارئ، ورابطه بيدخّل جهاز تالت */
   const read = await p.evaluate(async () => { const s = new XMLSerializer().serializeToString(document.querySelector('#syncQr svg')).replace('<svg ', '<svg width="600" height="600" ');

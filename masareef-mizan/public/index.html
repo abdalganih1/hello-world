@@ -13,8 +13,8 @@ try{
 }catch(e){}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مصاريفي المحل — الدرج والموظفين والعملاء</title>
-<meta name="description" content="حسابات المحل: الدرج، السحوبات، الموظفين، وديون العملاء بالليرة السورية والدولار">
+<title>مصاريفي المحل — الدخل والمصروف</title>
+<meta name="description" content="حسابات المحل: دخل ومصروف وجرد حسب الاسم بالليرة السورية">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -71,11 +71,6 @@ input{font-family:inherit}
   flex:0 0 auto;
 }
 .brand h1{font-size:17px;font-weight:800;letter-spacing:-.2px}
-.rate-chip{
-  font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;
-  margin-top:2px;font-weight:600;
-}
-.rate-chip b{color:var(--brand-ink);font-weight:800}
 .icon-btn{
   margin-inline-start:auto;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;
   background:var(--card);border:1px solid var(--line);font-size:17px;box-shadow:var(--shadow);
@@ -114,6 +109,7 @@ input{font-family:inherit}
 .balance-card .alt{font-size:13px;opacity:.85;font-weight:600}
 .mini-cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .mini{padding:14px 15px}
+.mini[hidden]{display:none}
 .mini .label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:700}
 .mini .val{display:block;font-size:17px;font-weight:800;margin-top:6px}
 .mini .val.in{color:var(--in)}
@@ -160,7 +156,7 @@ input{font-family:inherit}
 .mn .pre{font-size:.85em;opacity:.8}
 .tx-amt{font-size:14.5px;font-weight:800;white-space:nowrap}
 .tx-amt.in{color:var(--in)} .tx-amt.out{color:var(--out)} .tx-amt.due{color:var(--due)}
-.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
 .quick button{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:12px 4px;font-size:12.5px;font-weight:800;box-shadow:var(--shadow)}
 .quick button span{display:block;font-size:19px;margin-bottom:4px}
 .quick button:active{transform:scale(.97)}
@@ -181,6 +177,20 @@ input{font-family:inherit}
 .price.add{border-style:dashed;color:var(--muted);font-size:13px}
 .price.del{border-color:var(--out);color:var(--out)}
 .price small{font-size:11px;font-weight:700;opacity:.75}
+.qbar{position:fixed;inset-inline:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;z-index:55;background:#0f172a;color:#fff;border-radius:18px;padding:13px 14px;box-shadow:0 14px 36px rgba(0,0,0,.35);display:none}
+.qbar.show{display:block}
+.qbar .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:800}
+.qbar .undo{color:#fda4af;font-weight:800;padding:8px 10px;font-size:14px}
+.qbar .names{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.qbar .names button{background:rgba(255,255,255,.14);border-radius:11px;padding:9px 13px;font-size:13px;font-weight:700}
+.qbar .names button.on{background:#2dd4bf;color:#042f2e}
+.inst-bar{display:flex;align-items:center;gap:10px;margin-top:14px;padding:11px 14px;border-radius:16px;background:var(--brand-soft);color:var(--brand-ink);font-size:13px;font-weight:800}
+.inst-bar[hidden],#instCard[hidden]{display:none}
+.inst-bar .go{flex:1;text-align:start;padding:6px 0;font-weight:800}
+.inst-bar .x{padding:6px 8px;opacity:.7}
+.steps{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:11px}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14.5px;font-weight:700;line-height:1.7}
+.steps svg{width:21px;height:21px;vertical-align:-5px;color:#0a84ff}
 .link{font-size:12.5px;font-weight:700;color:var(--brand-ink);padding:6px}
 .sugs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .sugs button{background:var(--brand-soft);color:var(--brand-ink);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -369,7 +379,6 @@ input{font-family:inherit}
     <div class="logo">💰</div>
     <div class="brand">
       <h1>مصاريفي المحل</h1>
-      <button class="rate-chip" id="rateChip">1$ = <b>—</b> ل.س</button>
     </div>
     <button class="icon-btn" id="themeBtn" aria-label="تبديل المظهر">🌙</button>
   </div>
@@ -379,6 +388,7 @@ input{font-family:inherit}
 
   <!-- ============ HOME ============ -->
   <section id="view-home" class="view active">
+    <div class="inst-bar" id="instBar" hidden><button class="go" id="instBarGo">📲 ثبّت البرنامج على جوالك</button><button class="x" id="instBarX" aria-label="إخفاء">✕</button></div>
     <div class="cards">
       <div class="balance-card">
         <span class="label">الموجود بالدرج</span>
@@ -394,11 +404,11 @@ input{font-family:inherit}
           <span class="label"><i class="dot out"></i> مصروف الشهر</span>
           <strong class="val out" id="mOut">—</strong>
         </div>
-        <div class="card mini">
+        <div class="card mini" id="cDraw" hidden>
           <span class="label"><i class="dot due"></i> سحوبات الشهر</span>
           <strong class="val draw" id="mDraw">—</strong>
         </div>
-        <div class="card mini">
+        <div class="card mini" id="cDebt" hidden>
           <span class="label"><i class="dot due"></i> ديون على العملاء</span>
           <strong class="val due" id="mDebt">—</strong>
         </div>
@@ -411,7 +421,6 @@ input{font-family:inherit}
     <div class="quick" id="quick">
       <button data-type="income"><span>💵</span>دخل</button>
       <button data-type="expense"><span>🧾</span>مصروف</button>
-      <button data-type="draw"><span>🗄️</span>سحب من الدرج</button>
     </div>
 
     <div class="month-nav">
@@ -429,11 +438,6 @@ input{font-family:inherit}
 
   <!-- ============ PEOPLE ============ -->
   <section id="view-people" class="view">
-    <div class="seg" id="pTab" style="margin-top:16px">
-      <button data-tab="draw">المستخدمين</button>
-      <button data-tab="employee">الموظفين</button>
-      <button data-tab="customer">العملاء</button>
-    </div>
     <div class="month-nav" style="margin-top:16px">
       <button id="prevMonth3" aria-label="الشهر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <span class="lbl" id="monthLabel3">—</span>
@@ -453,9 +457,9 @@ input{font-family:inherit}
     </div>
 
     <div class="rep-cards">
-      <div class="card"><span class="lbl">الدخل</span><span class="v" style="color:var(--in)" id="rIn">—</span><span class="v2" id="rIn2"></span></div>
-      <div class="card"><span class="lbl">المصروف</span><span class="v" style="color:var(--out)" id="rOut">—</span><span class="v2" id="rOut2"></span></div>
-      <div class="card net-card"><span class="lbl">الربح الصافي (دخل − مصروف، بدون السحوبات)</span><span class="v" id="rNet">—</span><span class="v2" id="rNet2"></span></div>
+      <div class="card"><span class="lbl">الدخل</span><span class="v" style="color:var(--in)" id="rIn">—</span></div>
+      <div class="card"><span class="lbl">المصروف</span><span class="v" style="color:var(--out)" id="rOut">—</span></div>
+      <div class="card net-card"><span class="lbl">الصافي (دخل − مصروف)</span><span class="v" id="rNet">—</span></div>
     </div>
 
     <div class="card pad" style="margin-top:12px">
@@ -482,24 +486,10 @@ input{font-family:inherit}
   <!-- ============ SETTINGS ============ -->
   <section id="view-settings" class="view">
     <div class="stack">
-      <div class="card pad">
-        <h2>سعر صرف الدولار</h2>
-        <p class="hint">كم ليرة سورية يساوي الدولار الواحد؟</p>
-        <div class="inline">
-          <input id="sRate" type="number" inputmode="decimal" placeholder="12000">
-          <span class="unit">ل.س / $</span>
-          <button class="btn primary" id="sRateSave" style="flex:0 0 auto">حفظ</button>
-        </div>
-        <p class="hint small" id="rateUpdated" style="margin-top:8px"></p>
-      </div>
-
-      <div class="card pad">
-        <h2>العملة الأساسية</h2>
-        <p class="hint">الأرقام الكبيرة والتقارير تُعرض بهذه العملة.</p>
-        <div class="seg" id="sCur" style="margin-top:12px">
-          <button data-cur="SYP">ليرة سورية</button>
-          <button data-cur="USD">دولار</button>
-        </div>
+      <div class="card pad" id="instCard">
+        <h2>تثبيت كتطبيق 📲</h2>
+        <p class="hint">بيصير إله أيقونة على شاشة الجوال، وبيفتح لحاله بلا متصفح وبدون نت.</p>
+        <button class="btn primary" id="instBtn" style="margin-top:12px;width:100%">تثبيت على هالجهاز</button>
       </div>
 
       <div class="card pad">
@@ -551,7 +541,7 @@ input{font-family:inherit}
         <button class="btn danger" id="clearBtn" style="margin-top:12px;width:100%">حذف كل العمليات</button>
       </div>
 
-      <p class="foot">مصاريفي المحل · نسخة 2.0<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
+      <p class="foot">مصاريفي المحل · نسخة 2.2<br><span id="footPrivacy">بياناتك محفوظة على جوالك فقط، ولا تنرفع لأي سيرفر.</span></p>
     </div>
   </section>
 </main>
@@ -591,7 +581,6 @@ input{font-family:inherit}
           <button data-cur="USD">$</button>
         </div>
       </div>
-      <div class="eq-line" id="eqLine"></div>
     </label>
     <div class="chips" id="sheetPrices" style="margin-top:10px"></div>
 
@@ -600,14 +589,10 @@ input{font-family:inherit}
       <div class="chips" id="catChips"></div>
     </div>
 
-    <div class="row2">
+    <div>
       <label class="field">
         <span>التاريخ</span>
         <input id="fDate" type="date">
-      </label>
-      <label class="field">
-        <span>سعر الصرف (ل.س/$)</span>
-        <input id="fRate" type="number" inputmode="decimal" placeholder="12000">
       </label>
     </div>
 
@@ -633,17 +618,6 @@ input{font-family:inherit}
     </div>
     <div class="psum" id="pSum" hidden></div>
     <label class="field"><span>الاسم</span><input id="pName" type="text" autocomplete="off" placeholder="مثلاً: عمار"></label>
-    <div class="field"><span>صفته (فيك تختار أكتر من وحدة)</span>
-      <div class="chips" id="pRoles">
-        <button class="chip" data-role="draw">🧑 مستخدم (دخل وسحب)</button>
-        <button class="chip" data-role="employee">👷 موظف</button>
-        <button class="chip" data-role="customer">🤝 عميل</button>
-      </div>
-    </div>
-    <div class="row2" id="pSalaryRow">
-      <label class="field"><span>الراتب الشهري (اختياري)</span><input id="pSalary" type="text" inputmode="decimal" autocomplete="off"></label>
-      <label class="field"><span>عملة الراتب</span><select id="pSalaryCur"><option value="SYP">ل.س</option><option value="USD">$</option></select></label>
-    </div>
     <label class="field"><span>رقم الهاتف</span><input id="pPhone" type="tel" dir="ltr" autocomplete="off" placeholder="اختياري"></label>
     <div class="sheet-actions">
       <button class="btn danger" id="pDel">حذف</button>
@@ -669,12 +643,21 @@ input{font-family:inherit}
     <button type="button" class="btn ghost" id="authSkip">متابعة بدون حساب</button>
   </form>
 </div>
+<div class="full" id="inst">
+  <div class="box">
+    <h2>تثبيت كتطبيق</h2>
+    <ol class="steps" id="instSteps"></ol>
+    <p class="hint" id="instNote" style="margin-top:16px"></p>
+    <button class="btn primary" id="instClose">فهمت</button>
+  </div>
+</div>
 <div class="full" id="scan">
   <video id="scanVideo" playsinline muted></video>
   <p style="margin:16px 0;font-weight:700;line-height:1.8" id="scanMsg">وجّه الكاميرا على الباركود<br>من الجهاز التاني: الإعدادات ← الحساب والمزامنة</p>
   <button class="btn" id="scanClose" style="max-width:400px;color:var(--text)">إلغاء</button>
 </div>
 
+<div class="qbar" id="qbar" role="status"></div>
 <div class="toast" id="toast"></div>
 
 <script src="vendor/qrcode.js"></script>
@@ -691,10 +674,12 @@ const CATS = {
     {id:'bonus',     name:'مكافأة',   icon:'🎁'}
   ],
 };
+/* الواجهة فيها دخل ومصروف بس. باقي الأنواع لحركات انسجلت بالنسخ الأولى: بتضل محسوبة وبتنعرض. */
+const MAIN_TYPES = ['income','expense'];
 /* أنواع الحركات. cash: أثرها على الدرج (+1 بتزيد، −1 بتنقص، 0 ما بتغيّر الكاش). role: الاسم المطلوب معها. */
 const TYPES = {
-  income:  {name:'دخل',            icon:'💵', cash: 1, users:true, who:'مين استلم؟ (اختياري)', hint:'مبلغ دخل عالدرج كاش.'},
-  expense: {name:'مصروف',          icon:'🧾', cash:-1, users:true, who:'مين دفع؟ (اختياري)', hint:'مصروف للمحل اندفع من الدرج.'},
+  income:  {name:'دخل',            icon:'💵', cash: 1, users:true, who:'مين استلم؟ (اختياري)', hint:''},
+  expense: {name:'مصروف',          icon:'🧾', cash:-1, users:true, who:'مين دفع؟ (اختياري)', hint:''},
   draw:    {name:'سحب من الدرج',   icon:'🗄️', cash:-1, users:true, who:'مين سحب؟ (اختياري)', hint:'سحب شخصي: بينقص الدرج وما بينحسب من مصاريف المحل.'},
   deposit: {name:'إيداع بالدرج',   icon:'📥', cash: 1, hint:'رصيد أول المدة أو مبلغ انحط بالدرج. ما بينحسب من الدخل.'},
   emp:     {name:'دفع لموظف',      icon:'👷', cash:-1, role:'employee', who:'أي موظف؟', hint:'راتب أو سلفة أو مكافأة: بينقص الدرج وبينحسب من المصاريف.'},
@@ -708,7 +693,7 @@ const GROUPS = { income:['income','pay'], expense:['expense','emp'], draw:['draw
 const SEEDS = [['p_mohammad','محمد'],['p_omar','عمر'],['p_ammar','عمار'],['p_alwalid','الوالد']];
 const seedPeople = () => SEEDS.map(([id,name]) => ({ id, name, roles:['draw'], phone:'', salary:0, salaryCur:'SYP', archived:false, updated:1 }));
 /* التسعيرات: كل وحدة معرّفها عملة+مبلغ، والحذف علامة، فبتندمج بين الأجهزة بلا تضارب */
-const seedPrices = () => [50,100,400].map(v => ({ id:'SYP:' + v, off:false, updated:1 }));
+const seedPrices = () => [50,100,150,400].map(v => ({ id:'SYP:' + v, off:false, updated:1 }));
 const PRICE_RE = /^(SYP|USD):(\d+(?:\.\d+)?)$/;
 function normPrices(l){ return (Array.isArray(l) ? l : []).filter(p => p && PRICE_RE.test(p.id)).map(p => ({ id:p.id, off:!!p.off, updated:Number(p.updated) || 0 })); }
 const CATMAP = {};
@@ -725,6 +710,7 @@ const MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أ
 const MONTHS_SHORT = ['ك2','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','ت1','ت2','ك1'];
 
 /* ================= state ================= */
+/* العرض بالليرة بس. rate والدولار بيضلوا بالبيانات لحركات دولار قديمة أو مستوردة: بتتحوّل بسعرها المسجّل معها. */
 function defaults(){
   return { settings:{ rate:12000, currency:'SYP', theme:'auto', rateUpdated:null }, txs:[], people:seedPeople(), prices:seedPrices(), del:{} };
 }
@@ -733,7 +719,7 @@ function load(){
     const raw = JSON.parse(localStorage.getItem(ledKey()) || 'null');
     if(!raw) return defaults();
     const d = defaults();
-    d.settings = Object.assign(d.settings, raw.settings || {});
+    d.settings = Object.assign(d.settings, raw.settings || {}, { currency:'SYP' });
     d.txs = Array.isArray(raw.txs) ? raw.txs : [];
     if(Array.isArray(raw.people)) d.people = mergePeople(d.people, normPeople(raw.people));
     if(Array.isArray(raw.prices)) d.prices = mergePrices(d.prices, normPrices(raw.prices));
@@ -755,7 +741,7 @@ function normPeople(list){
 function normalize(obj){
   const d = defaults();
   if(obj && typeof obj === 'object'){
-    d.settings = Object.assign(d.settings, obj.settings || {});
+    d.settings = Object.assign(d.settings, obj.settings || {}, { currency:'SYP' });
     if(Array.isArray(obj.people)) d.people = mergePeople(d.people, normPeople(obj.people));
     if(Array.isArray(obj.prices)) d.prices = mergePrices(d.prices, normPrices(obj.prices));
     d.del = (obj.del && typeof obj.del === 'object') ? Object.assign({}, obj.del) : {};
@@ -778,7 +764,7 @@ function normalize(obj){
   return d;
 }
 
-let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pTab:'draw', pEdit:null, pRoles:[] };
+let state = { view:'home', month: monthKey(new Date()), editing:null, type:'expense', cur:'SYP', cat:'goods', person:'', pEdit:null, pRoles:[] };
 
 /* حالة المزامنة. المفتاح السرّي بمفتاح تخزين مستقل، فما بيطلع بملف التصدير ولا ببيانات التطبيق. */
 const SYNC_KEY = 'mizan.sync';
@@ -837,12 +823,6 @@ function moneyHTML(v, cur, sign){
   return '<span class="mn" dir="ltr"><span class="num">' + s + '</span>' +
     (cur === 'USD' ? '' : '<span class="cur">ل.س</span>') + '</span>';
 }
-function approxHTML(v, cur){
-  const n = fmtNum(Math.abs(v), cur);
-  const s = (v < 0 ? '−' : '') + (cur === 'USD' ? '$' : '') + n;
-  return '<span class="mn" dir="ltr"><span class="pre">≈</span><span class="num">' + s + '</span>' +
-    (cur === 'USD' ? '' : '<span class="cur">ل.س</span>') + '</span>';
-}
 function money(v, cur, sign){
   const n = fmtNum(Math.abs(v), cur);
   return (sign || (v < 0 ? '−' : '')) + (cur === 'USD' ? '$' : '') + n + (cur === 'USD' ? '' : ' ل.س');
@@ -888,8 +868,7 @@ function seedAt(p){ const i = SEEDS.findIndex(s => s[0] === p.id); return i < 0 
 function pickable(type){
   const ty = TYPES[type];
   if(ty.role) return activePeople(ty.role);
-  const u = activePeople('draw');
-  return u.concat(activePeople('employee').filter(p => !u.includes(p)));
+  return db.people.filter(p => !p.archived).sort((a,b) => seedAt(a) - seedAt(b) || a.name.localeCompare(b.name, 'ar'));
 }
 /* الكاش الفعلي بالدرج: كل عملة لحالها، بلا تحويل */
 function drawerCash(){
@@ -963,7 +942,7 @@ function renderHome(){
   const cash = drawerCash();
   const bal = inCur(cash, cur);
   $('#balMain').innerHTML = moneyHTML(bal, cur);
-  $('#balAlt').innerHTML = moneyHTML(cash.SYP, 'SYP') + ' &nbsp;+&nbsp; ' + moneyHTML(cash.USD, 'USD');
+  $('#balAlt').innerHTML = cash.USD ? 'منهم ' + moneyHTML(cash.USD, 'USD') : '';
   $('#balMain').style.color = bal < 0 ? '#ffe4e6' : '#fff';
 
   const list = monthTxs(state.month);
@@ -971,8 +950,9 @@ function renderHome(){
   const mOut = sumBy(list, 'expense', cur);
   $('#mIn').innerHTML = moneyHTML(mIn, cur);
   $('#mOut').innerHTML = moneyHTML(mOut, cur);
-  $('#mDraw').innerHTML = moneyHTML(sumBy(list, 'draw', cur), cur);
-  $('#mDebt').innerHTML = moneyHTML(inCur(totalDue(), cur), cur);
+  const drawn = sumBy(list, 'draw', cur), owed = inCur(totalDue(), cur);
+  $('#mDraw').innerHTML = moneyHTML(drawn, cur); $('#cDraw').hidden = !drawn;
+  $('#mDebt').innerHTML = moneyHTML(owed, cur); $('#cDebt').hidden = !owed;
 
   $('#monthLabel').textContent = monthLabel(state.month);
   $('#monthLabel2').textContent = monthLabel(state.month);
@@ -998,7 +978,6 @@ function txRow(t){
   const sub = fmtDate(t.date) + (t.note ? ' · ' + c.name : '');
   const sign = ty.cash > 0 ? '+' : ty.cash < 0 ? '−' : '';
   const cls = ty.cash > 0 ? 'in' : (ty.cash < 0 && t.type !== 'draw') ? 'out' : 'due';
-  const eqCur = otherCur(t.currency);
   return `<button class="tx" data-id="${esc(t.id)}">
       <span class="tx-ico">${c.icon}</span>
       <span class="tx-main">
@@ -1007,69 +986,41 @@ function txRow(t){
       </span>
       <span>
         <span class="tx-amt ${cls}">${moneyHTML(t.amount, t.currency, sign)}</span>
-        <span class="tx-eq">${approxHTML(conv(t, eqCur), eqCur)}</span>
       </span>
     </button>`;
 }
 
 /* ================= people view ================= */
-const P_HINTS = {
-  draw:'دخل ومصروف وسحب كل مستخدم بهالشهر.',
-  employee:'المدفوع لكل موظف بهالشهر، والباقي من راتبه.',
-  customer:'دين كل عميل لليوم (كل الأشهر).'
-};
 function userSums(list){
   const of = type => sumPair(list.filter(t => t.type === type));
   return { income: of('income'), expense: of('expense'), draw: of('draw') };
 }
-function personSummary(p, tab){
-  const m = monthTxs(state.month);
-  if(tab === 'draw'){
-    const u = userSums(m.filter(t => t.person === p.id));
-    return { sub: 'دخل ' + money(inCur(u.income, db.settings.currency), db.settings.currency) + ' · مصروف ' + money(inCur(u.expense, db.settings.currency), db.settings.currency), html: pairHTML(u.draw), cls:'due' };
-  }
-  if(tab === 'employee'){
-    const l = m.filter(t => t.type === 'emp' && t.person === p.id);
-    const left = p.salary ? salaryLeft(p, state.month) : 0;
-    const sub = !p.salary ? 'بدون راتب محدد' : left > 0 ? 'باقي من راتبه ' + money(left, p.salaryCur)
-      : left < 0 ? 'أخد زيادة عن راتبه ' + money(-left, p.salaryCur) : 'راتبه مدفوع كامل ✅';
-    return { sub, html: pairHTML(sumPair(l)), cls:'out' };
-  }
-  const d = customerDue(p.id);
-  const owes = d.SYP > 0 || d.USD > 0, credit = d.SYP < 0 || d.USD < 0;
-  return { sub: owes ? 'عليه دين' : credit ? 'دافع زيادة، إله عندك' : 'ما عليه شي ✅', html: pairHTML(d), cls: owes ? 'due' : 'in' };
-}
+/* دخل ومصروف الشخص بهالشهر. السحب بيطلع بس إذا في سحب قديم مسجّل. */
+function personMonth(p){ return userSums(monthTxs(state.month).filter(t => t.person === p.id)); }
 function renderPeople(){
-  const tab = state.pTab;
-  $$('#pTab button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  $('#pHint').textContent = P_HINTS[tab];
-  const list = activePeople(tab);
+  $('#pHint').textContent = 'دخل ومصروف كل شخص بهالشهر.';
+  const list = pickable('expense');
   $('#pList').innerHTML = list.length ? list.map(p => {
-    const s = personSummary(p, tab);
+    const u = personMonth(p), n = monthTxs(state.month).filter(t => t.person === p.id).length;
     return `<button class="tx" data-pid="${esc(p.id)}">
-      <span class="tx-ico">${tab === 'draw' ? '🧑' : tab === 'employee' ? '👷' : '🤝'}</span>
-      <span class="tx-main"><span class="tx-title">${esc(p.name)}</span><span class="tx-sub">${esc(s.sub)}</span></span>
-      <span class="tx-amt two ${s.cls}">${s.html}</span></button>`;
+      <span class="tx-ico">🧑</span>
+      <span class="tx-main"><span class="tx-title">${esc(p.name)}</span><span class="tx-sub">${n ? n + ' حركة بهالشهر' : 'ما في حركات بهالشهر'}</span></span>
+      <span><span class="tx-amt in">+ ${pairHTML(u.income)}</span><span class="tx-amt out">− ${pairHTML(u.expense)}</span></span></button>`;
   }).join('') : '<div class="empty"><span class="em">👥</span><p>ما في أسماء هون بعد.<br>اضغط «إضافة اسم».</p></div>';
 }
-function openPerson(id, role){
+function openPerson(id){
   const p = id ? personById(id) : null;
   state.pEdit = p ? p.id : null;
-  state.pRoles = p ? p.roles.slice() : [role || state.pTab];
+  state.pRoles = p ? p.roles.slice() : ['draw'];
   $('#pTitle').textContent = p ? p.name : 'اسم جديد';
   $('#pName').value = p ? p.name : '';
   $('#pPhone').value = p ? p.phone : '';
-  $('#pSalary').value = p && p.salary ? String(p.salary) : '';
-  $('#pSalaryCur').value = p ? p.salaryCur : db.settings.currency;
-  $('#pDel').hidden = !p;
-  renderPRoles();
   const txs = p ? db.txs.filter(t => t.person === p.id).sort((a,b) => b.date.localeCompare(a.date) || (b.created||0) - (a.created||0)) : [];
   $('#pSum').hidden = !p;
-  if(p) $('#pSum').innerHTML = p.roles.map(x => {
-    const s = personSummary(p, x);
-    const lbl = x === 'draw' ? 'سحب بهالشهر' : x === 'employee' ? 'انصرفله بهالشهر' : 'رصيد الدين';
-    return `<div><span>${lbl}</span><span>${s.html}</span></div>` + `<div class="hint"><span>${esc(s.sub)}</span></div>`;
-  }).join('');
+  if(p){
+    const u = personMonth(p), row = (l, c) => `<div><span>${l}</span><span>${pairHTML(c)}</span></div>`;
+    $('#pSum').innerHTML = row('دخل بهالشهر', u.income) + row('مصروف بهالشهر', u.expense) + (u.draw.SYP || u.draw.USD ? row('سحب بهالشهر', u.draw) : '');
+  }
   $('#pTxHead').hidden = !txs.length;
   $('#pTxHead').style.display = txs.length ? '' : 'none';
   $('#pTxs').innerHTML = txs.map(txRow).join('');
@@ -1077,23 +1028,18 @@ function openPerson(id, role){
   $('#backdrop').classList.add('show'); $('#pSheet').classList.add('show');
   document.body.style.overflow = 'hidden';
 }
-function renderPRoles(){
-  $$('#pRoles .chip').forEach(b => b.classList.toggle('active', state.pRoles.includes(b.dataset.role)));
-  $('#pSalaryRow').style.display = state.pRoles.includes('employee') ? '' : 'none';
-}
 function savePerson(){
   const name = $('#pName').value.trim();
   if(!name){ toast('اكتب الاسم'); $('#pName').focus(); return; }
-  if(!state.pRoles.length){ toast('اختار صفة وحدة عالأقل'); return; }
   if(db.people.some(p => !p.archived && p.id !== state.pEdit && p.name === name)){ toast('هالاسم موجود من قبل'); return; }
+  const was = personById(state.pEdit) || {};
   const p = {
     id: state.pEdit || 'p_' + uid(), name, roles: state.pRoles.slice(), phone: $('#pPhone').value.trim(),
-    salary: parseFloat(normalizeNum($('#pSalary').value)) || 0, salaryCur: $('#pSalaryCur').value,
+    salary: was.salary || 0, salaryCur: was.salaryCur || 'SYP',
     archived:false, updated: Date.now()
   };
   const i = db.people.findIndex(x => x.id === p.id);
   if(i > -1) db.people[i] = p; else db.people.push(p);
-  state.pTab = p.roles.includes(state.pTab) ? state.pTab : p.roles[0];
   save(); closeSheet(); renderAll(); toast('تم الحفظ ✅');
 }
 /* الحذف = إخفاء: الاسم بيختفي من القوائم، وحركاته القديمة بتضل باسمه */
@@ -1128,12 +1074,9 @@ function renderReports(){
 
   $('#monthLabel2').textContent = monthLabel(state.month);
   $('#rIn').innerHTML  = moneyHTML(inc, cur);
-  $('#rIn2').innerHTML = approxHTML(convBal(inc, cur, alt), alt);
   $('#rOut').innerHTML = moneyHTML(out, cur);
-  $('#rOut2').innerHTML = approxHTML(convBal(out, cur, alt), alt);
   $('#rNet').innerHTML = moneyHTML(net, cur);
   $('#rNet').style.color = net < 0 ? 'var(--out)' : 'var(--in)';
-  $('#rNet2').innerHTML = approxHTML(convBal(net, cur, alt), alt);
 
   const byP = {};
   list.filter(t => TYPES[t.type].users).forEach(t => { (byP[t.person || ''] = byP[t.person || ''] || []).push(t); });
@@ -1141,7 +1084,7 @@ function renderReports(){
   $('#rDraws').innerHTML = ids.length ? ids.map(id => {
     const u = userSums(byP[id]);
     return `<button class="pr" data-pid="${esc(id)}"><b>${id ? esc(personName(id)) : 'بدون اسم'}</b>
-      <span class="l">دخل ${pairHTML(u.income)}</span><span class="l">مصروف ${pairHTML(u.expense)}</span><span class="l">سحب ${pairHTML(u.draw)}</span></button>`;
+      <span class="l">دخل ${pairHTML(u.income)}</span><span class="l">مصروف ${pairHTML(u.expense)}</span>${u.draw.SYP || u.draw.USD ? `<span class="l">سحب ${pairHTML(u.draw)}</span>` : ''}</button>`;
   }).join('') : '<div class="hint"><span>ما في حركات بهالشهر.</span></div>';
 
   /* donut */
@@ -1208,20 +1151,14 @@ function renderReports(){
 
 /* ================= settings ================= */
 function renderSettings(){
-  $('#sRate').value = db.settings.rate || '';
-  $('#rateUpdated').textContent = db.settings.rateUpdated
-    ? 'آخر تحديث: ' + new Date(db.settings.rateUpdated).toLocaleDateString('ar-SY-u-nu-latn')
-    : '';
-  $$('#sCur button').forEach(b => b.classList.toggle('active', b.dataset.cur === db.settings.currency));
   $$('#sTheme button').forEach(b => b.classList.toggle('active', b.dataset.theme === (db.settings.theme || 'auto')));
-  $('#rateChip').innerHTML = '1$ = <b>' + fmtNum(Number(db.settings.rate) || 0, 'SYP') + '</b> ل.س';
   renderSyncPanel();
 }
 
 /* ================= sheet ================= */
 /* ================= التسعيرات ================= */
 function activePrices(){
-  return db.prices.filter(p => !p.off).map(p => { const m = p.id.match(PRICE_RE); return { id:p.id, cur:m[1], v:Number(m[2]) }; })
+  return db.prices.filter(p => !p.off && p.id.startsWith('SYP:')).map(p => { const m = p.id.match(PRICE_RE); return { id:p.id, cur:m[1], v:Number(m[2]) }; })
     .sort((a,b) => (a.cur === b.cur ? 0 : a.cur === 'SYP' ? -1 : 1) || a.v - b.v);
 }
 function priceLabel(p){ return p.cur === 'USD' ? '$' + fmtNum(p.v, p.v % 1 ? 'USD' : 'SYP') : new Intl.NumberFormat('en-US').format(p.v); }
@@ -1239,7 +1176,7 @@ function setPrice(id, off){
 }
 function addPrice(){
   const cur = db.settings.currency;
-  const s = prompt('مبلغ التسعيرة الجديدة (' + (cur === 'USD' ? 'دولار' : 'ل.س') + '):');
+  const s = prompt('مبلغ التسعيرة الجديدة (ل.س):');
   if(s === null) return;
   const v = parseFloat(normalizeNum(s));
   if(!v || v <= 0 || !PRICE_RE.test(cur + ':' + v)){ toast('اكتب مبلغ صحيح'); return; }
@@ -1248,7 +1185,24 @@ function addPrice(){
 function usePrice(id){
   const p = activePrices().find(x => x.id === id); if(!p) return;
   $('#fAmount').value = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(p.v);
-  state.cur = p.cur; syncSeg(); updateEq();
+  state.cur = p.cur; syncSeg();
+}
+
+/* كبسة عالتسعيرة = مصروف مسجّل فوراً. بعدها شريط لثواني: تراجع، أو كبسة على اسم (اختياري). */
+function quickExpense(id){
+  const p = activePrices().find(x => x.id === id); if(!p) return;
+  const now = Date.now();
+  const t = { id: uid(), type:'expense', amount:p.v, currency:p.cur, cat:'expense', person:'', date: todayStr(), note:'', rate: Number(db.settings.rate) || 0, created: now };
+  db.txs.push(t); state.month = t.date.slice(0,7);
+  save(); renderAll(); showQbar(t.id);
+}
+function hideQbar(){ clearTimeout(state.qTimer); $('#qbar').classList.remove('show'); }
+function showQbar(id){
+  const t = db.txs.find(x => x.id === id); if(!t) return hideQbar();
+  $('#qbar').innerHTML = `<div class="top"><span>✅ انضاف مصروف ${moneyHTML(t.amount, t.currency)}</span><button class="undo" data-undo="${esc(id)}">تراجع</button></div>
+    <div class="names">${pickable('expense').map(p => `<button class="${p.id === t.person ? 'on' : ''}" data-tx="${esc(id)}" data-person="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>`;
+  $('#qbar').classList.add('show');
+  clearTimeout(state.qTimer); state.qTimer = setTimeout(hideQbar, 7000);
 }
 
 /* ================= توقّع الملاحظة ================= */
@@ -1292,7 +1246,8 @@ function renderSugs(){
   $('#noteSugs').innerHTML = suggestNotes($('#fNote').value, state.type).map(n => `<button type="button" data-note="${esc(n)}">${esc(n)}</button>`).join('');
 }
 
-function openSheet(tx, type, noFocus){
+function openSheet(tx, type){
+  hideQbar();
   $('#pSheet').classList.remove('show');
   state.editing = tx ? tx.id : null;
   const isEdit = !!tx;
@@ -1307,18 +1262,16 @@ function openSheet(tx, type, noFocus){
 
   $('#fAmount').value = tx ? String(tx.amount) : '';
   $('#fDate').value = tx ? tx.date : todayStr();
-  $('#fRate').value = tx ? (tx.rate || db.settings.rate) : (db.settings.rate || '');
   $('#fNote').value = tx ? (tx.note || '') : '';
 
   syncSeg();
   renderChips();
-  updateEq();
   renderSugs();
 
   $('#backdrop').classList.add('show');
   $('#sheet').classList.add('show');
   document.body.style.overflow = 'hidden';
-  if(!isEdit && !noFocus) setTimeout(() => $('#fAmount').focus(), 260);
+  if(!isEdit) setTimeout(() => $('#fAmount').focus(), 260);
 }
 function closeSheet(){
   $('#backdrop').classList.remove('show');
@@ -1328,10 +1281,12 @@ function closeSheet(){
   state.editing = null;
 }
 function syncSeg(){
-  $('#typeSeg').innerHTML = Object.keys(TYPES).map(k =>
+  $('#typeSeg').innerHTML = (MAIN_TYPES.includes(state.type) ? MAIN_TYPES : MAIN_TYPES.concat(state.type)).map(k =>
     `<button class="chip ${k === state.type ? 'active' : ''}" data-type="${k}"><span>${TYPES[k].icon}</span>${TYPES[k].name}</button>`).join('');
   $('#typeHint').textContent = TYPES[state.type].hint;
   renderPersonChips();
+  const old = db.txs.find(t => t.id === state.editing);   // زر العملة بيطلع بس لحركة دولار قديمة
+  $('#curSeg').style.display = old && old.currency === 'USD' ? '' : 'none';
   $$('#curSeg button').forEach(b => b.classList.toggle('active', b.dataset.cur === state.cur));
 }
 function firstCat(type){ return CATS[type] ? CATS[type][0].id : type; }
@@ -1370,16 +1325,6 @@ function renderChips(){
        <span>${c.icon}</span>${c.name}</button>`
   ).join('');
 }
-function updateEq(){
-  const raw = normalizeNum($('#fAmount').value);
-  const amt = parseFloat(raw);
-  const eq = $('#eqLine');
-  const rate = Number($('#fRate').value) || Number(db.settings.rate) || 0;
-  if(!amt || amt <= 0 || rate <= 0){ eq.textContent = ''; return; }
-  const to = otherCur(state.cur);
-  const v = to === 'USD' ? amt / rate : amt * rate;
-  eq.innerHTML = approxHTML(v, to);
-}
 function normalizeNum(s){
   return String(s)
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
@@ -1390,12 +1335,12 @@ function normalizeNum(s){
 
 function saveTx(){
   const amt = parseFloat(normalizeNum($('#fAmount').value));
-  const rate = Number($('#fRate').value) || Number(db.settings.rate) || 0;
+  const was = db.txs.find(t => t.id === state.editing);
+  const rate = Number(was && was.rate) || Number(db.settings.rate) || 0;
   const date = $('#fDate').value || todayStr();
   const note = $('#fNote').value.trim();
 
   if(!amt || amt <= 0){ toast('اكتب مبلغ صحيح'); $('#fAmount').focus(); return; }
-  if(rate <= 0){ toast('حدّد سعر الصرف أول'); $('#fRate').focus(); return; }
 
   if(TYPES[state.type].role && !personById(state.person)){ toast('اختار الاسم'); return; }
 
@@ -1838,6 +1783,36 @@ async function leaveLedger(msg){
   return true;
 }
 
+/* ================= تثبيت كتطبيق ================= */
+let installEvt = null;   // أندرويد وكمبيوتر: المتصفح بيعطينا نافذة تثبيت جاهزة. آيفون: خطوات يدوية.
+function isInstalled(){ return navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
+function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+function renderInstall(){
+  const off = isInstalled();
+  $('#instCard').hidden = off;
+  $('#instBar').hidden = off || !!localStorage.getItem('mizan.noinst');
+}
+async function installApp(){
+  if(installEvt){
+    const e = installEvt; installEvt = null;
+    e.prompt();
+    const c = await e.userChoice;
+    if(c && c.outcome === 'accepted') localStorage.setItem('mizan.noinst', '1');
+    renderInstall(); return;
+  }
+  const share = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+  $('#instSteps').innerHTML = (isIOS()
+    ? ['١. افتح هالرابط بـ Safari: <b dir="ltr">' + location.host + '</b>', '٢. اضغط زر المشاركة ' + share + ' (إذا ما بيّن، اضغط ⋯ أول)', '٣. اختار «إضافة إلى الشاشة الرئيسية» <span dir="ltr">(Add to Home Screen)</span>', '٤. اضغط «إضافة»']
+    : ['١. افتح قائمة المتصفح ⋮', '٢. اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', '٣. أكّد التثبيت']
+  ).map(s => '<li>' + s + '</li>').join('');
+  $('#instNote').textContent = !isIOS() ? '' : sync.cfg
+    ? 'أول ما تفتح الأيقونة رح يطلب منك تدخل مرة وحدة، لأن الآيفون بيفصل بيانات التطبيق عن Safari. ادخل بالرقم وكلمة السر، وبيرجع سجلّك كله.'
+    : (db.txs.length ? '⚠️ عندك حركات بدون حساب، والآيفون ما بينقلها للأيقونة. قبل التثبيت اعمل حساب من الإعدادات، وبعدها ادخل فيه من الأيقونة.' : 'بعد التثبيت افتحه من الأيقونة، واعمل حسابك أو ادخل من هنيك.');
+  $('#inst').classList.add('show');
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; localStorage.setItem('mizan.noinst', '1'); renderInstall(); toast('تثبّت البرنامج ✅'); });
+
 /* ================= الحساب: رقم هاتف + كلمة سر ================= */
 function normPhone(s){
   let d = normalizeNum(s).replace(/\D/g, '');
@@ -1971,7 +1946,6 @@ $('#themeBtn').addEventListener('click', () => {
   db.settings.theme = order[(order.indexOf(cur) + 1) % order.length];
   save(); applyTheme(); renderSettings();
 });
-$('#rateChip').addEventListener('click', () => setView('settings'));
 $('#fab').addEventListener('click', () => openSheet(null));
 $('#backdrop').addEventListener('click', closeSheet);
 $('#closeSheet').addEventListener('click', closeSheet);
@@ -1985,18 +1959,11 @@ $('#prevMonth3').addEventListener('click', () => { state.month = shiftMonth(stat
 $('#nextMonth3').addEventListener('click', () => { state.month = shiftMonth(state.month, 1); renderHome(); renderPeople(); });
 
 $('#quick').addEventListener('click', e => { const b = e.target.closest('button'); if(b) openSheet(null, b.dataset.type); });
-$('#pTab').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ state.pTab = b.dataset.tab; renderPeople(); } });
 $('#pList').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if(b) openPerson(b.dataset.pid); });
-$('#pAdd').addEventListener('click', () => openPerson(null, state.pTab));
+$('#pAdd').addEventListener('click', () => openPerson(null));
 $('#pClose').addEventListener('click', closeSheet);
 $('#pSave').addEventListener('click', savePerson);
 $('#pDel').addEventListener('click', deletePerson);
-$('#pRoles').addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if(!b) return;
-  const x = b.dataset.role;
-  state.pRoles = state.pRoles.includes(x) ? state.pRoles.filter(y => y !== x) : state.pRoles.concat(x);
-  renderPRoles();
-});
 $('#rDraws').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if(b && personById(b.dataset.pid)) openPerson(b.dataset.pid); });
 $('#pTxs').addEventListener('click', e => {
   const b = e.target.closest('.tx'); if(!b) return;
@@ -2026,7 +1993,7 @@ $('#curSeg').addEventListener('click', e => {
   const b = e.target.closest('button[data-cur]');
   if(!b) return;
   state.cur = b.dataset.cur;
-  syncSeg(); updateEq();
+  syncSeg();
 });
 $('#catChips').addEventListener('click', e => {
   const b = e.target.closest('.chip[data-cat]');
@@ -2045,36 +2012,30 @@ $('#fAmount').addEventListener('input', e => {
   }else if(raw !== el.value){
     el.value = raw;
   }
-  updateEq();
 });
 $('#prices').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.add) return addPrice();
   if(state.priceEdit){ if(confirm('حذف هالتسعيرة؟')) setPrice(b.dataset.price, true); return; }
-  openSheet(null, 'income', true); usePrice(b.dataset.price);
+  quickExpense(b.dataset.price);
+});
+$('#qbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const i = db.txs.findIndex(t => t.id === (b.dataset.undo || b.dataset.tx));
+  if(i < 0) return hideQbar();
+  const t = db.txs[i], now = Math.max(Date.now(), stamp(t) + 1);
+  if(b.dataset.undo){ db.del[t.id] = now; db.txs.splice(i, 1); save(); hideQbar(); renderAll(); toast('انلغت الحركة'); return; }
+  db.txs[i] = Object.assign({}, t, { person: t.person === b.dataset.person ? '' : b.dataset.person, updated: now });
+  save(); renderAll(); showQbar(t.id);
 });
 $('#priceEdit').addEventListener('click', () => { state.priceEdit = !state.priceEdit; renderPrices(); });
-$('#sheetPrices').addEventListener('click', e => { const b = e.target.closest('button'); if(b) usePrice(b.dataset.price); });
+$('#sheetPrices').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; usePrice(b.dataset.price); if(!state.editing) saveTx(); });   // حركة جديدة: بتنحفظ فوراً
 $('#fNote').addEventListener('input', renderSugs);
 $('#noteSugs').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ $('#fNote').value = b.dataset.note; renderSugs(); } });
-$('#fRate').addEventListener('input', updateEq);
 $('#saveBtn').addEventListener('click', saveTx);
 $('#delBtn').addEventListener('click', deleteTx);
 
 /* settings */
-$('#sRateSave').addEventListener('click', () => {
-  const v = Number($('#sRate').value);
-  if(!v || v <= 0){ toast('اكتب سعر صرف صحيح'); return; }
-  db.settings.rate = v;
-  db.settings.rateUpdated = new Date().toISOString();
-  save(); renderAll(); toast('تم تحديث سعر الصرف ✅');
-});
-$('#sCur').addEventListener('click', e => {
-  const b = e.target.closest('button[data-cur]');
-  if(!b) return;
-  db.settings.currency = b.dataset.cur;
-  save(); renderAll(); toast('تم تغيير العملة الأساسية');
-});
 $('#sTheme').addEventListener('click', e => {
   const b = e.target.closest('button[data-theme]');
   if(!b) return;
@@ -2105,6 +2066,10 @@ $('#authSwap').addEventListener('click', () => { const to = AUTH[state.auth].to;
 $('#authSkip').addEventListener('click', () => { localStorage.setItem('mizan.skip', '1'); hideAuth(); });
 $('#passBtn').addEventListener('click', () => showAuth(sync.cfg.phone ? 'password' : 'register'));
 $('#scanBtn').addEventListener('click', openScan);
+$('#instBtn').addEventListener('click', installApp);
+$('#instBarGo').addEventListener('click', installApp);
+$('#instBarX').addEventListener('click', () => { localStorage.setItem('mizan.noinst', '1'); renderInstall(); });
+$('#instClose').addEventListener('click', () => $('#inst').classList.remove('show'));
 $('#scanClose').addEventListener('click', closeScan);
 $('#syncCopy').addEventListener('click', async () => {
   if(!sync.cfg) return;
@@ -2154,6 +2119,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSheet();
 /* ================= init ================= */
 applyTheme();
 renderAll();
+renderInstall();
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* sync: ربط من الرابط (باركود) ثم مزامنة دورية والصفحة ظاهرة */
