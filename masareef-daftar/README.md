@@ -11,4 +11,4 @@
 - الصوت: التعرّف من المتصفح نفسه، وإذا مو متوفر في خانة كتابة (مايك الكيبورد). الجملة بتفتح النموذج معبّى، والحفظ بكبسة.
 - الباركود: `vendor/zxing` للكاميرا، وجهاز القارئ بينعرف من سرعة الكتابة وEnter.
 - الاختبار: `node tests/core.test.js` و`node tests/app.test.js [URL]` (مع رابط: بيمحي حساب التجربة بالآخر).
-- النشر: `./deploy.sh`. أول مرة: `npx wrangler@4 pages project create masareef-daftar --production-branch main`.
+- النشر: `./deploy.sh`. أول مرة: `npx wrangler@4 pages project create masareef-daftar --production-branch main --force`.
