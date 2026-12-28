@@ -18,7 +18,7 @@ function barcodeVideo(code){
   const dev = async (url = S.base, o = {}) => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SH ? 2 : 1, permissions: ['camera'], ...o }), p = await c.newPage(); p.setDefaultTimeout(9000);
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if(m.type() === 'error' && !/40[1349]|410|DISCONNECTED/.test(m.text())) errs.push(m.text()); }); p.on('dialog', d => { errs.push('dialog'); d.dismiss(); });
-    await p.addInitScript(() => { window.webkitSpeechRecognition = window.SpeechRecognition = class { start(){ setTimeout(() => { if(!window.__say) { this.onerror({ error:'not-allowed' }); return this.onend(); } this.onresult({ results: [[{ transcript: window.__say }]] }); this.onend(); }, 150); } abort(){} stop(){} }; });
+    await p.addInitScript(() => { window.webkitSpeechRecognition = window.SpeechRecognition = class { start(){ setTimeout(() => { if(!window.__say) { this.onerror({ error:'not-allowed' }); return this.onend(); } this.onresult({ results: [[].concat(window.__say).map(transcript => ({ transcript }))] }); this.onend(); }, 150); } abort(){} stop(){} }; });
     await p.goto(url); return p;
   };
   const shot = async (p, n) => { if(SH){ await p.waitForTimeout(350); await p.screenshot({ path: path.join(SH, n + '.png') }); } };
@@ -65,8 +65,18 @@ function barcodeVideo(code){
 
   // 5: الصوت
   const say = async t => { await p.evaluate(t => { window.__say = t; }, t); await p.click('#mic'); };
-  await say('سجل لي دين باسم محمد 2000 ليرة سوري قيمة كيلو رز'); await p.waitForSelector('#form'); assert.deepEqual(await p.$$eval('#form input', l => l.slice(0, 3).map(i => i.value)), ['محمد','2,000','كيلو رز']); await shot(p, '10-voice'); await save(p); await has(p, '#toast', /24,000/);
-  await say('اشطب من حساب محمد 2000 ليرة'); await p.waitForSelector('#form'); await save(p); await has(p, '#toast', /22,000/);
+  await nav(p, 'debts'); await say('سجل لي دين باسم محمد 2000 ليرة سوري قيمة كيلو رز'); await has(p, '#toast', /دين على محمد 2,000. الباقي 24,000/); await shot(p, '10-voice');
+  // القسم المفتوح بيحدد: مبيعات
+  await nav(p, 'sales'); const n0 = await p.evaluate(() => all('sale').length); await p.evaluate(() => { window.__say = ['تنين كوله وعلكة', 'تنين كولا وعلكة']; }); await p.click('#mic'); await has(p, '#toast', /انحفظ البيع: كولا ×2، علكة، 15,750/); assert.equal(await p.evaluate(() => all('sale').length), n0 + 1); await shot(p, '10b-voice-sale');
+  await p.click('#toast button'); assert.equal(await p.evaluate(() => all('sale').length), n0);
+  await say('كيلو رز بالدين باسم محمد'); await has(p, '#toast', /رز كيلو، 14,000، دين على محمد/); await p.click('#toast button');
+  await say('لبنة'); await p.waitForSelector('#cL .row'); await has(p, '.sheet', /كمّل الناقص/); await p.click('[data-a=close]');
+  await nav(p, 'debts'); await say('اشطب من حساب محمد 2000 ليرة'); await has(p, '#toast', /دفعة من محمد 2,000. الباقي 22,000/);
+  await say('محمود 700'); await p.waitForSelector('#form'); await has(p, '[data-sug]', /محمد/); await p.click('[data-a=close]');      // اسم جديد: ما بينحفظ بلا تأكيد
+  await nav(p, 'prods'); await say('عدل سعر العلكة 800'); await has(p, '#toast', /سعر علكة صار 800/); await p.click('#toast button'); assert.equal(await p.evaluate(() => all('prod').find(x => x.name === 'علكة').price), 750);
+  await nav(p, 'debts'); await p.click('[data-a=tabDebts][data-v=guest]'); await say('أبو قبعة 900 بسكوت'); await has(p, '#main .row', /أبو قبعة[\s\S]*بسكوت/); await p.click('#toast button');
+  await nav(p, 'buys'); await p.click('[data-a=tabBuys][data-v=supp]'); await say('أبو أحمد 5000'); await has(p, '#toast', /دفعنا لـ أبو أحمد 5,000. الباقي 45,000/); await p.click('#toast button');
+  await p.click('#main .row'); await say('دفعت 3000'); await has(p, '.hero', /47,000/); await p.click('#toast button'); await has(p, '.hero', /50,000/); await nav(p, 'home');
   await say(''); await has(p, '#vMsg', /مايك الكيبورد/); await p.fill('#vText', 'اشتريت خبز من الفرن ب 5000'); await p.click('[data-a=vGo]'); await p.waitForSelector('#form'); await save(p);
 
   // 7: الداشبورد

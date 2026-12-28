@@ -197,7 +197,7 @@ const PAGES = {
     <div class="card"><h2>المظهر</h2>${seg('theme', [['light','فاتح'],['auto','تلقائي'],['dark','غامق']], set.theme)}</div>
     <div class="card"><h2>نسخة احتياطية</h2><p class="hint">الاستيراد بيضيف الناقص وما بيمحي شي.</p><div class="btns">${btn('export', 'تنزيل نسخة')}${btn('import', 'استيراد')}</div><input type="file" id="file" accept=".json,application/json" hidden></div>
     ${inst ? '' : `<div class="card"><h2>تثبيت كتطبيق</h2><p class="hint">${ios ? 'من Safari: زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية». اربط الدفتر برقمك أول، لأن التطبيق المثبّت عالآيفون بيبدا فاضي وبدّه دخول.' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</p>${installEvt ? `<div class="btns">${btn('install', 'تثبيت', '', 'p')}</div>` : ''}</div>`}
-    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.0</p>`;
+    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.1</p>`;
   }
 };
 let installEvt = null;
@@ -230,7 +230,7 @@ function formState(){
     if(f.when) $(`#form [data-f=${f.k}]`).hidden = !f.when(form.vals);
     if(f.type === 'person'){
       const n = norm(form.vals[f.k]), P = people(f.role), exact = P.some(p => norm(p.name) === n);
-      const hits = P.filter(p => !n || norm(p.name) !== n && norm(p.name).includes(n)).sort((a, b) => lastAt(b.id) - lastAt(a.id)).slice(0, 6);
+      const hits = P.filter(p => !n || norm(p.name) !== n && (norm(p.name).includes(n) || norm(p.name).split(' ').some(w => n.split(' ').some(m => near(w, m))))).sort((a, b) => lastAt(b.id) - lastAt(a.id)).slice(0, 6);
       $(`#form [data-f=${f.k}] [data-sug]`).innerHTML = hits.map(p => `<button type="button" class="chip b" data-pick="${esc(p.name)}">${esc(p.name)}</button>`).join('') + (n && !exact && !f.opt ? '<span class="hint" style="align-self:center">اسم جديد، بينفتحله حساب</span>' : '');
     }
   }
@@ -283,8 +283,9 @@ function simpleForm(k, r, pre){
       closeSheet(); put(out); toast(r ? 'تعدّل' : k === 'debt' ? 'انكتب الدين على ' + nameOf(pid) + '. الباقي ' + fmt(due(pid)) : 'انسجلت الدفعة. الباقي ' + fmt(due(pid)));
     } });
 }
-function guestForm(){
-  openForm({ t:'دين لعابر', fields: [{ k:'name', l:'اسم أو وصف', ph:'مثلاً: أبو سيارة بيضا', max: 60 }, F.amt(), F.note('', 'مثلاً: خبز وجبنة'), F.at()],
+function guestForm(pre){
+  pre = pre || {};
+  openForm({ t:'دين لعابر', fields: [{ k:'name', l:'اسم أو وصف', ph:'مثلاً: أبو سيارة بيضا', v: pre.name, max: 60 }, F.amt(pre.a), F.note(pre.note, 'مثلاً: خبز وجبنة'), F.at()],
     save(v){ const a = num(v.a), at = formAt(); if(!a) return 'اكتب المبلغ';
       const p = { id: uid(), k:'person', role:'cust', guest: true, name: v.name.trim() || 'عابر', c: Date.now() };
       closeSheet(); put([p, { id: uid(), k:'debt', pid: p.id, a, note: v.note.trim(), at }]); toast('انكتب الدين'); } });
@@ -293,8 +294,8 @@ function buyForm(r, pre){
   pre = pre || {}; const p = r ? person(r.pid) : person(pre.pid);
   openForm({ t: r ? 'تعديل الشراء' : 'شراء جديد', del: r && r.id,
     fields: [F.name('supp', p ? p.name : pre.name, 'ممن اشتريت'), F.note(r ? r.note : pre.note, 'شو اشتريت؟'), F.amt(r ? r.a : pre.a, 'قيمة البضاعة (ليرة)'),
-      { k:'how', l:'الدفع', type:'seg', v: r ? (r.paid >= r.a ? 'full' : r.paid ? 'part' : 'debt') : 'full', opts:[['full','دفعت كامل'],['part','دفعت جزء'],['debt','كله دين']] },
-      { k:'paid', l:'قديش دفعت', type:'amt', v: r && r.paid < r.a ? r.paid : 0, ph:'0', max: 18, when: v => v.how === 'part' }, F.at(r && r.at)],
+      { k:'how', l:'الدفع', type:'seg', v: r ? (r.paid >= r.a ? 'full' : r.paid ? 'part' : 'debt') : pre.how || 'full', opts:[['full','دفعت كامل'],['part','دفعت جزء'],['debt','كله دين']] },
+      { k:'paid', l:'قديش دفعت', type:'amt', v: r ? (r.paid < r.a ? r.paid : 0) : pre.paid, ph:'0', max: 18, when: v => v.how === 'part' }, F.at(r && r.at)],
     save(v){
       const a = num(v.a), paid = v.how === 'full' ? a : v.how === 'part' ? num(v.paid) : 0, out = [];
       if(!a) return 'اكتب قيمة البضاعة';
@@ -445,37 +446,89 @@ function closeScan(){ if(cam){ cam.on = false; if(cam.s) cam.s.getTracks().forEa
 /* ================= الصوت ================= */
 let rec = null;
 function stopVoice(){ if(rec){ const r = rec; rec = null; try{ r.abort(); }catch(e){} } }
+/* القسم المفتوح بيحدد شو بينكتب. من الرئيسية بينعرف من الكلام نفسه */
+const VOICE = {
+  home: ['احكي شو بدك تسجّل', ['سجّل دين باسم محمد 2000 ليرة قيمة كيلو رز', 'اشطب من حساب محمد 2000', 'بعت تنين كولا']],
+  sales: ['احكي البيعة', ['2 كيلو رز ب 28000 وتنين كولا', 'كولا بالدين باسم محمد', 'خمسة آلاف ليرة']],
+  debts: ['احكي الدين أو الدفعة', ['محمد 2000 كيلو رز', 'دفع محمد ألفين']],
+  guest: ['احكي دين العابر', ['أبو سيارة بيضا 3000 خبز وجبنة']],
+  person: ['احكي الدين أو الدفعة', ['كيلو رز 2000', 'دفع 5000']],
+  buys: ['احكي الشراء', ['سكر من أبو أحمد مية ألف', 'رز من أبو أحمد ب 300 ألف، دفعت منها 100 ألف']],
+  creditors: ['احكي الدفعة لدائن', ['أبو أحمد 50 ألف', 'اشتريت من أبو أحمد سكر ب 100 ألف دين']],
+  supplier: ['احكي الشراء أو الدفعة', ['سكر ورز مية ألف دين', 'دفعت 50 ألف']],
+  prods: ['احكي المنتج وسعره', ['كولا 8000', 'عدّل سعر الرز 15000']]
+};
+function voiceSec(){
+  if(st.v === 'person') return person(st.pid).role === 'cust' ? 'person' : 'supplier';
+  if(st.v === 'debts') return st.tab.debts === 'guest' ? 'guest' : 'debts';
+  if(st.v === 'buys') return st.tab.buys === 'supp' ? 'creditors' : 'buys';
+  return VOICE[st.v] ? st.v : 'home';
+}
+const speechOpt = () => { const sec = voiceSec(); return { sec: sec === 'home' ? '' : sec, prods: all('prod'), fixed: st.v === 'person' }; };
 function voiceSheet(){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, [t, ex] = VOICE[voiceSec()];
   closeSheet();
-  openSheet(sheetHead('احكي شو بدك تسجّل') + `<div class="voice">${SR ? `<button class="pulse" id="vBtn" data-a="listen" aria-label="تسجيل">${ICON.mic}</button>` : ''}<p id="vMsg" class="hint">${SR ? '' : 'هالمتصفح ما بيسمع مباشرة. اضغط بالخانة واستعمل مايك الكيبورد.'}</p></div>
+  openSheet(sheetHead(t) + `<div class="voice">${SR ? `<button class="pulse" id="vBtn" data-a="listen" aria-label="تسجيل">${ICON.mic}</button>` : ''}<p id="vMsg" class="hint">${SR ? '' : 'هالمتصفح ما بيسمع مباشرة. اضغط بالخانة واستعمل مايك الكيبورد.'}</p></div>
     <input id="vText" placeholder="أو اكتبها هون" autocomplete="off" enterkeyhint="done"><div class="btns">${btn('vGo', 'تابع', '', 'p')}</div>
-    <p class="hint" style="margin-top:12px">أمثلة: «سجّل دين باسم محمد 2000 ليرة قيمة كيلو رز»، «اشطب من حساب محمد 2000»، «اشتريت من أبو أحمد سكر ب 50 ألف»، «بعت رز ب 7000».</p>`);
+    <p class="hint" style="margin-top:12px">مثلاً: ${ex.map(x => '«' + x + '»').join('، ')}.</p>`);
   if(SR) listen();
 }
-function listen(lang){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  stopVoice();
-  const r = rec = new SR(); let text = '', failed = false;
-  r.lang = lang || (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'ar-SA' : 'ar-SY'); r.interimResults = true; r.maxAlternatives = 1;
-  const live = on => { const b = $('#vBtn'); if(b) b.classList.toggle('live', on); }, msg = t => { const m = $('#vMsg'); if(m) m.textContent = t; };
-  r.onresult = e => { if(rec !== r) return; text = [...e.results].map(x => x[0].transcript).join(' '); $('#vText').value = text; };
-  r.onerror = e => {
-    if(rec !== r) return; failed = true;
-    if(e.error === 'language-not-supported' && r.lang !== 'ar-SA'){ rec = null; return listen('ar-SA'); }
-    msg(e.error === 'no-speech' ? 'ما سمعت شي. اضغط المايك وجرّب' : 'المايك مو شغّال هون. اضغط بالخانة واستعمل مايك الكيبورد، أو اكتبها.');
-  };
-  r.onend = () => { if(rec !== r) return; rec = null; live(false); if(text) applySpeech(text); else if(!failed) msg('ما سمعت شي. اضغط المايك وجرّب'); };
-  try{ r.start(); live(true); msg('عم اسمعك…'); }catch(e){ rec = null; live(false); msg('المايك مو شغّال هون. اكتبها تحت.'); }
+/* كل الاحتمالات للجملة: الأولى متل ما انسمعت، وبعدها تبديل قطعة وحدة باحتمالها التاني */
+function heardTexts(results){
+  let segs = [...results].map(x => [...x].map(a => a.transcript.trim()).filter(Boolean)).filter(x => x.length);
+  segs = segs.filter((x, i) => !segs[i + 1] || !segs[i + 1][0].startsWith(x[0]));          // متصفحات بتعيد الجملة كاملة مع كل قطعة
+  const top = segs.map(x => x[0]);
+  return [top.join(' ')].concat(segs.flatMap((x, i) => x.slice(1).map(a => top.map((t, j) => j === i ? a : t).join(' '))));
 }
-function applySpeech(text){
-  const x = parseSpeech(text, all('person'));
+function listen(lang){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, ua = navigator.userAgent;
+  stopVoice();
+  const r = rec = new SR(); let texts = [], failed = false, quiet = 0, cap = 0;
+  r.lang = lang || (/iPhone|iPad|Macintosh/.test(ua) ? 'ar-SA' : 'ar-SY'); r.interimResults = true; r.maxAlternatives = 5;
+  r.continuous = !/Android/.test(ua);                                                       // أندرويد بيكرر الكلام مع continuous
+  const live = on => { const b = $('#vBtn'); if(b) b.classList.toggle('live', on); }, msg = t => { const m = $('#vMsg'); if(m) m.textContent = t; };
+  const finish = () => { if(rec !== r) return; clearTimeout(quiet); clearTimeout(cap); rec = null; live(false); if(texts[0]) applySpeech(texts); else if(!failed) msg('ما سمعت شي. اضغط المايك وجرّب'); };
+  const stop = () => { if(rec !== r) return; try{ r.stop(); }catch(e){} setTimeout(finish, 1500); };
+  r.onresult = e => { if(rec !== r) return; texts = heardTexts(e.results); const i = $('#vText'); if(i) i.value = texts[0] || ''; clearTimeout(quiet); quiet = setTimeout(stop, 1800); };
+  r.onerror = e => {
+    if(rec !== r) return;
+    if(e.error === 'language-not-supported' && r.lang !== 'ar-SA'){ rec = null; return listen('ar-SA'); }
+    if(texts[0]) return; failed = true;
+    msg(e.error === 'no-speech' ? 'ما سمعت شي. اضغط المايك وجرّب' : e.error === 'network' ? 'السمع بدّه نت. اكتبها، أو استعمل مايك الكيبورد.' : 'المايك مو شغّال هون. اضغط بالخانة واستعمل مايك الكيبورد، أو اكتبها.');
+  };
+  r.onend = finish; r.stopNow = stop;
+  try{ r.start(); live(true); msg('عم اسمعك… اضغط المايك لما تخلص'); cap = setTimeout(stop, 25000); }catch(e){ rec = null; live(false); msg('المايك مو شغّال هون. اكتبها تحت.'); }
+}
+/* حفظ فوري مع تراجع */
+function quickSave(recs, msg, undo){ closeSheet(); put(recs); toast(typeof msg === 'function' ? msg() : msg, undo || (() => put(recs.map(r => Object.assign({}, db.get(r.id), { d: 1 }))))); }
+/* واضح وكامل: بينحفظ دغري ومعه تراجع. ناقص أو اسم جديد: بيفتح النموذج معبّى */
+function applySpeech(texts){
+  const { x, t: text } = bestSpeech([].concat(texts), all('person'), speechOpt()) || { x: {}, t:'' }, at = Date.now();
   if(!x.type){ stopVoice(); $('#vText').value = text; $('#vMsg').textContent = 'ما فهمت شو بدك تسجّل. قول دين، دفعة، بيع، أو شراء.'; return; }
-  closeSheet();
-  const pre = { pid: x.pid, name: x.name, a: x.amount, note: x.note };
-  if(x.type === 'sale') openCart(null, { quiet: true, lines: x.amount ? [{ n: x.note || 'متفرقات', p: x.amount, q: 1 }] : [] });
-  else if(x.type === 'buy') buyForm(null, pre); else simpleForm(x.type, null, pre);
-  const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'سمعت: «' + text + '». تأكد واحفظ.'; $('.sheet .sh').after(h);
+  if(st.v === 'person'){ const p = person(st.pid); x.pid = p.id; x.name = p.name; }
+  const pre = { pid: x.pid, name: x.name, a: x.amount, note: x.note, lock: st.v === 'person' };
+  if(x.type === 'sale'){
+    const lines = x.lines, a = x.amount;
+    if(a && lines.every(l => l.p) && x.paid < a && (!x.debt || x.pid))
+      return quickSave([{ id: uid(), k:'sale', lines, a, paid: x.debt ? x.paid : a, pid: x.debt ? x.pid : '', at }], () => 'انحفظ البيع: ' + linesText(lines) + '، ' + fmt(a) + (x.debt ? '، دين على ' + x.name : ''));
+    openCart(null, { quiet: true, lines, mode: x.debt ? 'debt' : 'cash', name: x.name, paid: x.paid });
+  }else if(x.type === 'buy'){
+    const part = x.paid && x.paid < x.amount;
+    if(x.amount && x.pid && x.note && (x.debt || part || x.paid === x.amount))
+      return quickSave([{ id: uid(), k:'buy', pid: x.pid, a: x.amount, paid: x.paid || 0, note: x.note, at }], () => 'انحفظ الشراء من ' + x.name + ' ' + fmt(x.amount) + (x.paid ? '، دفعنا ' + fmt(x.paid) : '، دين'));
+    buyForm(null, Object.assign(pre, { how: part ? 'part' : x.debt ? 'debt' : 'full', paid: x.paid }));
+  }else if(x.type === 'prod'){
+    const p = x.pid && db.get(x.pid);
+    if(p && x.amount){ const old = p.price; return quickSave([Object.assign({}, p, { price: x.amount })], 'سعر ' + p.name + ' صار ' + fmt(x.amount), () => put(Object.assign({}, db.get(p.id), { price: old }))); }
+    prodForm(p || null, { name: x.name, price: x.amount });
+  }else if(x.type === 'guest'){
+    if(x.amount && x.name){ const p = { id: uid(), k:'person', role:'cust', guest: true, name: x.name, c: at }; return quickSave([p, { id: uid(), k:'debt', pid: p.id, a: x.amount, note: x.note, at }], 'انكتب على ' + x.name + ' ' + fmt(x.amount)); }
+    guestForm(pre);
+  }else{
+    if(x.amount && x.pid) return quickSave([{ id: uid(), k: x.type, pid: x.pid, a: x.amount, note: x.note, at }], () => (x.type === 'debt' ? 'دين على ' + x.name : x.type === 'pay' ? 'دفعة من ' + x.name : 'دفعنا لـ ' + x.name) + ' ' + fmt(x.amount) + '. الباقي ' + fmt(due(x.pid)));
+    simpleForm(x.type, null, pre);
+  }
+  const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'سمعت: «' + text + '». كمّل الناقص واحفظ.'; $('.sheet .sh').after(h);
 }
 
 /* ================= المزامنة: جلب، دمج، رفع. السيرفر بيشوف نص مشفّر بس ================= */
@@ -692,7 +745,7 @@ const ACT = {
   editPerson: v => editPerson(person(v)),
   cAdd: v => addLine(prodLine(db.get(v))), cFree: v => addLine({ n:'متفرقات', p: +v, q: 1 }), cMode(v){ cart.mode = v; drawCart(); }, cPick(v){ cart.name = v; drawCart(); }, cSave: saveCart,
   cQty(v){ const [i, d] = v.split(',').map(Number), l = cart.lines[i]; l.q = Math.round((l.q + d) * 1000) / 1000; if(l.q <= 0) cart.lines.splice(i, 1); drawCart(); },
-  listen: () => rec ? rec.stop() : listen(), vGo(){ const t = $('#vText').value.trim(); if(t) applySpeech(t); },
+  listen: () => rec ? rec.stopNow() : listen(), vGo(){ const t = $('#vText').value.trim(); if(t) applySpeech(t); },
   theme(v){ set.theme = v; store.set('daftar.set', set); theme(); render(); },
   saveShop(){ const name = $('#shopIn').value.trim(); $('#shopIn').blur(); put(Object.assign({}, db.get('shop') || { id:'shop', k:'shop' }, { name, d: undefined })); toast('انحفظ الاسم'); },
   login: () => authForm('login'), register: () => authForm('register'), password: () => authForm('password'),
@@ -723,4 +776,6 @@ setInterval(() => { if(!document.hidden && st.v === 'chat') pullChat(st.pid); },
 document.addEventListener('visibilitychange', () => { if(document.hidden) closeScan(); else { syncNow(); if(!$('#sheet').classList.contains('show')) render(); } });
 addEventListener('online', syncNow);
 addEventListener('storage', e => { if(e.key === dataKey(led) && e.newValue){ db = new Map(mergeRecs([...db.values()], store.get(dataKey(led), [])).map(r => [r.id, r])); L = null; ver++; render(); } if(e.key === 'daftar.led') location.reload(); });
+/* نسخة جديدة نزلت: منفتحها دغري، إلا إذا في نموذج مفتوح */
+if('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if(!$('#sheet').classList.contains('show') && !sync.busy) location.reload(); });
 if('serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); setTimeout(() => ['vendor/zxing.js', 'vendor/zxing_reader.wasm'].forEach(u => fetch(u).catch(() => {})), 8000); });

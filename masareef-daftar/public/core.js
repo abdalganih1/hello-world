@@ -157,8 +157,87 @@ function numberRuns(W){
   }
   return runs;
 }
-/* people: [{id,name,role,guest}]. النتيجة: {type, amount, name, pid, note} */
-function parseSpeech(text, people){
+/* تشابه كلمتين: «الحلبي/حلبي»، وحرف واحد فرق بالكلمات الطويلة (السمع بيغلط بحرف) */
+const bare = w => w.length > 4 && w.startsWith('ال') ? w.slice(2) : w;
+function near(a, b){
+  a = bare(a); b = bare(b); if(a === b) return true;
+  if(Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false;
+  let i = 0; while(i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+}
+const FRAC = { 'نص':.5,'نصف':.5,'ربع':.25 };
+const DUALU = { 'كيلوين':'كيلو','علبتين':'علبة','حبتين':'حبة','كيسين':'كيس','ربطتين':'ربطة','قطعتين':'قطعة','كرتونتين':'كرتونة','صندوقين':'صندوق','لترين':'لتر' };
+/* أي منتج محفوظ هو المقصود؟ لازم يكون واضح، وإلا null */
+function matchProd(words, unit, prods, strict){
+  const C = words.map(norm).filter(w => !UNIT.has(w)); if(!C.length) return null;
+  for(const eq of [(a, b) => bare(a) === bare(b), near]){
+    let best = null, tie = false;
+    for(const p of prods || []){
+      const N = norm(p.name).split(' '), T = N.filter(w => !UNIT.has(w)), U = N.filter(w => UNIT.has(w)); if(!T.length) continue;
+      const all = T.every(t => C.some(c => eq(c, t))), inv = C.every(c => T.some(t => eq(c, t)));
+      if(strict ? !(all && inv) : !(all || inv)) continue;
+      const sc = (all && inv ? 100 : all ? 50 + T.length : 10) + (unit && U.includes(norm(unit)) ? 5 : 0);
+      if(!best || sc > best.sc){ best = { sc, p }; tie = false; } else if(sc === best.sc) tie = true;
+    }
+    if(best) return tie ? null : best.p;
+  }
+  return null;
+}
+/* أصناف البيعة: «2 كيلو رز ب 28000 وتنين كولا» ← سطرين. السعر المحكي هو للكمية كلها، وإذا ما انحكى مناخد سعر المنتج */
+const LINE_SKIP = new Set(['لي','لو','له','يا','مبلغ','بمبلغ','ب','و','بسعر','سعر','بقيمه','قيمه','حق','كاش','نقدي','بس','كمان','هلق','اليوم','من','على','ع','حساب','باسم','دين','الدين','بالدين','عالدين','في','كل','منهم','منها']);
+function saleLines(tokens, prods){
+  const known = new Set((prods || []).flatMap(p => norm(p.name).split(' ').map(bare)));
+  const R = [];
+  tokens.forEach((t, i) => {
+    const w = norm(t), r = w.slice(1), prev = R.length ? norm(R[R.length - 1]) : '', nx = tokens[i + 1] ? norm(tokens[i + 1]) : '';
+    if(w[0] === 'و' && r.length > 1){
+      const numy = isNumWord(r), pn = isNumWord(prev) || prev[0] === 'ب' && isNumWord(prev.slice(1));
+      const small = numy && numTok(r) !== null && numTok(r) < 100 && nx && !CUR.has(nx) && !isNumWord(nx) && nx[0] !== 'و' && (Number(prev.replace(/^ب/, '')) >= 1000 || Object.hasOwn(MULT, prev) || Object.hasOwn(DUAL, prev.replace(/^ب/, '')));
+      if(numy ? !pn || small : UNIT.has(r) || Object.hasOwn(DUALU, r) || known.has(bare(r)) || Object.hasOwn(FRAC, r) && (UNIT.has(nx) || known.has(bare(nx)))){ R.push('|', t.slice(1)); return; }
+    }
+    R.push(t);
+  });
+  const W = R.map(norm), at = new Map(numberRuns(W).map(r => [r.from, r])), out = [];
+  let c = { q: 0, w: [], u:'' }, held = 0;                                // «2000 ليرة قيمة كيلو رز»: السعر قبل الصنف
+  const close = (price, each) => {
+    if(!price && c.w.length && held){ price = held; held = 0; }
+    if(!c.w.length && !price){ c = { q: 0, w: [], u:'' }; return; }
+    const pr = matchProd(c.w, c.u, prods), q = c.q || 1, l = { n: pr ? pr.name : ((c.u ? c.u + ' ' : '') + c.w.join(' ')).trim() || 'متفرقات', p: pr ? pr.price : 0, q };
+    if(pr) l.i = pr.id;
+    if(price){ l.p = each ? price : Math.round(price / q * 100) / 100; if(!each && Math.abs(l.p * q - price) > .001){ l.n += ' ×' + q; l.p = price; l.q = 1; } }
+    out.push(l); c = { q: 0, w: [], u:'' };
+  };
+  for(let i = 0; i < W.length; i++){
+    const w = W[i], r = at.get(i);
+    if(w === '|'){ if(c.w.length) close(0); continue; }
+    if(r && !(w === 'نص' && r.v < 1000)){
+      const nx = W[r.to + 1] || '', price = r.ba || CUR.has(nx) || W[i - 1] === 'ب';
+      const before = !c.w.length && r.v < 1000 && nx && nx !== '|' && nx !== 'ب' && !at.has(r.to + 1);          // «3 كولا»
+      const after = c.w.length && !c.q && r.v < 100 && (nx === 'ب' || at.get(r.to + 1) || !nx && matchProd(c.w, c.u, prods));   // «كولا 3 ب 5000»
+      if(!price && UNIT.has(nx) && r.v < 1000){ if(c.w.length) close(0); c.q = r.v; }
+      else if(!price && (before || after)) c.q = r.v;
+      else if(!c.w.length && W.slice(r.to + 1).find(x => !CUR.has(x)) && NOTE_MARK.has(W.slice(r.to + 1).find(x => !CUR.has(x)))) held = r.v;
+      else { const e = W.slice(r.to + 1, r.to + 4).filter(x => !CUR.has(x))[0] || ''; close(r.v, /^(ال|لل|عال)(واحد|وحده|كيلو|حبه|قطعه|علبه)$/.test(e)); if(/^(ال|لل|عال)(واحد|وحده|كيلو|حبه|قطعه|علبه)$/.test(e)){ i = W.indexOf(e, r.to); continue; } }
+      i = r.to; continue;
+    }
+    if(CUR.has(w) || LINE_SKIP.has(w)) continue;
+    if(Object.hasOwn(FRAC, w) && !c.w.length){ c.q += FRAC[w]; continue; }
+    if((w === 'ونص' || w === 'وربع') && c.u && !c.w.length){ c.q = (c.q || 1) + FRAC[w.slice(1)]; continue; }
+    if(Object.hasOwn(DUALU, w) && !c.w.length){ c.q = 2; c.u = DUALU[w]; continue; }
+    if(UNIT.has(w) && !c.w.length){ c.u = R[i]; continue; }
+    c.w.push(R[i]);
+  }
+  if(c.w.length) close(0);
+  if(held) close(held);
+  return out;
+}
+/* القسم المفتوح بيحدد شو بينكتب: كل قسم إلو أنواعه، والافتراضي أول واحد */
+const SECTION = { sales:['sale'], debts:['debt','pay'], person:['debt','pay'], buys:['buy','spay'], creditors:['spay','buy'], supplier:['buy','spay'], prods:['prod'], guest:['guest'] };
+const PROD_FILL = new Set(['سعر','السعر','سعره','سعرو','سعرها','صار','صارت','عدل','عدلي','غير','غيرلي','خلي','منتج','المنتج','صنف','الصنف','جديد','ضيف','ضيفلي','سجل','سجلي','سجللي','حط','ب','لي','على','ل','ارفع','نزل','اسمه','اسمو']);
+const PAID = ['دفع','دفعلي','دفعت','دفعنا','دفعتله','دفعتلو','واصل','وصل','عطاني','عطيته','عطيتو','سدد'];
+/* people: [{id,name,role,guest}]، opt: {sec القسم المفتوح, prods}. النتيجة: {type, amount, name, pid, note, lines, paid, debt} */
+function parseSpeech(text, people, opt){
+  opt = opt || {}; const sec = SECTION[opt.sec] || null;
   const raw = latin(text).replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').replace(/ل\.س\.?/g, 'ليرة').replace(/[،؛,;:!?؟"'()]/g, ' ').replace(/\.(?!\d)/g, ' ')
     .replace(/(\d)([^\d.\s])/g, '$1 $2').split(/\s+/).filter(Boolean);
   const S = raw.map(soft), W = raw.map(norm), used = new Array(W.length).fill('');
@@ -166,14 +245,38 @@ function parseSpeech(text, people){
   let type = null, vi = -1;
   for(const k of ['buy','spay','pay','sale','debt']){ const i = has(VERBS[k]); if(i >= 0){ type = k; vi = i; break; } }
   const onDebt = W.some(w => w === 'بالدين' || w === 'عالدين');
-  if(type === 'sale' && onDebt) type = 'debt';
+  if(sec){
+    if(!sec.includes(type)) type = sec.includes('pay') && (type === 'spay' || type === 'pay') ? 'pay' : sec.includes('spay') && type === 'pay' ? 'spay' : sec[0];
+  }else if(type === 'sale' && onDebt) type = 'debt';
+  /* «سكر من النور مية ألف، دفعت منها خمسين»: شراء فيه دفعة، مو دفعة لحالها */
+  if(type === 'spay' && sec && sec.includes('buy')){ const R = numberRuns(W); if(R.length > 1 && R[0].from < vi) type = 'buy'; }
+  const debt = onDebt || W.some(w => w === 'دين' || w === 'الدين');
   W.forEach((w, i) => { if(Object.values(VERBS).some(l => l.includes(w))) used[i] = 'verb'; });
 
   /* المبلغ: اللي جنبو «ليرة»، وإلا «بـ ٢٠٠٠»، وإلا أكبر رقم مو كمية */
   const runs = numberRuns(W);
   const after = r => W[r.to + 1] || '';
+  if(type === 'prod'){
+    const R = runs.filter(r => !UNIT.has(after(r))), r = R.find(r => CUR.has(after(r)) || r.ba) || R[R.length - 1] || null;
+    const words = raw.filter((x, i) => !(r && i >= r.from && i <= r.to) && !CUR.has(W[i]) && !PROD_FILL.has(W[i])), edits = W.some(w => /^(عدل|غير|سعر|السعر|صار|ارفع|نزل|خلي)/.test(w));
+    const pr = matchProd(words, '', opt.prods, true) || (edits ? matchProd(words, '', opt.prods) : null);
+    return { type, amount: r ? r.v : 0, name: pr ? pr.name : words.join(' '), pid: pr ? pr.id : null, note:'' };
+  }
+  if(type === 'guest'){
+    const r = runs.find(r => CUR.has(after(r)) || r.ba) || runs.filter(r => !UNIT.has(after(r))).sort((a, b) => b.v - a.v)[0] || null, end = r ? r.from : W.length;
+    const pick = (a, b) => raw.slice(a, b).filter((x, i) => !used[a + i] && !FILL.has(W[a + i]) && !CUR.has(W[a + i]) && !NOTE_MARK.has(W[a + i])).join(' ');
+    return { type, amount: r ? r.v : 0, name: pick(0, end), pid: null, note: r ? pick(r.to + 1, W.length) : '' };
+  }
+  /* «دفع منها 5000» ببيعة أو شراء: مدفوع جزئي مو المبلغ */
+  let paid = 0;
+  if(type === 'sale' || type === 'buy') for(const r of runs){
+    if(paid || runs.length < 2 && !(type === 'sale' && /^من(ها|هم)$/.test(W[r.from - 1] || ''))) break;
+    for(let i = r.from - 1; i >= 0 && i >= r.from - 3 && !(i !== r.from - 1 && isNumWord(W[i])); i--) if(PAID.includes(W[i]) || PAID.includes(W[i].replace(/^و/, ''))){
+      paid = r.v; for(let j = i; j <= r.to || CUR.has(W[j]); j++) used[j] = 'paid'; r.gone = true; break; }
+  }
+  for(let i = runs.length - 1; i >= 0; i--) if(runs[i].gone) runs.splice(i, 1);
   let run = runs.find(r => CUR.has(after(r))) || runs.find(r => r.ba || W[r.from - 1] === 'ب' || W[r.from - 1] === 'مبلغ' || W[r.from - 1] === 'بمبلغ')
-    || runs.filter(r => !UNIT.has(after(r))).sort((a, b) => b.v - a.v)[0] || null;
+    || runs.filter(r => !UNIT.has(after(r))).sort((a, b) => b.v - a.v)[0] || runs.find(r => r.v >= 500) || null;
   if(run){ for(let i = run.from; i <= run.to; i++) used[i] = 'amt'; for(let i = run.to + 1; CUR.has(W[i]); i++) used[i] = 'amt'; }
 
   /* الاسم: أول شي من الأسماء المحفوظة، وبعدها الكلمة اللي بعد «باسم / حساب / على / من / لـ» */
@@ -192,22 +295,36 @@ function parseSpeech(text, people){
       }
     }
   }
+  {                                                                   // اسم من كلمتين وأكتر انسمع بفرق بسيط
+    const hits = [];
+    for(const p of people || []){
+      if(p.role !== role || p.guest) continue;
+      const N = norm(p.name).split(' '); if(N.length < 2 || best && best.to - best.from + 1 >= N.length) continue;
+      for(let i = 0; i + N.length <= W.length; i++) if(N.every((n, j) => !used[i + j] && near(j ? W[i + j] : W[i] === n ? n : strip(W[i]).length > 2 && near(strip(W[i]), n) ? n : W[i], n)) && N.some((n, j) => W[i + j] === n || strip(W[i + j]) === n)){ hits.push({ p, from: i, to: i + N.length - 1 }); break; }
+    }
+    if(hits.length === 1) best = hits[0];
+  }
   let name = '', pid = null;
   const stop = i => i >= W.length || used[i] || NOTE_MARK.has(W[i]) || FILL.has(S[i]) || FILL.has(W[i]) || UNIT.has(W[i]) || isNumWord(W[i]) || CUR.has(W[i]);
   const take = (i, max) => { const o = []; while(o.length < max && !stop(i)){ used[i] = 'name'; o.push(raw[i++]); } return o; };
   if(best){
     name = best.p.name; pid = best.p.id;
     for(let i = best.from; i <= best.to; i++) used[i] = 'name';
-  }else{
+  }else if(!opt.fixed && !(type === 'sale' && !debt)){
     let i = S.findIndex((w, k) => ['باسم','بالاسم','بإسم','اسم'].includes(w) && !stop(k + 1));
     if(i < 0) i = S.findIndex((w, k) => ['حساب'].includes(w) && !stop(k + 1));
-    if(i < 0) i = S.findIndex((w, k) => (w === 'على' || w === 'ع' || w === 'من') && !stop(k + 1));
+    if(i < 0) i = S.findIndex((w, k) => (w === 'على' || w === 'ع' || w === 'من' && type !== 'sale') && !stop(k + 1));
     if(i >= 0) name = take(i + 1, 4).join(' ');
-    if(!name){                                                       // «لمحمد» ملزوقة
+    if(!name && type !== 'sale' && type !== 'buy'){                   // «لمحمد» ملزوقة (بالشراء لأ: «لبن»، «ليمون»)
       const k = S.findIndex((w, k) => !used[k] && /^ل.{2,}/.test(w) && !stop(k) && (type !== 'debt' || k > 0));
       if(k >= 0 && k > vi){ used[k] = 'name'; name = [raw[k].slice(1)].concat(take(k + 1, 2)).join(' '); }
     }
     if(!name && (type === 'pay' || type === 'debt' || !type)){ const k = W.findIndex((w, k) => k > vi && !stop(k)); if(k >= 0) name = take(k, type ? 1 : 2).join(' '); }
+  }
+
+  if(type === 'sale'){
+    const lines = saleLines(raw.filter((x, i) => !used[i] || used[i] === 'amt'), opt.prods);
+    return { type, amount: lineSum(lines), name: name.trim(), pid, note: linesText(lines), lines, paid, debt: debt || paid > 0 };
   }
 
   /* البيان: اللي بعد «قيمة / حق / عن»، أو «باقي حساب»، أو باقي الكلام */
@@ -218,7 +335,17 @@ function parseSpeech(text, people){
   const bi = W.findIndex((w, i) => w === 'باقي' && /^حساب/.test(W[i + 1] || ''));
   if(!note && bi >= 0) note = 'باقي حساب';
   if(!note) note = raw.filter((x, i) => !used[i] && !FILL.has(W[i]) && !FILL.has(S[i]) && !NOTE_MARK.has(W[i])).join(' ');
-  return { type: type || (name && run ? 'debt' : null), amount: run ? run.v : 0, name: name.trim(), pid, note: note.trim() };
+  return { type: type || (name && run ? 'debt' : null), amount: run ? run.v : 0, name: name.trim(), pid, note: note.trim(), paid, debt };
+}
+
+/* السمع بيعطي كذا احتمال: مناخد اللي أسماؤه ومنتجاته ومبلغه معروفين أكتر، وعند التعادل الأول */
+function bestSpeech(texts, people, opt){
+  let best = null;
+  for(const t of new Set(texts.filter(Boolean))){
+    const x = parseSpeech(t, people, opt), sc = (x.pid ? 4 : 0) + (x.amount ? 3 : 0) + (x.type ? 1 : 0) + (x.lines || []).reduce((s, l) => s + (l.i ? 2 : 0) - (l.p ? 0 : 1), 0);
+    if(!best || sc > best.sc) best = { sc, x, t };
+  }
+  return best;
 }
 
 /* ---------- تشفير ---------- */
@@ -266,4 +393,4 @@ function threadState(msgs){
 }
 function msgAmount(b){ const n = Number(b && b.a); return Number.isFinite(n) && n > 0 && n <= 1e13 ? Math.round(n * 100) / 100 : 0; }
 
-if(typeof module !== 'undefined') module.exports = { parseSpeech, numberRuns, norm, mergeRecs, canonical, ledger, statement, lineSum, num, threadState };
+if(typeof module !== 'undefined') module.exports = { parseSpeech, bestSpeech, numberRuns, norm, mergeRecs, canonical, ledger, statement, lineSum, num, threadState };
