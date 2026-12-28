@@ -58,6 +58,7 @@ function barcodeVideo(code){
   // 4: منتجات، قارئ كمبيوتر (كيبورد عربي)، تعديل السعر
   const scanner = async c => { for(const ch of c) await p.keyboard.press('Digit' + ch); await p.keyboard.press('Enter'); };
   await nav(p, 'prods'); await scanner('5449000000996'); assert.equal(await p.inputValue('[name=code]'), '5449000000996'); await p.fill('[name=name]', 'كولا'); await p.fill('[name=a]', '6000'); await save(p);
+  await p.click('#fab'); await p.fill('[name=name]', 'تجربة'); await p.click('#form [data-a=scan]'); await p.waitForFunction(() => document.querySelector('#form [name=code]').value === '6223001234562' && !document.querySelector('#scan.show')); assert.equal(await p.inputValue('[name=name]'), 'تجربة'); await shot(p, '07a-prod-form'); await p.click('#sheet [data-a=close]'); await p.waitForTimeout(300);
   await p.click('.srch .ib'); await p.waitForFunction(() => form && document.querySelector('[name=code]').value === '6223001234562'); await p.fill('[name=name]', 'رز كيلو'); await p.fill('[name=a]', '14000'); await save(p);
   await p.fill('.row:has-text("كولا") .pr', '7500'); await p.keyboard.press('Enter'); await has(p, '#toast', /كولا صار 7,500/); await shot(p, '07-products');
   assert.equal(await p.evaluate(() => all('prod').find(x => x.name === 'كولا').price), 7500);
@@ -73,7 +74,7 @@ function barcodeVideo(code){
 
   // آلة حاسبة عائمة: فوق النموذج، والناتج بينحط بالمبلغ، والزر بينسحب
   await nav(p, 'debts'); await p.click('#fab'); await p.fill('[name=name]', 'محمد'); await p.click('[name=a]'); await p.click('#cb'); for(const k of ['1','2','000','×','3','+','5','0','0']) await p.click(`#calc [data-k="${k}"]`); await has(p, '#cRs', /36,500/); await shot(p, '07b-calc'); await p.click('#cUse'); assert.equal(await p.inputValue('[name=a]'), '36,500'); await p.click('#sheet [data-a=close]');
-  await p.waitForTimeout(300); const box = await p.locator('#cb').boundingBox(); await p.mouse.move(box.x + 20, box.y + 20); await p.mouse.down(); await p.mouse.move(300, 300, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(450); assert.ok((await p.locator('#cb').boundingBox()).x > 320); assert.equal(await p.locator('#calc').isHidden(), true);
+  await p.waitForTimeout(300); const box = await p.locator('#cb').boundingBox(); await p.mouse.move(box.x + 20, box.y + 20); await p.mouse.down(); await p.mouse.move(300, 300, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(450); assert.ok((await p.locator('#cb').boundingBox()).x > 350); assert.equal(await p.locator('#calc').isHidden(), true);
   await p.click('#cb'); assert.equal(await p.locator('#cUse').isHidden(), true); await p.keyboard.type('10/4', { delay: 80 }); await p.keyboard.press('Enter'); await has(p, '#cRs', /2.5/); await p.click('#calc [data-k=x]');
 
   // 5: الصوت

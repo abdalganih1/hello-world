@@ -90,7 +90,7 @@ function render(){
     (v === 'person' ? `<button class="btn s" data-a="editPerson" data-v="${st.pid}">تعديل</button>` : '') +
     (sub ? '' : `<button class="ib" data-a="settings" aria-label="الإعدادات">${ICON.gear}</button>`);
   const wait = pendingAll().length;
-  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, [t, i]]) => `<button data-a="nav" data-v="${k}" class="${k === v ? 'on' : ''}">${ICON[i]}${t}${k === 'home' && wait ? `<span class="badge">${wait}</span>` : ''}</button>`).join('');
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, [t, i]], n) => (n === 3 ? `<button id="mic" class="mic" data-a="voice" aria-label="تسجيل بالصوت"><i>${ICON.mic}</i></button>` : '') + `<button data-a="nav" data-v="${k}" class="${k === v ? 'on' : ''}">${ICON[i]}${t}${k === 'home' && wait ? `<span class="badge">${wait}</span>` : ''}</button>`).join('');
   $('#nav').hidden = v === 'chat'; $('#comp').hidden = v !== 'chat'; $('#fabs').hidden = v === 'chat' || v === 'settings';
   $('#fab').style.visibility = v === 'home' || v === 'person' ? 'hidden' : '';
   if(!(v === 'settings' && document.activeElement && document.activeElement.closest('#main') && document.activeElement.tagName === 'INPUT')){
@@ -221,7 +221,7 @@ const PAGES = {
     <div class="card"><h2>المظهر</h2>${seg('theme', [['light','فاتح'],['auto','تلقائي'],['dark','غامق']], set.theme)}</div>
     <div class="card"><h2>نسخة احتياطية</h2><p class="hint">الاستيراد بيضيف الناقص وما بيمحي شي.</p><div class="btns">${btn('export', 'تنزيل نسخة')}${btn('import', 'استيراد')}</div><input type="file" id="file" accept=".json,application/json" hidden></div>
     ${inst ? '' : `<div class="card"><h2>تثبيت كتطبيق</h2><p class="hint">${ios ? 'من Safari: زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية». اربط الدفتر برقمك أول، لأن التطبيق المثبّت عالآيفون بيبدا فاضي وبدّه دخول.' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</p>${installEvt ? `<div class="btns">${btn('install', 'تثبيت', '', 'p')}</div>` : ''}</div>`}
-    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.4</p>`;
+    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.5</p>`;
   }
 };
 let installEvt = null;
@@ -240,7 +240,7 @@ function openForm(o){
     o.vals[f.k] = f.v == null ? '' : f.v;
     if(f.type === 'seg') return `<div class="f" data-f="${f.k}"><span>${f.l}</span><div class="seg" style="margin:0">${f.opts.map(([k, t]) => `<button type="button" data-seg="${f.k}" data-v="${k}" class="${k === f.v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
     const at = f.type === 'at'; if(at){ o.at0 = [dtLocal(f.v), f.v]; }
-    return `<label class="f" data-f="${f.k}"><span>${f.l}</span><input name="${f.k}" data-t="${f.type || 'text'}" ${f.type === 'amt' ? 'inputmode="decimal" class="amt"' : at ? 'type="datetime-local"' : f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(at ? o.at0[0] : f.type === 'amt' ? (f.v ? fmt(f.v) : '') : f.v || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off" maxlength="${f.max || 120}">${f.type === 'person' ? '<div class="chips w" data-sug></div>' : ''}</label>`;
+    return `<label class="f" data-f="${f.k}"><span>${f.l}</span>${f.scan ? '<span class="inl">' : ''}<input name="${f.k}" data-t="${f.type || 'text'}" ${f.type === 'amt' ? 'inputmode="decimal" class="amt"' : at ? 'type="datetime-local"' : f.mode ? `inputmode="${f.mode}"` : ''} value="${esc(at ? o.at0[0] : f.type === 'amt' ? (f.v ? fmt(f.v) : '') : f.v || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off" maxlength="${f.max || 120}">${f.scan ? `<button type="button" class="btn" data-a="scan">${ICON.scan}مسح</button></span>` : ''}${f.type === 'person' ? '<div class="chips w" data-sug></div>' : ''}</label>`;
   }).join('') + `<div class="err" id="fErr"></div><div class="btns">${o.del ? btn('del', 'حذف', o.del, 'd') : ''}<button class="btn p" style="flex:2">${o.go || 'حفظ'}</button></div></form>`);
   $$('#form button[data-a]').forEach(b => { b.type = 'button'; });
   formState();
@@ -335,7 +335,7 @@ const byCode = c => all('prod').find(p => sameCode(p.code || '', c)) || null;
 function prodForm(p, pre, done){
   pre = pre || {};
   openForm({ t: p ? 'تعديل منتج' : 'منتج جديد', del: p && p.id, focus: p ? 'a' : 'name', prod: true,
-    fields: [{ k:'name', l:'اسم المنتج', v: p ? p.name : pre.name, max: 80 }, F.amt(p ? p.price : pre.price, 'السعر (ليرة)'), { k:'code', l:'الباركود', v: p ? p.code : pre.code, ph:'امسحه بالقارئ أو اكتبه', max: 64 }],
+    fields: [{ k:'name', l:'اسم المنتج', v: p ? p.name : pre.name, max: 80 }, F.amt(p ? p.price : pre.price, 'السعر (ليرة)'), { k:'code', l:'الباركود', v: p ? p.code : pre.code, ph:'امسحه أو اكتبه', scan: true, max: 64 }],
     save(v){
       const name = v.name.trim(), price = num(v.a), c = code(v.code), o = c && byCode(c);
       if(!name) return 'اكتب اسم المنتج'; if(!price) return 'اكتب السعر';
@@ -379,7 +379,7 @@ function openCart(r, pre){
   const c = r ? { rec: r, lines: r.lines && r.lines.length ? r.lines.map(l => ({ ...l })) : [{ n: r.note || 'بيع', p: r.a, q: 1 }], mode: saleLeft(r) > 0 ? 'debt' : 'cash', name: nameOf(r.pid), paid: saleLeft(r) > 0 ? r.paid || 0 : 0, at: r.at }
     : Object.assign({ lines: [], mode:'cash', name:'', paid: 0, at: 0 }, pre);
   openSheet(sheetHead(r ? 'فاتورة ' + fmtAt(r.at) : 'بيع جديد') + `<div class="srch"><input id="cQ" placeholder="اسم منتج، باركود، أو مبلغ" autocomplete="off" enterkeyhint="done"><button class="ib" data-a="scan" aria-label="مسح باركود">${ICON.scan}</button></div>
-    <div class="chips w" id="cS"></div><div class="list cart" id="cL"></div><div id="cT"></div>`);
+    <div class="chips" id="cS"></div><div class="list cart" id="cL"></div><div id="cT"></div>`);
   cart = c; drawCart(); if(!r && !c.lines.length && !c.quiet) $('#cQ').focus();
 }
 function sellCount(){ const m = new Map(); for(const s of all('sale')) for(const l of s.lines || []) if(l.i) m.set(l.i, (m.get(l.i) || 0) + 1); return m; }
@@ -451,7 +451,10 @@ function onScan(c){
     const keep = cart; closeScan(); prodForm(null, { code: c }, r => { openCart(keep.rec, Object.assign({}, keep, { quiet: true })); cart.lines = keep.lines; cart.mode = keep.mode; cart.name = keep.name; cart.paid = keep.paid; addLine(prodLine(r)); }); return;
   }
   closeScan();
-  if(form && form.prod){ $('#form [name=code]').value = c; formState(); return; }
+  if(form && form.prod){
+    if(p && p.id !== form.del){ toast('هالباركود مسجّل لمنتج «' + p.name + '»'); if(!form.del && !form.vals.name) prodForm(p); return; }
+    $('#form [name=code]').value = c; formState(); const n = $$('#form input').find(i => !i.value); if(n) n.focus(); return;
+  }
   if(st.v === 'prods' || !p){ prodForm(p, { code: c }); if(!p) toast('باركود جديد، سجّل اسمه وسعره'); return; }
   openCart(null, { lines: [prodLine(p)] });
 }
@@ -839,7 +842,7 @@ async function answer(seq, ok, b){
 
 /* ================= الأزرار ================= */
 const ACT = {
-  nav(v){ st.tab = { debts:'acc', buys:'buys' }; go(v); }, back: () => history.back(), settings: () => go('settings'), close: closeSheet, del,
+  voice: voiceSheet, nav(v){ st.tab = { debts:'acc', buys:'buys' }; go(v); }, back: () => history.back(), settings: () => go('settings'), close: closeSheet, del,
   person: v => go('person', v), chat: v => go('chat', v), edit, creditors(){ st.tab.buys = 'supp'; go('buys'); },
   tabDebts(v){ st.tab.debts = v; st.q = ''; render(); }, tabBuys(v){ st.tab.buys = v; st.q = ''; render(); }, per(v){ st.per = v; render(); }, recMode(v){ const [k, m] = v.split(','); st[k] = { m, b: 0 }; render(); }, recStep(v){ const [k, d] = v.split(','); st[k].b = Math.max(0, st[k].b + +d); render(); }, bar(v){ st.bar = +v; render(); },
   newSale: () => openCart(), scanSale(){ openCart(null, { quiet: true }); openScan(); }, scan: () => openScan(),
@@ -867,20 +870,20 @@ document.addEventListener('click', e => {
   const k = e.target.closest('[data-pick]'); if(k){ e.preventDefault(); const i = k.closest('.f').querySelector('input'); i.value = k.dataset.pick; formState(); const n = $$('#form input').find(i => !i.value && i.offsetParent !== null); if(n) n.focus(); return; }
   const b = e.target.closest('[data-a]'); if(b && ACT[b.dataset.a]){ e.preventDefault(); ACT[b.dataset.a](b.dataset.v || '', b); }
 });
-$('#bd').onclick = closeSheet; $('#scanX').onclick = closeScan; $('#mic').onclick = voiceSheet;
-$('#fab').innerHTML = ICON.plus; $('#mic').innerHTML = ICON.mic; $('#compForm button').innerHTML = ICON.send;
+$('#bd').onclick = closeSheet; $('#scanX').onclick = closeScan;
+$('#fab').innerHTML = ICON.plus; $('#compForm button').innerHTML = ICON.send;
 $('#fab').onclick = () => ({ debts: () => st.tab.debts === 'guest' ? guestForm() : simpleForm('debt'), sales: () => openCart(), buys: () => buyForm(), prods: () => prodForm() }[st.v] || (() => {}))();
 
 /* ================= آلة حاسبة عائمة: زر بينسحب لوين ما بدك وبيلزق عالطرف ================= */
 const cb = $('#cb'), cal = { e:'', done: false, to: null };
 cb.innerHTML = ICON.calc;
 $('#calc').innerHTML = `<div class="scr"><div class="ex" id="cEx"></div><div class="rs" id="cRs">0</div></div><div class="ks">${['C','⌫','%','÷','7','8','9','×','4','5','6','-','1','2','3','+','000','0','.','='].map(k => `<button data-k="${k}" class="${k === '=' ? 'eq' : /[C⌫%÷×+-]/.test(k) ? 'o' : ''}" aria-label="${{ C:'مسح الكل', '⌫':'مسح رقم', '÷':'تقسيم', '×':'ضرب', '-':'ناقص', '+':'زائد', '=':'يساوي', '%':'بالمية' }[k] || k}">${k === '-' ? '−' : k}</button>`).join('')}</div><div class="ft"><button class="btn p" data-k="use" id="cUse">استعمل الناتج</button><button class="btn" data-k="copy">نسخ</button><button class="btn" data-k="x">إغلاق</button></div>`;
-function cbPlace(p, move){ const m = 8, w = 52; cb.classList.toggle('mv', !!move); cb.style.left = (p.r ? innerWidth - w - m : m) + 'px'; cb.style.top = Math.min(Math.max(p.y * innerHeight, 64), innerHeight - w - 90) + 'px'; }
+function cbPlace(p, move){ const w = 48; cb.classList.toggle('mv', !!move); cb.classList.toggle('r', !!p.r); cb.style.left = (p.r ? innerWidth - w / 2 - 4 : 4 - w / 2) + 'px'; cb.style.top = Math.min(Math.max(p.y * innerHeight, 64), innerHeight - w - 90) + 'px'; }
 let cbPos = store.get('daftar.calc', { r: 0, y: .42 }), drag = null; cbPlace(cbPos);
 addEventListener('resize', () => cbPlace(cbPos));
 cb.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: cb.offsetLeft, t: cb.offsetTop, on: false }; cb.classList.remove('mv'); try{ cb.setPointerCapture(e.pointerId); }catch(x){} });
-cb.addEventListener('pointermove', e => { if(!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if(!drag.on && Math.hypot(dx, dy) < 7) return; drag.on = true; cb.style.left = drag.l + dx + 'px'; cb.style.top = drag.t + dy + 'px'; });
-const drop = () => { if(drag && drag.on){ cbPos = { r: cb.offsetLeft + 26 > innerWidth / 2 ? 1 : 0, y: cb.offsetTop / innerHeight }; store.set('daftar.calc', cbPos); cbPlace(cbPos, true); cal.skip = Date.now(); } drag = null; };
+cb.addEventListener('pointermove', e => { if(!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if(!drag.on && Math.hypot(dx, dy) < 7) return; drag.on = true; cb.classList.add('dr'); cb.style.left = drag.l + dx + 'px'; cb.style.top = drag.t + dy + 'px'; });
+const drop = () => { if(drag && drag.on){ cbPos = { r: cb.offsetLeft + 24 > innerWidth / 2 ? 1 : 0, y: cb.offsetTop / innerHeight }; store.set('daftar.calc', cbPos); cbPlace(cbPos, true); cal.skip = Date.now(); } drag = null; cb.classList.remove('dr'); };
 cb.addEventListener('pointerup', drop); cb.addEventListener('pointercancel', drop);
 cb.addEventListener('click', () => { if(Date.now() - (cal.skip || 0) < 350) return; openCalc($('#calc').hidden); });
 /* آخر خانة مبلغ كان واقف عليها: الناتج بينحط فيها */
