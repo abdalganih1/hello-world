@@ -28,6 +28,10 @@ const person = id => { const p = db.get(id); return p && p.k === 'person' && !p.
 const shopName = () => { const s = db.get('shop'); return s && !s.d && s.name || ''; };
 function people(role, guest){ return all('person').filter(p => p.role === role && !!p.guest === !!guest); }
 function findPerson(name, role){ const n = norm(name); return people(role, false).find(p => norm(p.name) === n) || null; }
+/* نفس الاسم بالطرفين = شخص واحد، زبون وتاجر */
+function twin(p){ return !p || p.guest ? null : findPerson(p.name, p.role === 'cust' ? 'supp' : 'cust'); }
+/* أسماء للاقتراح: أصحاب هالطرف، ومعهم اللي بالطرف التاني بس */
+function names(role){ return people(role).concat(people(role === 'cust' ? 'supp' : 'cust').filter(p => !twin(p))); }
 /* الاسم المكتوب: موجود منستعمله، جديد منفتحله حساب */
 function personFor(name, role, out){
   const p = findPerson(name, role);
@@ -44,10 +48,13 @@ function toast(msg, undo){
   if(undo){ const b = document.createElement('button'); b.textContent = 'تراجع'; b.onclick = () => { el.classList.remove('show'); undo(); }; el.append(b); }
   el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), undo ? 6000 : 2400);
 }
+/* خصم دين من دين: دفعة عند الطرفين برقم واحد، وبيتعدلوا وبينحذفوا سوا */
+function pairOf(r){ return r.off ? ['c', 's'].map(x => db.get('of_' + r.off + '_' + x)).filter(Boolean) : [r]; }
 function del(id){
   const r = db.get(id); if(!r) return;
-  closeSheet(); put(Object.assign({}, r, { d: 1 }));
-  toast('انحذف', () => put(Object.assign({}, db.get(id), { d: undefined })));
+  const l = pairOf(r);
+  closeSheet(); put(l.map(r => Object.assign({}, r, { d: 1 })));
+  toast('انحذف', () => put(l.map(r => Object.assign({}, db.get(r.id), { d: undefined }))));
 }
 function theme(){
   const dark = set.theme === 'dark' || (set.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -112,7 +119,7 @@ const periodBar = (k, R, opts) => seg('recMode', opts.map(([m, t]) => [k + ',' +
 const PAGES = {
   home(){
     const now = Date.now(), t0 = dayStart(now), sales = all('sale'), today = sales.filter(r => r.at >= t0);
-    const cash = sum(today, r => r.paid || 0), got = sum(all('pay').filter(r => r.at >= t0), r => r.a);
+    const cash = sum(today, r => r.paid || 0), got = sum(all('pay').filter(r => r.at >= t0 && !r.off), r => r.a);
     let owed = 0, owe = 0, cn = 0, sn = 0;
     for(const p of all('person')){ const d = due(p.id); if(d <= 0) continue; if(p.role === 'cust'){ owed += d; cn++; } else { owe += d; sn++; } }
     const top = people('cust').filter(p => due(p.id) > 0).sort((a, b) => due(b.id) - due(a.id)).slice(0, 5);
@@ -137,25 +144,30 @@ const PAGES = {
   },
   debts(){
     const g = st.tab.debts === 'guest', P = people('cust', g), q = norm(st.q);
-    const hit = P.filter(p => !q || norm(p.name).includes(q)).sort((a, b) => (due(b.id) > 0) - (due(a.id) > 0) || lastAt(b.id) - lastAt(a.id));
+    const only = g || !q ? [] : people('supp').filter(p => !twin(p) && norm(p.name).includes(q));      // تاجر بس: بيطلع بالبحث
+    const hit = P.concat(only).filter(p => !q || norm(p.name).includes(q)).sort((a, b) => (due(b.id) > 0) - (due(a.id) > 0) || lastAt(b.id) - lastAt(a.id));
     const total = sum(P, p => Math.max(0, due(p.id)));
     return seg('tabDebts', [['acc','حسابات جارية'],['guest','عابرين']], st.tab.debts) + searchBox('ابحث بالاسم') +
       `<div class="day"><span>${g ? 'دين العابرين' : 'مجموع الديون'}</span><span class="out">${money(total)}</span></div>` +
       (hit.length ? g ? `<div class="list">${hit.slice(0, 200).map(p => { const r = (led$().rows.get(p.id) || []).find(r => r.k === 'debt'), d = due(p.id);
         return `<div class="row"><button class="m" style="text-align:start" data-a="person" data-v="${p.id}"><span class="t">${esc(p.name)}</span><span class="s">${esc(r && r.note ? r.note + ' · ' : '')}${lastAt(p.id) ? fmtAt(lastAt(p.id)) : ''}</span></button>
         <span class="e"><b class="${d > 0 ? 'out' : 'in'}">${d > 0 ? money(d) : 'مسدّد'}</b></span>${d > 0 ? btn('guestPaid', 'دفع', p.id, 'g s') : ''}</div>`; }).join('')}</div>`
-        : list(hit.slice(0, 200).map(p => { const d = due(p.id), w = unread(p.id); return row('person', p.id, p.name, lastAt(p.id) ? 'آخر حركة ' + fmtAt(lastAt(p.id)) : 'ما في حركات', d ? money(Math.abs(d)) : 'مسدّد', d > 0 ? 'out' : 'in', esc(p.name[0]), w ? `<span class="badge">${w}</span>` : d < 0 ? 'إلو معنا' : ''); }))
+        : list(hit.slice(0, 200).map(p => { const d = due(p.id), w = unread(p.id), t = twin(p), o = t ? due(t.id) : 0; if(p.role === 'supp') return row('person', p.id, p.name, 'تاجر، اشترينا منه', d ? money(Math.abs(d)) : 'مسدّد', '', esc(p.name[0]), d > 0 ? 'علينا إلو' : ''); return row('person', p.id, p.name, o > 0 ? 'علينا إلو ' + fmt(o) + ' · الصافي ' + (d === o ? 'صفر' : fmt(Math.abs(d - o)) + (d > o ? ' عليه' : ' إلو')) : lastAt(p.id) ? 'آخر حركة ' + fmtAt(lastAt(p.id)) : 'ما في حركات', d ? money(Math.abs(d)) : 'مسدّد', d > 0 ? 'out' : 'in', esc(p.name[0]), w ? `<span class="badge">${w}</span>` : d < 0 ? 'إلو معنا' : ''); }))
       : empty(st.q ? 'ما في حدا بهالاسم.' : g ? 'هون دين الناس اللي ما إلهم حساب جاري. اضغط + وسجّل وصف بيذكّرك فيهم.' : 'اضغط + وسجّل أول دين. الاسم الجديد بينفتحله حساب لحاله.'));
   },
   person(){
-    const p = person(st.pid), d = due(p.id), cust = p.role === 'cust', S = statement(led$().rows.get(p.id) || []).reverse(), w = unread(p.id);
+    const p = person(st.pid), t = twin(p), C = p.role === 'cust' ? p : t, U = p.role === 'supp' ? p : t, d = due(p.id), cust = p.role === 'cust', S = statement(led$().rows.get(p.id) || []).reverse(), w = C ? unread(C.id) : 0;
     const word = d === 0 ? 'الحساب مسدّد' : cust ? (d > 0 ? 'باقي عليه' : 'إلو معنا') : (d > 0 ? 'باقي إلو عنا' : 'إلنا معه');
     const pays = r => r.k === 'pay' || r.k === 'spay', took = sum(S, x => pays(x.r) ? 0 : x.r.a), gave = sum(S, x => pays(x.r) ? x.r.a : x.r.paid || 0);
     const Pd = period(st.supRec), V = cust ? S : S.filter(x => x.r.at >= Pd.from && x.r.at < Pd.to);
-    return `<section class="hero"><div>${word}</div><div class="big">${money(Math.abs(d))}</div><div class="sub"><span>${cust ? 'تديّن' : 'اشترينا'} ${money(took)}</span><span>${cust ? 'دفع' : 'دفعناله'} ${money(gave)}</span></div></section>
-    <div class="btns">${cust ? btn('newDebt', '+ دين', p.id, 'd') + btn('newPay', '+ دفعة', p.id, 'g') : btn('newBuy', '+ شراء', p.id, 'd') + btn('newSpay', '+ دفعناله', p.id, 'g')}</div>
-    ${p.guest ? `<div class="btns">${btn('toAccount', 'حوّله لحساب جاري', p.id)}</div>` : cust ? `<div class="btns">${btn('chat', ICON.chat + 'محادثة' + (w ? ` <span class="badge">${w}</span>` : ''), p.id)}${btn('linkSheet', ICON.link + 'رابط العميل', p.id)}</div>` : ''}
-    ${cust ? '<div class="day">الحركات</div>' : periodBar('supRec', st.supRec, [['all','الكل'], ...PERIODS]) + (st.supRec.m === 'all' ? '' : `<div class="day"><span>اشترينا ${fmt(sum(V, x => pays(x.r) ? 0 : x.r.a))}</span><span>دفعنا ${fmt(sum(V, x => pays(x.r) ? x.r.a : x.r.paid || 0))}</span></div>`)}` + (V.length ? list(V.slice(0, 300).map(({ r, delta, bal }) => row('edit', r.id, title(r), fmtAt(r.at) + (r.k === 'sale' ? ' · فاتورة ' + fmt(r.a) + (r.paid ? '، دفع منها ' + fmt(r.paid) : '') : r.k === 'buy' && r.paid ? ' · من أصل ' + fmt(r.a) : ''), !delta ? 'مدفوعة' : (delta < 0 ? 'دفعة ' : '') + money(Math.abs(delta)), delta > 0 ? 'out' : 'in', '', 'الباقي ' + fmt(bal)))) : empty(S.length ? 'ما في حركات بهالفترة.' : 'ما في حركات بعد.'));
+    const on = t ? due(C.id) : 0, us = t ? due(U.id) : 0, net = Math.round((on - us) * 100) / 100;
+    const links = C && !C.guest ? `<div class="btns">${btn('chat', ICON.chat + 'محادثة' + (w ? ` <span class="badge">${w}</span>` : ''), C.id)}${btn('linkSheet', ICON.link + 'رابط العميل', C.id)}</div>` : '';
+    return (t ? `<section class="hero"><div>${net > 0 ? 'الصافي، باقي عليه إلنا' : net < 0 ? 'الصافي، باقي علينا إلو' : 'الصافي، خالصين'}</div><div class="big">${money(Math.abs(net))}</div></section>
+    <div class="two">${[[C, 'عليه إلنا', 'هو اشترى منا', on, 'in'], [U, 'علينا إلو', 'نحن اشترينا منه', us, 'out']].map(([x, l, s, v, c]) => `<button class="stat ${x.id === p.id ? 'sel' : ''}" data-a="side" data-v="${x.id}"><span class="l">${l}</span><b class="${c}">${v < 0 ? 'زيادة ' : ''}${money(Math.abs(v))}</b><span class="l">${s}</span></button>`).join('')}</div>
+    ${on > 0 && us > 0 ? `<div class="btns">${btn('offset', 'خصم دين من دين', p.id, 'p')}</div>` : ''}
+    <div class="btns">${cust ? btn('newDebt', '+ دين عليه', p.id, 'd') + btn('newPay', '+ دفعلنا', p.id, 'g') : btn('newBuy', '+ شراء منه', p.id, 'd') + btn('newSpay', '+ دفعناله', p.id, 'g')}</div>${links}` : `<section class="hero"><div>${word}</div><div class="big">${money(Math.abs(d))}</div><div class="sub"><span>${cust ? 'تديّن' : 'اشترينا'} ${money(took)}</span><span>${cust ? 'دفع' : 'دفعناله'} ${money(gave)}</span></div></section>
+    <div class="btns">${cust ? btn('newDebt', '+ دين', p.id, 'd') + btn('newPay', '+ دفعة', p.id, 'g') : btn('newBuy', '+ شراء', p.id, 'd') + btn('newSpay', '+ دفعناله', p.id, 'g')}</div>${p.guest ? `<div class="btns">${btn('toAccount', 'حوّله لحساب جاري', p.id)}</div>` : links + `<div class="btns">${cust ? btn('newBuy', 'اشترينا منه', p.id) : btn('newDebt', 'هو تديّن منا', p.id)}</div>`}`) + `
+    ${cust ? `<div class="day">${t ? 'هو اشترى منا' : 'الحركات'}</div>` : periodBar('supRec', st.supRec, [['all','الكل'], ...PERIODS]) + (st.supRec.m === 'all' ? '' : `<div class="day"><span>اشترينا ${fmt(sum(V, x => pays(x.r) ? 0 : x.r.a))}</span><span>دفعنا ${fmt(sum(V, x => pays(x.r) ? x.r.a : x.r.paid || 0))}</span></div>`)}` + (V.length ? list(V.slice(0, 300).map(({ r, delta, bal }) => row('edit', r.id, title(r), fmtAt(r.at) + (r.k === 'sale' ? ' · فاتورة ' + fmt(r.a) + (r.paid ? '، دفع منها ' + fmt(r.paid) : '') : r.k === 'buy' && r.paid ? ' · من أصل ' + fmt(r.a) : ''), !delta ? 'مدفوعة' : (delta < 0 ? 'دفعة ' : '') + money(Math.abs(delta)), delta > 0 ? 'out' : 'in', '', 'الباقي ' + fmt(bal)))) : empty(S.length ? 'ما في حركات بهالفترة.' : 'ما في حركات بعد.'));
   },
   sales(){
     const now = Date.now(), from = { day: dayStart(now), yes: dayStart(now, 1), week: dayStart(now, 6), month: new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), all: 0 }[st.per], to = st.per === 'yes' ? dayStart(now) : Infinity;
@@ -173,12 +185,12 @@ const PAGES = {
   },
   buys(){
     const q = norm(st.q), tab = st.tab.buys;
-    let h = seg('tabBuys', [['buys','المشتريات'],['supp','الدائنين']], tab) + searchBox(tab === 'supp' ? 'ابحث باسم الدائن' : 'ابحث بالبضاعة أو الاسم');
+    let h = seg('tabBuys', [['buys','المشتريات'],['supp','ديون المشتريات']], tab) + searchBox(tab === 'supp' ? 'ابحث باسم الدائن' : 'ابحث بالبضاعة أو الاسم');
     if(tab === 'supp'){
       const P = people('supp').filter(p => !q || norm(p.name).includes(q)).sort((a, b) => due(b.id) - due(a.id));
       h += `<div class="day"><span>باقي علينا</span><span class="out">${money(sum(people('supp'), p => Math.max(0, due(p.id))))}</span></div>` +
-        (P.length ? list(P.slice(0, 200).map(p => { const R = led$().rows.get(p.id) || [], lp = R.filter(r => r.k === 'spay' || r.k === 'buy' && r.paid).sort((a, b) => b.at - a.at)[0], d = due(p.id);
-          return row('person', p.id, p.name, lp ? 'آخر دفعة ' + fmt(lp.k === 'buy' ? lp.paid : lp.a) + ' · ' + fmtDay(lp.at) : 'ما دفعناله لسا', d ? money(Math.abs(d)) : 'مسدّد', d > 0 ? 'out' : 'in', esc(p.name[0]), d > 0 ? 'باقي إلو' : ''); })) : empty('لما تشتري بالدين، بيطلع هون مين إلو عنا وقديش باقي إلو.'));
+        (P.length ? list(P.slice(0, 200).map(p => { const R = led$().rows.get(p.id) || [], lp = R.filter(r => r.k === 'spay' && !r.off || r.k === 'buy' && r.paid).sort((a, b) => b.at - a.at)[0], d = due(p.id);
+          return row('person', p.id, p.name, lp ? 'آخر دفعة ' + fmt(lp.k === 'buy' ? lp.paid : lp.a) + ' · ' + fmtDay(lp.at) : 'ما دفعناله لسا', d ? money(Math.abs(d)) : 'مسدّد', d > 0 ? 'out' : 'in', esc(p.name[0]), twin(p) && due(twin(p).id) > 0 ? 'عليه إلنا ' + fmt(due(twin(p).id)) : d > 0 ? 'باقي إلو' : ''); })) : empty('لما تشتري بالدين، بيطلع هون مين إلو عنا وقديش باقي إلو.'));
       return h;
     }
     const B = all('buy').map(r => ({ r, p: r.pid && person(r.pid) })).filter(({ r, p }) => !q || norm(r.note || '').includes(q) || p && norm(p.name).includes(q)).sort((a, b) => b.r.at - a.r.at);
@@ -209,7 +221,7 @@ const PAGES = {
     <div class="card"><h2>المظهر</h2>${seg('theme', [['light','فاتح'],['auto','تلقائي'],['dark','غامق']], set.theme)}</div>
     <div class="card"><h2>نسخة احتياطية</h2><p class="hint">الاستيراد بيضيف الناقص وما بيمحي شي.</p><div class="btns">${btn('export', 'تنزيل نسخة')}${btn('import', 'استيراد')}</div><input type="file" id="file" accept=".json,application/json" hidden></div>
     ${inst ? '' : `<div class="card"><h2>تثبيت كتطبيق</h2><p class="hint">${ios ? 'من Safari: زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية». اربط الدفتر برقمك أول، لأن التطبيق المثبّت عالآيفون بيبدا فاضي وبدّه دخول.' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</p>${installEvt ? `<div class="btns">${btn('install', 'تثبيت', '', 'p')}</div>` : ''}</div>`}
-    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.3</p>`;
+    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.4</p>`;
   }
 };
 let installEvt = null;
@@ -241,9 +253,9 @@ function formState(){
   for(const f of form.fields){
     if(f.when) $(`#form [data-f=${f.k}]`).hidden = !f.when(form.vals);
     if(f.type === 'person'){
-      const n = norm(form.vals[f.k]), P = people(f.role), exact = P.some(p => norm(p.name) === n);
+      const n = norm(form.vals[f.k]), P = names(f.role), same = P.find(p => norm(p.name) === n), exact = !!same;
       const hits = P.filter(p => !n || norm(p.name) !== n && (norm(p.name).includes(n) || norm(p.name).split(' ').some(w => n.split(' ').some(m => near(w, m))))).sort((a, b) => lastAt(b.id) - lastAt(a.id)).slice(0, 6);
-      $(`#form [data-f=${f.k}] [data-sug]`).innerHTML = hits.map(p => `<button type="button" class="chip b" data-pick="${esc(p.name)}">${esc(p.name)}</button>`).join('') + (n && !exact && !f.opt ? '<span class="hint" style="align-self:center">اسم جديد، بينفتحله حساب</span>' : '');
+      $(`#form [data-f=${f.k}] [data-sug]`).innerHTML = hits.map(p => `<button type="button" class="chip b" data-pick="${esc(p.name)}">${esc(p.name)}</button>`).join('') + (n && (!exact || same.role !== f.role) ? `<span class="hint" style="align-self:center">${!exact ? 'اسم جديد، بينفتحله حساب' : f.role === 'supp' ? 'هو زبون عندك، وبيصير زبون وتاجر' : 'هو تاجر عندك، وبيصير زبون وتاجر'}</span>` : '');
     }
   }
 }
@@ -292,7 +304,7 @@ function simpleForm(k, r, pre){
       if(!a) return 'اكتب المبلغ';
       const pid = fixed ? P.id : personFor(v.name, S.role, out), at = formAt();
       out.push(Object.assign({}, r || { id: uid(), k, pid }, { a, note: v.note.trim(), at }));
-      closeSheet(); put(out); toast(r ? 'تعدّل' : k === 'debt' ? 'انكتب الدين على ' + nameOf(pid) + '. الباقي ' + fmt(due(pid)) : 'انسجلت الدفعة. الباقي ' + fmt(due(pid)));
+      closeSheet(); saveHere(out); toast(r ? 'تعدّل' : k === 'debt' ? 'انكتب الدين على ' + nameOf(pid) + '. الباقي ' + fmt(due(pid)) : 'انسجلت الدفعة. الباقي ' + fmt(due(pid)));
     } });
 }
 function guestForm(pre){
@@ -315,7 +327,7 @@ function buyForm(r, pre){
       if(v.how === 'part' && (!paid || paid >= a)) return 'المدفوع لازم يكون أقل من القيمة';
       const pid = v.name.trim() ? personFor(v.name, 'supp', out) : '', at = formAt();
       out.push(Object.assign({}, r || { id: uid(), k:'buy' }, { pid, a, paid, note: v.note.trim(), at }));
-      closeSheet(); put(out); toast('انحفظ الشراء' + (a > paid ? '. باقي إلو ' + fmt(due(pid)) : ''));
+      closeSheet(); saveHere(out); toast('انحفظ الشراء' + (a > paid ? '. باقي إلو ' + fmt(due(pid)) : ''));
     } });
 }
 const code = s => latin(s).trim().replace(/\s/g, '').slice(0, 64), sameCode = (a, b) => !!a && a.replace(/^0+/, '') === b.replace(/^0+/, '');
@@ -332,13 +344,32 @@ function prodForm(p, pre, done){
       closeSheet(); put(r); toast('انحفظ ' + name); if(done) done(r);
     } });
 }
+/* بعد الحفظ من صفحة شخص: منعرض الطرف اللي انكتبت عليه الحركة */
+function saveHere(out){
+  put(out); if(st.v !== 'person') return;
+  const r = out.filter(r => r.pid).pop(), q = r && person(r.pid), p = person(st.pid);
+  if(q && p && q.id !== p.id && norm(q.name) === norm(p.name)){ st.pid = q.id; history.replaceState({ v:'person', pid: q.id }, ''); render(); }
+}
+function sidePre(v, role){ const p = v && person(v), q = p && (p.role === role ? p : twin(p)); return !p ? null : q ? { pid: q.id, lock: true } : { name: p.name }; }
+function offsetForm(p, r){
+  const t = twin(p), C = p.role === 'cust' ? p : t, U = p.role === 'supp' ? p : t, max = t ? Math.min(due(C.id), due(U.id)) + (r ? r.a : 0) : r.a;
+  openForm({ t:'خصم دين من دين: ' + p.name, go: r ? 'حفظ' : 'خصم', del: r && r.id,
+    lead: t ? `<p class="hint">عليه إلنا ${fmt(due(C.id))}، وعلينا إلو ${fmt(due(U.id))}. المبلغ بينزل من الطرفين سوا.</p>` : '',
+    fields: [F.amt(r ? r.a : max), F.note(r ? r.note : 'خصم دين من دين'), F.at(r && r.at)],
+    save(v){
+      const a = num(v.a), at = formAt(), note = v.note.trim() || 'خصم دين من دين'; if(!a) return 'اكتب المبلغ'; if(a > max) return 'أكبر مبلغ بينخصم ' + fmt(max);
+      const off = r ? r.off : uid(), out = r ? pairOf(r).map(x => Object.assign({}, x, { a, note, at })) : [{ id:'of_' + off + '_c', k:'pay', pid: C.id, off, a, note, at }, { id:'of_' + off + '_s', k:'spay', pid: U.id, off, a, note, at }];
+      closeSheet(); put(out); toast(r ? 'تعدّل' : 'انخصم ' + fmt(a) + ' من الطرفين', r ? null : () => put(out.map(x => Object.assign({}, db.get(x.id), { d: 1 }))));
+    } });
+}
 function editPerson(p){
-  openForm({ t:'تعديل الاسم', del: p.id, fields: [{ k:'name', l:'الاسم', v: p.name, max: 60 }],
-    save(v){ const n = v.name.trim(); if(!n) return 'اكتب الاسم'; const o = findPerson(n, p.role); if(!p.guest && o && o.id !== p.id) return 'في حساب تاني بنفس الاسم'; closeSheet(); put(Object.assign({}, p, { name: n })); } });
+  const t = twin(p);
+  openForm({ lead: t ? `<p class="hint">تغيير الاسم بيصير عالطرفين. الحذف بيمحي طرف «${p.role === 'cust' ? 'هو اشترى منا' : 'نحن اشترينا منه'}» بس.</p>` : '', t:'تعديل الاسم', del: p.id, fields: [{ k:'name', l:'الاسم', v: p.name, max: 60 }],
+    save(v){ const n = v.name.trim(); if(!n) return 'اكتب الاسم'; const o = findPerson(n, p.role); if(!p.guest && o && o.id !== p.id) return 'في حساب تاني بنفس الاسم'; if(t && norm(n) !== norm(p.name) && findPerson(n, t.role)) return 'في حساب تاني بنفس الاسم'; closeSheet(); put([p, t].filter(Boolean).map(x => Object.assign({}, x, { name: n }))); } });
 }
 function edit(id){
   const r = db.get(id); if(!r || r.d) return;
-  if(r.k === 'prod') prodForm(r); else if(r.k === 'sale') openCart(r); else if(r.k === 'buy') buyForm(r); else simpleForm(r.k, r);
+  if(r.k === 'prod') prodForm(r); else if(r.k === 'sale') openCart(r); else if(r.k === 'buy') buyForm(r); else if(r.off) offsetForm(person(r.pid), r); else simpleForm(r.k, r);
 }
 
 /* ================= فاتورة البيع ================= */
@@ -368,7 +399,7 @@ function drawCart(){
 }
 function cartSums(){
   $('#cSum').innerHTML = money(lineSum(cart.lines));
-  const n = norm(cart.name); $('#cN').innerHTML = people('cust').filter(p => !n || norm(p.name) !== n && norm(p.name).includes(n)).sort((a, b) => lastAt(b.id) - lastAt(a.id)).slice(0, 6).map(p => `<button type="button" class="chip b" data-a="cPick" data-v="${esc(p.name)}">${esc(p.name)}</button>`).join('');
+  const n = norm(cart.name); $('#cN').innerHTML = names('cust').filter(p => !n || norm(p.name) !== n && norm(p.name).includes(n)).sort((a, b) => lastAt(b.id) - lastAt(a.id)).slice(0, 6).map(p => `<button type="button" class="chip b" data-a="cPick" data-v="${esc(p.name)}">${esc(p.name)}</button>`).join('');
 }
 function cartInput(i){
   if(i.id === 'cQ') return drawSug();
@@ -476,7 +507,7 @@ function voiceSec(){
   if(st.v === 'buys') return st.tab.buys === 'supp' ? 'creditors' : 'buys';
   return VOICE[st.v] ? st.v : 'home';
 }
-const speechOpt = () => { const sec = voiceSec(); return { sec: sec === 'home' ? '' : sec, prods: all('prod'), fixed: st.v === 'person' }; };
+const speechOpt = () => { const sec = voiceSec(); return { sec: sec === 'home' ? '' : sec, prods: all('prod'), fixed: st.v === 'person', twin: st.v === 'person' && !!twin(person(st.pid)) }; };
 function voiceSheet(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, [t, ex] = VOICE[voiceSec()];
   closeSheet();
@@ -567,22 +598,26 @@ function listen(lang){
   try{ r.start(); live(true); msg('عم اسمعك… اضغط المايك لما تخلص'); cap = setTimeout(stop, 25000); }catch(e){ rec = null; live(false); msg('المايك مو شغّال هون. اكتبها تحت.'); }
 }
 /* حفظ فوري مع تراجع */
-function quickSave(recs, msg, undo){ closeSheet(); put(recs); toast(typeof msg === 'function' ? msg() : msg, undo || (() => put(recs.map(r => Object.assign({}, db.get(r.id), { d: 1 }))))); }
+function quickSave(recs, msg, undo){ closeSheet(); saveHere(recs); toast(typeof msg === 'function' ? msg() : msg, undo || (() => put(recs.map(r => Object.assign({}, db.get(r.id), { d: 1 }))))); }
+const spoken = () => all('person').concat(['cust', 'supp'].flatMap(role => names(role).filter(p => p.role !== role).map(p => ({ id:'~', name: p.name, role }))));
 /* واضح وكامل: بينحفظ دغري ومعه تراجع. ناقص أو اسم جديد: بيفتح النموذج معبّى */
 function applySpeech(texts){
-  const { x, t: text } = bestSpeech([].concat(texts), all('person'), speechOpt()) || { x: {}, t:'' }, at = Date.now();
+  const { x, t: text } = bestSpeech([].concat(texts), spoken(), speechOpt()) || { x: {}, t:'' }, at = Date.now();
   if(!x.type){ stopVoice(); $('#vText').value = text; $('#vMsg').textContent = 'ما فهمت شو بدك تسجّل. قول دين، دفعة، بيع، أو شراء.'; return; }
-  if(st.v === 'person'){ const p = person(st.pid); x.pid = p.id; x.name = p.name; }
-  const pre = { pid: x.pid, name: x.name, a: x.amount, note: x.note, lock: st.v === 'person' };
+  /* الطرف المناسب للحركة: إذا الشخص معروف بالطرف التاني بس، منفتحله هالطرف مع أول حركة */
+  const role = x.type === 'buy' || x.type === 'spay' ? 'supp' : 'cust', born = [];
+  if(st.v === 'person'){ const p = person(st.pid); x.name = p.name; x.pid = p.role === role ? p.id : (twin(p) || { id:'~' }).id; }
+  if(x.pid === '~') x.pid = x.amount ? personFor(x.name, role, born) : null;
+  const pre = { pid: born.length ? null : x.pid, name: x.name, a: x.amount, note: x.note, lock: st.v === 'person' && !born.length && !!x.pid };
   if(x.type === 'sale'){
     const lines = x.lines, a = x.amount;
     if(a && lines.every(l => l.p) && x.paid < a && (!x.debt || x.pid))
-      return quickSave([{ id: uid(), k:'sale', lines, a, paid: x.debt ? x.paid : a, pid: x.debt ? x.pid : '', at }], () => 'انحفظ البيع: ' + linesText(lines) + '، ' + fmt(a) + (x.debt ? '، دين على ' + x.name : ''));
+      return quickSave([...(x.debt ? born : []), { id: uid(), k:'sale', lines, a, paid: x.debt ? x.paid : a, pid: x.debt ? x.pid : '', at }], () => 'انحفظ البيع: ' + linesText(lines) + '، ' + fmt(a) + (x.debt ? '، دين على ' + x.name : ''));
     openCart(null, { quiet: true, lines, mode: x.debt ? 'debt' : 'cash', name: x.name, paid: x.paid });
   }else if(x.type === 'buy'){
     const part = x.paid && x.paid < x.amount;
     if(x.amount && x.pid && x.note && (x.debt || part || x.paid === x.amount))
-      return quickSave([{ id: uid(), k:'buy', pid: x.pid, a: x.amount, paid: x.paid || 0, note: x.note, at }], () => 'انحفظ الشراء من ' + x.name + ' ' + fmt(x.amount) + (x.paid ? '، دفعنا ' + fmt(x.paid) : '، دين'));
+      return quickSave([...born, { id: uid(), k:'buy', pid: x.pid, a: x.amount, paid: x.paid || 0, note: x.note, at }], () => 'انحفظ الشراء من ' + x.name + ' ' + fmt(x.amount) + (x.paid ? '، دفعنا ' + fmt(x.paid) : '، دين'));
     buyForm(null, Object.assign(pre, { how: part ? 'part' : x.debt ? 'debt' : 'full', paid: x.paid }));
   }else if(x.type === 'prod'){
     const p = x.pid && db.get(x.pid);
@@ -592,7 +627,7 @@ function applySpeech(texts){
     if(x.amount && x.name){ const p = { id: uid(), k:'person', role:'cust', guest: true, name: x.name, c: at }; return quickSave([p, { id: uid(), k:'debt', pid: p.id, a: x.amount, note: x.note, at }], 'انكتب على ' + x.name + ' ' + fmt(x.amount)); }
     guestForm(pre);
   }else{
-    if(x.amount && x.pid) return quickSave([{ id: uid(), k: x.type, pid: x.pid, a: x.amount, note: x.note, at }], () => (x.type === 'debt' ? 'دين على ' + x.name : x.type === 'pay' ? 'دفعة من ' + x.name : 'دفعنا لـ ' + x.name) + ' ' + fmt(x.amount) + '. الباقي ' + fmt(due(x.pid)));
+    if(x.amount && x.pid) return quickSave([...born, { id: uid(), k: x.type, pid: x.pid, a: x.amount, note: x.note, at }], () => (x.type === 'debt' ? 'دين على ' + x.name : x.type === 'pay' ? 'دفعة من ' + x.name : 'دفعنا لـ ' + x.name) + ' ' + fmt(x.amount) + '. الباقي ' + fmt(due(x.pid)));
     simpleForm(x.type, null, pre);
   }
   const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'سمعت: «' + text + '». كمّل الناقص واحفظ.'; $('.sheet .sh').after(h);
@@ -714,11 +749,12 @@ async function linkOf(p){
   const c = b64u(h), k = await linkKeys(c); return { c, id: k.id, key: k.key, owner: await tag('lowner', led.secret + c), url: location.origin + '/c#' + c };
 }
 const hubId = () => tag('hub', led.secret);
+const oweTo = p => { const t = twin(p); return t ? due(t.id) : 0; };
 async function openLink(p){
-  const k = await linkOf(p), info = { shop: shopName() || 'المحل', name: p.name, due: due(p.id), at: Date.now() };
+  const k = await linkOf(p), info = { shop: shopName() || 'المحل', name: p.name, due: due(p.id), owe: oweTo(p), at: Date.now() };
   const r = await api('link/' + k.id, { op:'open', owner: k.owner, hub: await hubId(), info: await seal(k.key, k.id, info) });
   if(r.status !== 200) throw new Error('HTTP ' + r.status);
-  chatOf(p).sig = stable([info.shop, info.name, info.due]); saveChats(); return k;
+  chatOf(p).sig = stable([info.shop, info.name, info.due, info.owe]); saveChats(); return k;
 }
 async function linkSheet(p){
   openSheet(sheetHead('رابط ' + p.name) + `<div id="lk"><p class="hint">لحظة…</p></div>`);
@@ -765,7 +801,7 @@ async function pollLinks(){
   for(const p of P){
     if(p.d){ if(Date.now() - p.u > 20000){ const k = await linkOf(p), r = await api('link/' + k.id, { op:'close', owner: k.owner }); if(r.status === 200 || r.status === 404) put(Object.assign({}, p, { lon: 0, ln: (p.ln || 1) + 1 })); } continue; }
     const c = chatOf(p);
-    if(c.sig !== stable([shopName() || 'المحل', p.name, due(p.id)])) await openLink(p).catch(() => {});
+    if(c.sig !== stable([shopName() || 'المحل', p.name, due(p.id), oweTo(p)])) await openLink(p).catch(() => {});
     const k = await linkOf(p); if((seqs[k.id] || 0) > c.seq) await pullChat(p.id);
   }
 }
@@ -793,7 +829,8 @@ async function answer(seq, ok, b){
   const p = person(st.pid), c = chatOf(p), m = c.msgs.find(m => m.seq === seq); if(!m) return;
   const out = { t: ok ? 'ok' : 'no', ref: seq };
   if(ok && m.b.t === 'pay' && !msgAmount(m.b)) return toast('المبلغ مو صالح');
-  if(ok && m.b.t === 'stmt') out.stmt = { due: due(p.id), rows: statement(led$().rows.get(p.id) || []).slice(-150).map(({ r, delta, bal }) => ({ id: r.id, k: r.k, at: r.at, x: title(r).slice(0, 160), d: delta, b: bal })) };
+  const rowsOf = id => statement(led$().rows.get(id) || []).slice(-150).map(({ r, delta, bal }) => ({ id: r.id, k: r.k, at: r.at, x: title(r).slice(0, 160), d: delta, b: bal })), t = twin(p);
+  if(ok && m.b.t === 'stmt') out.stmt = Object.assign({ due: due(p.id), rows: rowsOf(p.id) }, t ? { owe: due(t.id), sup: rowsOf(t.id).slice(-100) } : {});
   if(ok && m.b.t === 'inv'){ const r = db.get(String(m.b.e)); if(!r || r.d || r.pid !== p.id) return toast('هالحركة ما عادت موجودة. جاوبه برسالة'); out.inv = invOf(r); }
   b.disabled = true;
   try{ await sendMsg(p, out, 'ans-' + c.n + '-' + String(seq).padStart(6, '0') + (ok ? '-ok' : '-no')); if(ok && m.b.t === 'pay') toast('انسجلت الدفعة. الباقي ' + fmt(due(p.id))); pollLinks().catch(() => {}); }
@@ -806,7 +843,8 @@ const ACT = {
   person: v => go('person', v), chat: v => go('chat', v), edit, creditors(){ st.tab.buys = 'supp'; go('buys'); },
   tabDebts(v){ st.tab.debts = v; st.q = ''; render(); }, tabBuys(v){ st.tab.buys = v; st.q = ''; render(); }, per(v){ st.per = v; render(); }, recMode(v){ const [k, m] = v.split(','); st[k] = { m, b: 0 }; render(); }, recStep(v){ const [k, d] = v.split(','); st[k].b = Math.max(0, st[k].b + +d); render(); }, bar(v){ st.bar = +v; render(); },
   newSale: () => openCart(), scanSale(){ openCart(null, { quiet: true }); openScan(); }, scan: () => openScan(),
-  newDebt: v => simpleForm('debt', null, v ? { pid: v, lock: true } : null), newPay: v => simpleForm('pay', null, v ? { pid: v, lock: true } : null), newSpay: v => simpleForm('spay', null, { pid: v, lock: true }), newBuy: v => buyForm(null, v ? { pid: v } : null),
+  newDebt: v => simpleForm('debt', null, sidePre(v, 'cust')), newPay: v => simpleForm('pay', null, sidePre(v, 'cust')), newSpay: v => simpleForm('spay', null, sidePre(v, 'supp')), newBuy: v => buyForm(null, sidePre(v, 'supp')),
+  side(v){ st.pid = v; history.replaceState({ v:'person', pid: v }, ''); render(); }, offset: v => offsetForm(person(v)),
   guestPaid(v){ const r = { id: uid(), k:'pay', pid: v, a: due(v), note:'', at: Date.now() }; if(r.a <= 0) return; put(r); toast('سدّد ' + nameOf(v) + ' ' + fmt(r.a), () => put(Object.assign({}, r, { d: 1 }))); },
   toAccount(v){ const p = person(v); if(findPerson(p.name, 'cust')) return toast('في حساب بنفس الاسم. عدّل الاسم أول'); put(Object.assign({}, p, { guest: false })); toast('صار إلو حساب جاري'); },
   editPerson: v => editPerson(person(v)),

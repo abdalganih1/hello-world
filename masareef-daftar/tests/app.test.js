@@ -95,6 +95,18 @@ function barcodeVideo(code){
   // 7: الداشبورد
   await nav(p, 'home'); await has(p, '.hero', /31,000/); await has(p, '.stat', /عند الناس \(2\)\s+37,000/); await has(p, '.stat', /للدائنين \(1\)\s+50,000/); await shot(p, '11-home');
 
+  // نفس الشخص زبون وتاجر: صفحة وحدة، صافي، وخصم دين من دين
+  await nav(p, 'debts'); await p.click('#fab'); await p.fill('[name=name]', 'أستاذ هيثم'); await p.fill('[name=a]', '30000'); await save(p); await p.click('#main .row:has-text("هيثم")'); await p.click('[data-a=newBuy]'); await has(p, '[data-sug]', /زبون وتاجر/);
+  await p.fill('[name=note]', 'قرطاسية'); await p.fill('[name=a]', '50000'); await p.click('[data-seg=how][data-v=debt]'); await save(p); await has(p, '.hero', /باقي علينا إلو\s+20,000/); await has(p, '.stat', /عليه إلنا\s+30,000/); await has(p, '.stat.sel', /علينا إلو\s+50,000/); await shot(p, '22-twin');
+  await say('اشترينا منه دفاتر 10000 دين'); await has(p, '.stat.sel', /60,000/); await p.click('#toast button'); await has(p, '.stat.sel', /50,000/);
+  await p.click('[data-a=offset]'); assert.equal(await p.inputValue('[name=a]'), '30,000'); await p.fill('[name=a]', '31000'); await save(p); await has(p, '#fErr', /30,000/); await p.fill('[name=a]', '25000'); await shot(p, '23-offset'); await save(p); await has(p, '.stat', /عليه إلنا\s+5,000/); await has(p, '.stat', /علينا إلو\s+25,000/); await has(p, '.hero', /20,000/);
+  await p.click('[data-a=side] >> nth=0'); await p.click('#main .row:has-text("خصم دين")'); await p.fill('[name=a]', '30000'); await save(p); await has(p, '.stat', /عليه إلنا\s+0/); await has(p, '.stat', /علينا إلو\s+20,000/); await p.click('#main .row:has-text("خصم دين")'); await p.click('#form [data-a=del]'); await has(p, '.stat', /علينا إلو\s+50,000/);
+  await nav(p, 'debts'); await p.fill('#q', 'هيثم'); await has(p, '#main .row', /علينا إلو 50,000 · الصافي 20,000 إلو/); await p.fill('#q', 'أبو أحمد'); await has(p, '#main .row', /تاجر[\s\S]*50,000/); await nav(p, 'buys'); await p.click('[data-a=tabBuys][data-v=supp]'); await has(p, '#main .row', /هيثم[\s\S]*عليه إلنا 30,000/); await shot(p, '24-buydebts');
+  // رابطه بيعرض الطرفين
+  await p.click('#main .row:has-text("هيثم")'); await p.click('[data-a=linkSheet]'); await p.waitForSelector('#lk .qr'); const c2 = await dev(await p.getAttribute('[data-a=share]', 'data-v')); await has(c2, '.hero', /باقي عليك\s+30,000[\s\S]*إلك عند المحل 50,000[\s\S]*20,000 ل.س إلك/); await p.click('[data-a=close]');
+  await p.click('[data-a=editPerson]'); await p.fill('[name=name]', 'هيثم'); await save(p); assert.equal(await p.evaluate(() => people('cust').concat(people('supp')).filter(x => x.name === 'هيثم').length), 2);
+  await p.evaluate(async () => { const P = all('person').filter(x => x.name === 'هيثم'), k = await linkOf(P.find(x => x.lon)); await api('link/' + k.id, { op:'close', owner: k.owner }); put(P.map(x => Object.assign({}, x, { d: 1, lon: 0 }))); });
+
   // حساب برقم، وجهاز تاني
   const phone = '999' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
   await p.click('[data-a=register]'); await p.fill('[name=phone]', phone); await p.fill('[name=pass]', 'secret1'); await p.fill('[name=pass2]', 'secret1'); await save(p); await has(p, '#toast', /مربوط/);

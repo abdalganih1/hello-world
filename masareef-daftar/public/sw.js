@@ -1,5 +1,5 @@
 /* دفتر مصاريفي — تشغيل بدون نت. مع كل تعديل على الملفات زيد رقم CACHE. */
-const CACHE = 'daftar-v4';
+const CACHE = 'daftar-v5';
 const ASSETS = ['/', '/c', '/core.js', '/app.js', '/c.js', '/style.css', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/vendor/qrcode.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache:'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

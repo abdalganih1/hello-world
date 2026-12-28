@@ -12,7 +12,7 @@ function render(){
   if(state === 'closed' || state === 'bad'){ $('#main').innerHTML = `<div class="empty">${state === 'bad' ? 'الرابط ناقص. افتحه متل ما وصلك من المحل.' : 'هالرابط ما عاد شغّال. اطلب رابط جديد من المحل.'}</div>`; return; }
   const i = c.info, T = threadState(c.msgs);
   if(i){ $('#shop').textContent = i.shop; document.title = 'حسابي عند ' + i.shop; }
-  $('#main').innerHTML = (i ? `<section class="hero"><div>${x(i.name)}، ${i.due > 0 ? 'باقي عليك' : i.due < 0 ? 'إلك مع المحل' : 'حسابك مسدّد'}</div><div class="big">${money(Math.abs(Number(i.due) || 0))}</div></section>
+  $('#main').innerHTML = (i ? `<section class="hero"><div>${x(i.name)}، ${i.due > 0 ? 'باقي عليك' : i.due < 0 ? 'إلك مع المحل' : 'حسابك مسدّد'}</div><div class="big">${money(Math.abs(Number(i.due) || 0))}</div>${i.owe ? `<div class="sub"><span>${i.owe > 0 ? 'إلك عند المحل' : 'زيادة وصلتك من المحل'} ${money(Math.abs(i.owe))}</span><span>الصافي ${money(Math.abs(i.due - i.owe))} ${i.due > i.owe ? 'عليك' : i.due < i.owe ? 'إلك' : ''}</span></div>` : ''}</section>
     <div class="btns">${btn('pay', 'دفعت', '', 'g')}${btn('stmt', 'كشف حساب')}${btn('inv', 'مراجعة فاتورة')}</div>` : `<div class="empty">${state === 'off' ? 'ما في نت. رح نجرّب لحالنا.' : 'لحظة…'}</div>`) +
     c.msgs.map(m => {
       const b = m.b, when = `<div class="s">${fmtAt(m.at)}</div>`;
@@ -53,7 +53,7 @@ const ACT = {
   inv(){ const s = lastStmt(); if(!s) return toast('اطلب كشف حساب أول، ومنه بتختار الفاتورة'); sheet('أي فاتورة بدك تراجع؟', stmtTable(s.b.stmt, true)); },
   ask(id){ const r = lastStmt().b.stmt.rows.find(r => r.id === id); sheet('مراجعة فاتورة', `<p><b>${x(r.x)}</b><br><span class="hint">${fmtAt(r.at)} · ${fmt(r.d)} ليرة</span></p><label class="f"><span>شو الملاحظة؟</span><input id="iX" placeholder="اختياري" maxlength="300" autocomplete="off"></label><div class="btns">${btn('sendInv', 'إرسال الطلب', id, 'p')}</div>`); },
   async sendInv(id, b){ const r = lastStmt().b.stmt.rows.find(r => r.id === id), n = $('#iX').value.trim(); b.disabled = true; if(await send({ t:'inv', e: id, l: r.x + '، ' + fmtDay(r.at), x: n })) close(); else b.disabled = false; },
-  openStmt(v){ const m = c.msgs.find(m => m.seq === +v); sheet('كشف حساب ' + fmtDay(m.at), `<div class="tot"><span>الباقي</span><b>${money(m.b.stmt.due)}</b></div>` + stmtTable(m.b.stmt, false)); },
+  openStmt(v){ const m = c.msgs.find(m => m.seq === +v); sheet('كشف حساب ' + fmtDay(m.at), `<div class="tot"><span>الباقي</span><b>${money(m.b.stmt.due)}</b></div>` + stmtTable(m.b.stmt, false) + (m.b.stmt.sup ? `<div class="tot"><span>إلك عند المحل</span><b>${money(m.b.stmt.owe)}</b></div>` + stmtTable({ rows: m.b.stmt.sup }, false) : '')); },
   openInv(v){ const i = c.msgs.find(m => m.seq === +v).b.inv; sheet('فاتورة ' + fmtDay(i.at), `<p class="hint">${fmtAt(i.at)}</p>` + (i.lines.length ? `<table><tr><th>الصنف</th><th class="n">العدد</th><th class="n">السعر</th><th class="n">المجموع</th></tr>${i.lines.map(l => `<tr><td>${x(l.n)}</td><td class="n">${fmt(l.q)}</td><td class="n">${fmt(l.p)}</td><td class="n">${fmt(l.p * l.q)}</td></tr>`).join('')}</table>` : `<p>${x(i.x)}</p>`) + `<div class="tot"><span>المجموع</span><b>${money(i.a)}</b></div>${i.paid ? `<p class="hint">مدفوع منها ${fmt(i.paid)}</p>` : ''}`); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(b) ACT[b.dataset.a](b.dataset.v, b); });
