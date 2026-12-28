@@ -1,0 +1,32 @@
+/* node tests/core.test.js : فهم الكلام، الدمج، والأرصدة */
+const assert = require('assert'), C = require('../public/core.js');
+const P = [{ id:'m', name:'محمد', role:'cust' }, { id:'mk', name:'محمد الخالد', role:'cust' }, { id:'a', name:'علي', role:'cust' }, { id:'s', name:'شركة النور', role:'supp' }];
+const T = (t, type, amount, name, note, pid) => { const r = C.parseSpeech(t, P); try{ assert.deepEqual([r.type, r.amount, r.name, r.note], [type, amount, name, note]); if(pid !== undefined) assert.equal(r.pid, pid); }catch(e){ console.error('✗', t, r); process.exitCode = 1; } };
+T('سجل لي دين بالاسم محمد 2000 ليرة سوري قيمة كيلو رز', 'debt', 2000, 'محمد', 'كيلو رز', 'm');
+T('سجّل دين باسم محمد ٢٠٠٠ ليرة قيمة كيلو رز', 'debt', 2000, 'محمد', 'كيلو رز', 'm');
+T('سجل لي دين باسم محمد 2000 ليرة سورية باقي حساب', 'debt', 2000, 'محمد', 'باقي حساب', 'm');
+T('اشطب من حساب محمد 2000 ليرة سوري', 'pay', 2000, 'محمد', '', 'm');
+T('اشطب من حساب محمد الخالد ألفين ليرة', 'pay', 2000, 'محمد الخالد', '', 'mk');
+T('سجل دين باسم خالد الأحمد خمسة وعشرين ألف قيمة سكر', 'debt', 25000, 'خالد الأحمد', 'سكر', null);
+T('سجل على علي 3,500 ليرة', 'debt', 3500, 'علي', '', 'a');
+T('سجل على محمد قيمة 2 كيلو رز 14.000 ليرة', 'debt', 14000, 'محمد', '2 كيلو رز', 'm');
+T('دفع محمد خمسة آلاف وخمسمية', 'pay', 5500, 'محمد', '', 'm');
+T('سجل دفعة لمحمد 1000', 'pay', 1000, 'محمد', '', 'm');
+T('محمد تدين كيلو سكر بألفين', 'debt', 2000, 'محمد', 'كيلو سكر', 'm');
+T('اشتريت من شركة النور بضاعة بمليون ونص', 'buy', 1500000, 'شركة النور', 'بضاعة', 's');
+T('اشتريت رز من أبو أحمد ب 300 ألف ليرة', 'buy', 300000, 'أبو أحمد', 'رز', null);
+T('دفعت لشركة النور 200000 ليرة', 'spay', 200000, 'شركة النور', '', 's');
+T('بعت كيلو رز ب 7000', 'sale', 7000, '', 'كيلو رز');
+T('بعت محمد كيلو رز بالدين ب 7000', 'debt', 7000, 'محمد', 'كيلو رز', 'm');
+T('سجل دين باسم سامر', 'debt', 0, 'سامر', '', null);
+const N = (t, v) => assert.equal(C.numberRuns(C.norm(t).split(' '))[0].v, v, t);
+N('خمسة وعشرين ألف', 25000); N('مية وخمسين ألف', 150000); N('ميتين وخمسين', 250); N('ألف وخمسمية', 1500); N('تلات آلاف ونص', 3500);
+N('نص مليون', 500000); N('مليون وميتين ألف', 1200000); N('خمس مية', 500); N('25 ألف و 500', 25500); N('ألفين وخمسمية وخمسين', 2550); N('مية ألف', 100000);
+
+const a = { id:'x', k:'debt', pid:'m', a:5, at:1, u:1 }, b = { ...a, a:7, u:2 }, c = { ...b, d:1, u:3 };
+assert.equal(C.mergeRecs([a], [b])[0].a, 7); assert.equal(C.canonical(C.mergeRecs([b, c], [a])), C.canonical(C.mergeRecs([a], [c, b])));
+const t1 = { ...a, u:9, a:1 }, t2 = { ...a, u:9, a:2 }; assert.equal(C.canonical(C.mergeRecs([t1], [t2])), C.canonical(C.mergeRecs([t2], [t1])));
+const recs = [{ id:'m', k:'person', role:'cust', name:'م', u:1 }, { id:'1', k:'debt', pid:'m', a:2000, at:1, u:1 }, { id:'2', k:'sale', pid:'m', a:900, paid:400, at:2, u:1 }, { id:'3', k:'pay', pid:'m', a:1000, at:3, u:1 }, { id:'4', k:'debt', pid:'m', a:99, at:3, u:1, d:1 }];
+assert.equal(C.ledger(recs).due.get('m'), 1500); assert.deepEqual(C.statement(C.ledger(recs).rows.get('m')).map(x => x.bal), [2000, 2500, 1500]);
+assert.equal(C.num('٢٬٥٠٠'), 2500); assert.equal(C.num('1,000,000'), 1e6); assert.equal(C.num('abc'), 0); assert.equal(C.num('-5'), 0); assert.equal(C.num('12.5'), 12.5);
+if(!process.exitCode) console.log('core ok');

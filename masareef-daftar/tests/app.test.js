@@ -1,0 +1,112 @@
+/* node tests/app.test.js [URL]   بدون رابط: على public مع خادم المزامنة الحقيقي وتخزين وهمي. SHOTS=مجلد لحفظ صور. */
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), assert = require('assert');
+const { execFileSync } = require('child_process');
+const local = require('./server'), SH = process.env.SHOTS;
+/* فيديو كاميرا وهمي فيه باركود EAN-13 */
+function barcodeVideo(code){
+  const A = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'], PAR = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+  const inv = s => s.replace(/./g, c => c === '1' ? '0' : '1'), G = d => inv(A[d]).split('').reverse().join('');
+  const d = [...code].map(Number); let b = '101'; for(let i = 1; i < 7; i++) b += PAR[d[0]][i - 1] === 'L' ? A[d[i]] : G(d[i]); b += '01010'; for(let i = 7; i < 13; i++) b += inv(A[d[i]]); b += '101';
+  const W = 640, H = 480, px = Buffer.alloc(W * H, 235), x0 = (W - b.length * 4) >> 1;
+  for(let y = 130; y < 350; y++) for(let i = 0; i < b.length; i++) if(b[i] === '1') px.fill(16, y * W + x0 + i * 4, y * W + x0 + i * 4 + 4);
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cam-')), 'c.y4m'), uv = Buffer.alloc(W * H / 2, 128);
+  fs.writeFileSync(f, Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F10:1 Ip A1:1 C420\n`), ...Array(5).fill([Buffer.from('FRAME\n'), px, uv]).flat()])); return f;
+}
+(async () => {
+  const S = process.argv[2] ? { base: process.argv[2] } : await local(), errs = [];
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + barcodeVideo('6223001234562')] });
+  const dev = async (url = S.base, o = {}) => {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SH ? 2 : 1, permissions: ['camera'], ...o }), p = await c.newPage(); p.setDefaultTimeout(9000);
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if(m.type() === 'error' && !/40[1349]|410|DISCONNECTED/.test(m.text())) errs.push(m.text()); }); p.on('dialog', d => { errs.push('dialog'); d.dismiss(); });
+    await p.addInitScript(() => { window.webkitSpeechRecognition = window.SpeechRecognition = class { start(){ setTimeout(() => { if(!window.__say) { this.onerror({ error:'not-allowed' }); return this.onend(); } this.onresult({ results: [[{ transcript: window.__say }]] }); this.onend(); }, 150); } abort(){} stop(){} }; });
+    await p.goto(url); return p;
+  };
+  const shot = async (p, n) => { if(SH){ await p.waitForTimeout(350); await p.screenshot({ path: path.join(SH, n + '.png') }); } };
+  const nav = (p, v) => p.click(`#nav [data-v=${v}]`), save = p => p.click('#form .btn.p'), txt = (p, s) => p.locator(s).innerText();
+  const has = async (p, s, re) => { try{ await p.waitForFunction(([s, r]) => [...document.querySelectorAll(s)].some(e => new RegExp(r).test(e.innerText)), [s, re.source]); }catch(e){ throw new Error(re + ' مو موجود بـ ' + s + ': ' + await p.locator(s).allInnerTexts()); } };
+  const p = await dev(); await shot(p, '01-empty');
+
+  // 2: دين بالاسم، دفعة، بحث، فتح الشخص
+  await nav(p, 'debts'); await p.click('#fab'); await p.fill('[name=name]', 'محمد'); await p.fill('[name=a]', '٢٠٠٠'); await p.fill('[name=note]', 'كيلو رز'); await shot(p, '02-debt-form'); await save(p);
+  await p.click('#fab'); await p.fill('[name=name]', 'سامر الحلبي'); await p.fill('[name=a]', '15000'); await save(p);
+  await p.fill('#q', 'محم'); await has(p, '#main .row', /محمد/); assert.equal(await p.locator('#main .row').count(), 1);
+  await p.click('#main .row'); await has(p, '.hero', /باقي عليه\s+2,000/); await has(p, '#main .row', /كيلو رز\s+اليوم، \d+:\d\d [صم]/);
+  await p.click('[data-a=newPay]'); await p.fill('[name=a]', '500'); await save(p); await has(p, '.hero', /1,500/);
+  // حذف مع تراجع
+  await p.click('#main .row >> nth=0'); await p.click('#form [data-a=del]'); await has(p, '.hero', /2,000/); await p.click('#toast button'); await has(p, '.hero', /1,500/);
+  await shot(p, '03-person');
+  // تعديل ما بيغيّر الوقت
+  const at = await p.evaluate(() => all('debt').find(r => r.note === 'كيلو رز').at); await p.click('#main .row:has-text("كيلو رز")'); await p.fill('[name=a]', '2500'); await save(p); await has(p, '.hero', /2,000/); assert.equal(await p.evaluate(() => all('debt').find(r => r.note === 'كيلو رز').at), at);
+  // عابرين
+  await nav(p, 'debts'); await p.click('[data-a=tabDebts][data-v=guest]'); await p.click('#fab'); await p.fill('[name=name]', 'أبو سيارة بيضا'); await p.fill('[name=a]', '3000'); await save(p); await shot(p, '04-guests');
+  await p.click('[data-a=guestPaid]'); await has(p, '#main .row', /مسدّد/);
+
+  // 3: مشتريات ودائنين
+  await nav(p, 'buys'); await p.click('#fab'); await p.fill('[name=name]', 'أبو أحمد'); await p.fill('[name=note]', 'سكر ورز'); await p.fill('[name=a]', '100000'); await p.click('[data-seg=how][data-v=part]'); await p.fill('[name=paid]', '40000'); await shot(p, '05-buy-form'); await save(p);
+  await has(p, '#main .row', /أبو أحمد.*[\s\S]*100,000/); await p.click('[data-a=tabBuys][data-v=supp]'); await has(p, '#main .row', /آخر دفعة 40,000[\s\S]*60,000/);
+  await p.click('#main .row'); await p.click('[data-a=newSpay]'); await p.fill('[name=a]', '10000'); await save(p); await has(p, '.hero', /باقي إلو عنا\s+50,000[\s\S]*دفعناله 50,000/); await shot(p, '06-creditor');
+  await nav(p, 'buys'); await p.click('[data-a=tabBuys][data-v=buys]'); await p.click('#fab'); await p.fill('[name=a]', '5'); await p.click('[data-seg=how][data-v=debt]'); await save(p); await has(p, '#fErr', /اكتب اسم/); await p.click('[data-a=close]');
+
+  // 4: منتجات، قارئ كمبيوتر (كيبورد عربي)، تعديل السعر
+  const scanner = async c => { for(const ch of c) await p.keyboard.press('Digit' + ch); await p.keyboard.press('Enter'); };
+  await nav(p, 'prods'); await scanner('5449000000996'); assert.equal(await p.inputValue('[name=code]'), '5449000000996'); await p.fill('[name=name]', 'كولا'); await p.fill('[name=a]', '6000'); await save(p);
+  await p.click('.srch .ib'); await p.waitForFunction(() => form && document.querySelector('[name=code]').value === '6223001234562'); await p.fill('[name=name]', 'رز كيلو'); await p.fill('[name=a]', '14000'); await save(p);
+  await p.fill('.row:has-text("كولا") .pr', '7500'); await p.keyboard.press('Enter'); await has(p, '#toast', /كولا صار 7,500/); await shot(p, '07-products');
+  assert.equal(await p.evaluate(() => all('prod').find(x => x.name === 'كولا').price), 7500);
+
+  // 6: بيع بالقارئ من أي صفحة، وبالكاميرا، ومبلغ حر، وبالدين
+  await nav(p, 'sales'); await scanner('5449000000996'); await p.waitForSelector('#cL .row'); await scanner('5449000000996'); assert.equal(await p.inputValue('[data-c=q]'), '2'); await has(p, '#cSum', /15,000/);
+  await p.click('#sheet [data-a=scan]'); await has(p, '#cL .row', /رز كيلو/); await p.click('#scanX'); assert.equal(await p.locator('#cL .row').count(), 2);
+  await p.fill('#cQ', '1000'); await p.keyboard.press('Enter'); await has(p, '#cSum', /30,000/);
+  await p.click('[data-a=cMode][data-v=debt]'); await p.click('#cN .chip:text-is("محمد")'); await p.fill('[data-c=paid]', '10000'); await shot(p, '08-sale'); await p.click('[data-a=cSave]');
+  await has(p, '#main .hero', /30,000[\s\S]*كاش 10,000[\s\S]*عالدين 20,000/); await shot(p, '09-sales');
+  // باركود مجهول بنص الفاتورة: بيسجّل المنتج وبيرجع لنفس الفاتورة
+  await p.click('#fab'); await p.fill('#cQ', '250'); await p.keyboard.press('Enter'); await scanner('111122223333'); await p.fill('[name=name]', 'علكة'); await p.fill('[name=a]', '750'); await save(p); await has(p, '#cSum', /1,000/); await p.click('[data-a=cSave]');
+
+  // 5: الصوت
+  const say = async t => { await p.evaluate(t => { window.__say = t; }, t); await p.click('#mic'); };
+  await say('سجل لي دين باسم محمد 2000 ليرة سوري قيمة كيلو رز'); await p.waitForSelector('#form'); assert.deepEqual(await p.$$eval('#form input', l => l.slice(0, 3).map(i => i.value)), ['محمد','2,000','كيلو رز']); await shot(p, '10-voice'); await save(p); await has(p, '#toast', /24,000/);
+  await say('اشطب من حساب محمد 2000 ليرة'); await p.waitForSelector('#form'); await save(p); await has(p, '#toast', /22,000/);
+  await say(''); await has(p, '#vMsg', /مايك الكيبورد/); await p.fill('#vText', 'اشتريت خبز من الفرن ب 5000'); await p.click('[data-a=vGo]'); await p.waitForSelector('#form'); await save(p);
+
+  // 7: الداشبورد
+  await nav(p, 'home'); await has(p, '.hero', /31,000/); await has(p, '.stat', /عند الناس \(2\)\s+37,000/); await has(p, '.stat', /للدائنين \(1\)\s+50,000/); await shot(p, '11-home');
+
+  // حساب برقم، وجهاز تاني
+  const phone = '999' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+  await p.click('[data-a=register]'); await p.fill('[name=phone]', phone); await p.fill('[name=pass]', 'secret1'); await p.fill('[name=pass2]', 'secret1'); await save(p); await has(p, '#toast', /مربوط/);
+  assert.equal(await p.evaluate(() => settled()), true);
+  const p2 = await dev(); await p2.click('[data-a=login]'); await p2.fill('[name=phone]', phone); await p2.fill('[name=pass]', 'wrong66'); await save(p2); await has(p2, '#fErr', /غلط/); await p2.fill('[name=pass]', 'secret1'); await save(p2); await has(p2, '.stat', /37,000/);
+  const eq = async () => { for(const x of [p, p2, p]) await x.evaluate(() => settled()); assert.equal(await p.evaluate(() => canonical([...db.values()])), await p2.evaluate(() => canonical([...db.values()]))); }; await eq();
+  // تعديلين بنفس الوقت من جهازين
+  await Promise.all([p, p2].map((x, i) => x.evaluate(i => put({ id: 'dual' + i, k:'debt', pid: findPerson('سامر الحلبي','cust').id, a: 100, note:'', at: Date.now() }), i))); await eq(); assert.equal(await p.evaluate(() => due(findPerson('سامر الحلبي','cust').id)), 15200);
+
+  // 8: العميل
+  await nav(p, 'debts'); await p.fill('#q', 'محمد'); await p.click('#main .row'); await p.click('[data-a=linkSheet]'); await p.waitForSelector('#lk .qr'); await shot(p, '12-link'); const url = await p.getAttribute('[data-a=share]', 'data-v'); await p.click('[data-a=close]');
+  const c = await dev(url); await has(c, '.hero', /محمد، باقي عليك\s+22,000/);
+  await c.fill('#compText', 'مرحبا <b>x</b>'); await c.press('#compText', 'Enter'); await has(c, '.bub', /<b>x<\/b>/);
+  await c.click('[data-a=inv]'); await has(c, '#toast', /كشف حساب أول/); await c.click('[data-a=stmt]'); await has(c, '.bub', /ناطرة/);
+  await c.click('[data-a=pay]'); await c.fill('#pA', '4000'); await c.fill('#pX', 'كاش للمحل'); await shot(c, '13-client-pay'); await c.click('[data-a=sendPay]'); await has(c, '.bub', /دفعت 4,000/);
+  assert.equal(await p.evaluate(() => due(findPerson('محمد','cust').id)), 22000);      // بلا موافقة ما بيتغيّر شي
+  await p.evaluate(() => pollLinks()); await nav(p, 'home'); await has(p, '#main .row', /محمد[\s\S]*دفعة/); assert.equal(await txt(p, '#nav .badge'), '2'); await shot(p, '14-pending');
+  await p.click('#main [data-a=chat]'); await has(p, '.bub', /دفع 4,000/); await shot(p, '15-chat');
+  await p.click('.bub:has-text("دفع 4,000") [data-a=ansOk]'); await has(p, '#toast', /18,000/); await p.click('.bub:has-text("طلب كشف") [data-a=ansOk]'); await has(p, '.bub', /بعتنا كشف/);
+  await c.evaluate(() => pull()); await has(c, '.hero', /18,000/); await c.click('[data-a=openStmt]'); await has(c, '#sheet', /18,000[\s\S]*دفعة 4,000/); await shot(c, '16-client-stmt'); await c.click('#sheet [data-a=close]');
+  await c.click('[data-a=inv]'); await c.click('tr:has-text("كولا") [data-a=ask]'); await c.fill('#iX', 'ما أخدت غير وحدة'); await c.click('[data-a=sendInv]'); await has(c, '.bub', /مراجعة فاتورة/);
+  await p.evaluate(() => pullChat(st.pid)); await has(p, '.bub', /ما أخدت غير وحدة/); await shot(p, '17-review'); await p.click('.bub:has-text("ما أخدت") [data-a=ansOk]'); await has(p, '.bub', /تفاصيل الفاتورة/);
+  await c.evaluate(() => pull()); await c.click('[data-a=openInv]'); await has(c, '#sheet', /كولا[\s\S]*15,000[\s\S]*30,000/); await shot(c, '18-client-inv'); await c.click('#sheet [data-a=close]');
+  await c.click('[data-a=pay]'); await c.fill('#pA', '999'); await c.click('[data-a=sendPay]'); await has(c, '.bub', /دفعت 999/); await p.evaluate(() => pullChat(st.pid)); await p.click('.bub:has-text("دفع 999") [data-a=ansNo]'); await has(p, '.bub', /ما وافقنا/); await c.evaluate(() => pull()); await has(c, '.bub', /ما وافق المحل/);
+  // الجهاز التاني بيشوف نفس الدفعة مرة وحدة، والعميل ما بيقدر يوافق عن المحل
+  await p2.evaluate(async () => { await settled(); await pollLinks(); }); await eq(); assert.equal(await p2.evaluate(() => all('pay').filter(r => r.id.startsWith('lp_')).length), 1);
+  assert.equal(await c.evaluate(async () => { const r = await api('link/' + K.id, { op:'send', owner:'x', nonce:'fakefake1', blob: await seal(K.key, K.id, { t:'ok', ref: 1 }) }); return r.status; }), 403);
+  await p.click('[data-a=back]'); await nav(p, 'debts'); await p.click('#main .row:has-text("محمد")'); await p.click('[data-a=linkSheet]'); await p.click('[data-a=revoke]'); await has(p, '#toast', /انلغى/); await c.evaluate(() => pull()); await has(c, '#main', /ما عاد شغّال/);
+
+  // خروج ورجعة، وأوفلاين
+  await nav(p, 'home'); await p.click('[data-a=settings]'); await shot(p, '19-settings'); await p.click('[data-a=logout]'); await has(p, '#toast', /طلعت/); assert.equal(await p.evaluate(() => all('person').length), 0);
+  await p2.waitForFunction(async () => (await caches.match('/app.js')) && navigator.serviceWorker.controller); await p2.context().setOffline(true); await p2.reload(); await has(p2, '.stat', /33,200/);
+  await p2.evaluate(() => { set.theme = 'dark'; theme(); }); await shot(p2, '20-dark');
+  await p2.context().setOffline(false);
+  if(process.argv[2]) await p2.evaluate(async () => { const o = await tag('owner', led.secret); await api('account/' + await tag('phone', led.phone), { op:'delete', owner: o }); await api('sync/' + await tag('room', led.secret), null, 'DELETE'); });
+  const w = await dev(S.base, { viewport: { width: 1280, height: 800 } }); await shot(w, '21-desktop');
+  assert.deepEqual(errs, []); console.log('app ok'); await b.close(); if(S.srv) S.srv.close();
+})().catch(e => { console.error(e); process.exit(1); });
