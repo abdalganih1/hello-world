@@ -134,6 +134,7 @@ const PAGES = {
     <div class="two"><button class="stat" data-a="nav" data-v="debts"><span class="l">إلنا عند الناس (${cn})</span><b class="in">${money(owed)}</b></button>
       <button class="stat" data-a="creditors"><span class="l">علينا للدائنين (${sn})</span><b class="out">${money(owe)}</b></button></div>
     <div class="acts"><button data-a="newSale">${ICON.sales}بيع</button><button data-a="newDebt">${ICON.debts}دين</button><button data-a="newPay">${ICON.plus}دفعة</button><button data-a="newBuy">${ICON.buys}شراء</button></div>
+    ${installed() || store.get('daftar.noInst', 0) ? '' : `<div class="card inst"><img src="icon-192.png" alt="" width="44" height="44"><span class="m"><b>ثبّته كتطبيق</b><span>بيفتح بكبسة وبلا نت</span></span>${btn('install', 'تثبيت', '', 'p s')}<button class="ib" data-a="noInst" aria-label="إخفاء">${ICON.x}</button></div>`}
     ${!n ? `<div class="card"><h2>أهلاً فيك</h2><p class="hint">ابدا بأول دين أو بيعة من الأزرار فوق، أو اضغط المايك واحكي: «سجّل دين باسم محمد 2000 ليرة قيمة كيلو رز».</p><div class="btns">${btn('login', 'عندي حساب من قبل')}</div></div>` : ''}
     ${n > 3 && !led.phone ? `<div class="note">دفترك محفوظ على هالجهاز بس. اربطه برقمك حتى ما يضيع إذا تغيّر الجوال.<div class="btns">${btn('register', 'اربطه برقمي', '', 'p s')}</div></div>` : ''}
     ${pend.length ? `<div class="day">طلبات بدها موافقتك</div>` + list(pend.map(({ p, m }) => row('chat', p.id, p.name, REQ[m.b.t] + ' · ' + fmtAt(m.at), m.b.t === 'pay' ? money(msgAmount(m.b)) : 'شوف', 'in', ICON.chat))) : ''}
@@ -213,19 +214,39 @@ const PAGES = {
     return (c.msgs.length ? c.msgs.map(m => bubble(m, T, p)).join('') : empty('ما في رسائل بعد. اللي بتكتبه هون بيوصل للعميل على رابطه.')) + (c.err ? `<p class="err">${c.err}</p>` : '');
   },
   settings(){
-    const ios = /iPhone|iPad/.test(navigator.userAgent), inst = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     return `<div class="card"><h2>اسم المحل</h2><p class="hint">بيطلع للعميل على رابطه.</p><div class="srch"><input id="shopIn" value="${esc(shopName())}" placeholder="مثلاً: ميزان" maxlength="40">${btn('saveShop', 'حفظ')}</div></div>
     <div class="card"><h2>الحساب والأجهزة</h2><p class="hint" id="syncTxt"></p>
       ${led.phone ? `<p style="margin-top:6px">الرقم: <bdi>+${esc(led.phone)}</bdi></p><div class="btns">${btn('device', 'ربط جهاز تاني')}${btn('password', 'تغيير كلمة السر')}</div><div class="btns">${btn('logout', 'خروج من هالجهاز')}</div>`
         : `<div class="btns">${btn('register', 'اربط الدفتر برقمي', '', 'p')}${btn('login', 'عندي حساب')}</div><div class="btns">${btn('device', 'ربط جهاز تاني بباركود')}</div>`}</div>
     <div class="card"><h2>المظهر</h2>${seg('theme', [['light','فاتح'],['auto','تلقائي'],['dark','غامق']], set.theme)}</div>
     <div class="card"><h2>نسخة احتياطية</h2><p class="hint">الاستيراد بيضيف الناقص وما بيمحي شي.</p><div class="btns">${btn('export', 'تنزيل نسخة')}${btn('import', 'استيراد')}</div><input type="file" id="file" accept=".json,application/json" hidden></div>
-    ${inst ? '' : `<div class="card"><h2>تثبيت كتطبيق</h2><p class="hint">${ios ? 'من Safari: زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية». اربط الدفتر برقمك أول، لأن التطبيق المثبّت عالآيفون بيبدا فاضي وبدّه دخول.' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</p>${installEvt ? `<div class="btns">${btn('install', 'تثبيت', '', 'p')}</div>` : ''}</div>`}
-    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.6</p>`;
+    ${installed() ? '' : `<div class="card"><h2>تثبيت كتطبيق</h2><p class="hint">بيصير إله أيقونة عالجوال، وبيفتح بلا نت.</p><div class="btns">${btn('install', 'تثبيت التطبيق', '', 'p')}</div></div>`}
+    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.7</p>`;
   }
 };
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; store.set('daftar.noInst', 1); closeSheet(); render(); toast('تثبّت التطبيق. بتلاقي أيقونته مع تطبيقاتك'); });
+/* تطبيق الأندرويد (APK): نافذة على نفس البرنامج، وبتعطيه السمع والمشاركة وحفظ الملفات من الجوال */
+const APP = window.DaftarApp;
+if(APP && APP.hears()) window.SpeechRecognition = class {
+  start(){ window.daftarHeard = t => { if(t.length) this.onresult({ results: [t.map(transcript => ({ transcript }))] }); else this.onerror({ error:'no-speech' }); this.onend(); }; APP.listen(this.lang); }
+  stop(){} abort(){ window.daftarHeard = null; }
+};
+/* متصفحات قبل 2020 ما بتعرف gap مع flex: منعوّضها بهوامش (.ng) */
+{ const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute'; d.innerHTML = '<i></i><i></i>'; document.body.append(d); document.documentElement.classList.toggle('ng', d.scrollHeight < 1); d.remove(); }
+const UA = navigator.userAgent, IOS = /iPhone|iPad/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, ANDROID = /Android/.test(UA);
+const installed = () => !!APP || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+/* المتصفح بيسأل لحاله إذا بيقدر. غير هيك منعرض الخطوات حسب الجهاز */
+async function install(){
+  if(installEvt){ const e = installEvt; installEvt = null; e.prompt(); await e.userChoice; return render(); }
+  const inApp = /Instagram|FBA[NV]|WhatsApp|Telegram|; wv\)/.test(UA), steps = l => `<ol class="steps">${l.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  const warn = !led.phone && (IOS || ANDROID) ? `<div class="note">قبل التثبيت اربط دفترك برقمك. ${IOS ? 'التطبيق المثبّت' : 'ملف التطبيق'} بيفتح فاضي، وبتدخل برقمك وبيرجعلك كل شي.<div class="btns">${btn('register', 'اربطه برقمي', '', 'p s')}</div></div>` : '';
+  openSheet(sheetHead('تثبيت التطبيق') + warn + (IOS
+    ? steps([...(inApp ? ['افتح الصفحة بـ Safari، مو من جوّا تطبيق تاني'] : []), `اضغط زر المشاركة ${ICON.share} بشريط المتصفح`, 'انزل واختار <b>«إضافة إلى الشاشة الرئيسية»</b>', 'اضغط <b>«إضافة»</b>، وافتحه من الأيقونة الجديدة'])
+    : ANDROID ? `<div class="btns"><a class="btn p" href="/daftar.apk" download="daftar.apk">تنزيل التطبيق</a></div>` + steps(['افتح الملف اللي نزل <b>daftar.apk</b>', 'إذا سألك الجوال، اسمح بالتثبيت من هالمصدر', 'اضغط <b>«تثبيت»</b> وافتحه']) + `<p class="hint">أو بلا ملف: من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».</p>`
+    : steps(['افتح الصفحة بـ Chrome أو Edge', 'اضغط أيقونة التثبيت بآخر شريط العنوان', 'اضغط <b>«تثبيت»</b>'])));
+}
 
 /* ================= النماذج ================= */
 let form = null;
@@ -678,8 +699,9 @@ function qrSvg(text){
   return `<div class="qr"><svg viewBox="0 0 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="باركود الرابط"><path d="${d}" fill="#000"/></svg></div>`;
 }
 function exportFile(){
-  const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app:'daftar', v: 1, recs: [...db.values()] })], { type:'application/json' }));
-  a.download = `daftar-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const a = document.createElement('a'), d = new Date(), name = `daftar-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`, text = JSON.stringify({ app:'daftar', v: 1, recs: [...db.values()] });
+  if(APP) return APP.save(name, text);
+  a.href = URL.createObjectURL(new Blob([text], { type:'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 async function importFile(f){
   try{ const j = JSON.parse(await f.text()); if(j.app !== 'daftar') throw 0; const n = db.size; absorb(j.recs); ver++; queueSync(); toast('انضاف ' + fmt(db.size - n) + ' سجل'); }catch(e){ toast('هالملف مو نسخة من دفتر مصاريفي'); }
@@ -805,10 +827,10 @@ const ACT = {
   device(){ const u = location.origin + '/#sync=' + led.secret; openSheet(sheetHead('ربط جهاز تاني') + `<p class="hint">امسحه بكاميرا الجهاز التاني. اللي معه هالباركود بيشوف كل الدفتر، فلا تبعته لحدا غريب.</p>${qrSvg(u)}<div class="btns">${btn('copy', 'نسخ الرابط', u)}</div>`); led.joined = true; store.set('daftar.led', led); syncNow(); },
   async logout(_, b){ b.disabled = true; if(!await settled()){ b.disabled = false; return toast('في حركات ما انرفعت لسا. بدها نت قبل الخروج'); }
     localStorage.removeItem(dataKey(led)); localStorage.removeItem(chatKey()); led = { secret: newSecret(), phone:'' }; store.set('daftar.led', led); Object.assign(sync, { rev: 0, ver: -1, ok: 0, err:'' }); loadDb(); loadChats(); go('home'); toast('طلعت من الحساب. دفترك محفوظ على رقمك'); },
-  export: exportFile, import: () => $('#file').click(), async install(){ if(installEvt){ installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); } },
+  export: exportFile, import: () => $('#file').click(), install, noInst(){ store.set('daftar.noInst', 1); render(); },
   linkSheet: v => linkSheet(person(v)), revoke: v => revoke(person(v)), ansOk: (v, b) => answer(+v, true, b), ansNo: (v, b) => answer(+v, false, b),
   async copy(v){ try{ await navigator.clipboard.writeText(v); toast('انتسخ الرابط'); }catch(e){ toast('ما قدرنا ننسخ. جرّب «إرسال الرابط»'); } },
-  async share(v){ if(navigator.share){ try{ await navigator.share({ text: 'حسابك عند ' + (shopName() || 'المحل') + ': ' + v }); }catch(e){} } else open('https://wa.me/?text=' + encodeURIComponent('حسابك عند ' + (shopName() || 'المحل') + ': ' + v), '_blank', 'noopener'); }
+  async share(v){ if(APP) return APP.share('حسابك عند ' + (shopName() || 'المحل') + ': ' + v); if(navigator.share){ try{ await navigator.share({ text: 'حسابك عند ' + (shopName() || 'المحل') + ': ' + v }); }catch(e){} } else open('https://wa.me/?text=' + encodeURIComponent('حسابك عند ' + (shopName() || 'المحل') + ': ' + v), '_blank', 'noopener'); }
 };
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-seg]'); if(s){ form.vals[s.dataset.seg] = s.dataset.v; [...s.parentNode.children].forEach(b => b.classList.toggle('on', b === s)); return formState(); }
@@ -866,4 +888,4 @@ addEventListener('online', syncNow);
 addEventListener('storage', e => { if(e.key === dataKey(led) && e.newValue){ db = new Map(mergeRecs([...db.values()], store.get(dataKey(led), [])).map(r => [r.id, r])); L = null; ver++; render(); } if(e.key === 'daftar.led') location.reload(); });
 /* نسخة جديدة نزلت: منفتحها دغري، إلا إذا في نموذج مفتوح */
 if('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if(!$('#sheet').classList.contains('show') && !sync.busy) location.reload(); });
-if('serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); setTimeout(() => ['vendor/zxing.js', 'vendor/zxing_reader.wasm'].forEach(u => fetch(u).catch(() => {})), 8000); });
+if('serviceWorker' in navigator && !APP) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); setTimeout(() => ['vendor/zxing.js', 'vendor/zxing_reader.wasm'].forEach(u => fetch(u).catch(() => {})), 8000); });

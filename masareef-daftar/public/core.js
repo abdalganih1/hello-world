@@ -1,6 +1,7 @@
 /* مصاريفي الدفتر — النواة المشتركة (بلا واجهة): تشفير، دمج، أرصدة، وفهم الجمل المحكية.
    بيستعملها التطبيق (app.js) وصفحة الزبون (c.js) والاختبارات (node). */
 'use strict';
+if(!Object.hasOwn) Object.hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);          // جوالات قديمة
 try{
   const t = JSON.parse(localStorage.getItem('daftar.set') || '{}').theme || 'auto';
   document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
@@ -34,6 +35,7 @@ const ICON = {
   back: P('<path d="M9 5l7 7-7 7"/>'), next: P('<path d="M15 5l-7 7 7 7"/>'), x: P('<path d="M6 6l12 12M18 6L6 18"/>'), plus: P('<path d="M12 5v14M5 12h14"/>'),
   scan: P('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M13.500 9v6M16 9v6"/>'),
   chat: P('<path d="M4 5h16v11H10l-4.500 4V16H4z"/>'), link: P('<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>'),
+  share: P('<path d="M12 15V4M8 7.500L12 3.500l4 4M7 11H5.500v9h13v-9H17"/>'),
   calc: P('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>'),
   send: P('<path d="M20 4L3 11l6 3 3 6z"/>'), search: P('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>')
 };

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">دفتر مصاريفي</string>
+    <color name="brand">#2f4bc7</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/brand</item>
+        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:statusBarColor">#2f4bc7</item>
+        <item name="android:windowBackground">@color/brand</item>
+    </style>
+</resources>

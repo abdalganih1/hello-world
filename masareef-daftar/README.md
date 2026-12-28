@@ -14,3 +14,10 @@
 - الآلة الحاسبة: زر عائم (`#cb`) بينسحب، وحسابها بـ`calc` بالنواة بلا eval، والناتج بينحط بآخر خانة مبلغ.
 - الاختبار: `node tests/core.test.js` و`node tests/app.test.js [URL]` (مع رابط: بيمحي حساب التجربة بالآخر).
 - النشر: `./deploy.sh`. أول مرة: `npx wrangler@4 pages project create masareef-daftar --production-branch main --force`.
+
+## التثبيت كتطبيق
+
+- كرت بالرئيسية وزر بالإعدادات (`install` بـ `app.js`): نافذة المتصفح إذا موجودة، وإلا خطوات الآيفون، أو تنزيل `/daftar.apk` للأندرويد.
+- `android/`: نافذة WebView خفيفة، ملفات البرنامج جوّاها وبتاخد النسخة الجديدة من الموقع لحالها عن طريق `files.txt` (بيعمله `files.sh`). الصوت والمشاركة وحفظ الملفات من الجوال نفسه (`window.DaftarApp`).
+- بناء APK: `ANDROID_BUILD_TOOLS` (35 أو أحدث) و`ANDROID_JAR` (API 34) و`SIGN_DIR`، وبعدها `android/build.sh`. لازم بس إذا تغيّر كود الأندرويد، ومعه رقم `versionCode` جديد. مفتاح التوقيع برا المستودع وما لازم ينرفع.
+- الفحص: `node tests/install.test.js [URL]`.
