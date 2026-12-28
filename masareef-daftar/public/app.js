@@ -221,7 +221,7 @@ const PAGES = {
     <div class="card"><h2>المظهر</h2>${seg('theme', [['light','فاتح'],['auto','تلقائي'],['dark','غامق']], set.theme)}</div>
     <div class="card"><h2>نسخة احتياطية</h2><p class="hint">الاستيراد بيضيف الناقص وما بيمحي شي.</p><div class="btns">${btn('export', 'تنزيل نسخة')}${btn('import', 'استيراد')}</div><input type="file" id="file" accept=".json,application/json" hidden></div>
     ${inst ? '' : `<div class="card"><h2>تثبيت كتطبيق</h2><p class="hint">${ios ? 'من Safari: زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية». اربط الدفتر برقمك أول، لأن التطبيق المثبّت عالآيفون بيبدا فاضي وبدّه دخول.' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</p>${installEvt ? `<div class="btns">${btn('install', 'تثبيت', '', 'p')}</div>` : ''}</div>`}
-    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.5</p>`;
+    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.6</p>`;
   }
 };
 let installEvt = null;
@@ -514,65 +514,10 @@ const speechOpt = () => { const sec = voiceSec(); return { sec: sec === 'home' ?
 function voiceSheet(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, [t, ex] = VOICE[voiceSec()];
   closeSheet();
-  const can = SR || cloudOk(); openSheet(sheetHead(t) + `<div class="voice">${can ? `<button class="pulse" id="vBtn" data-a="listen" aria-label="تسجيل">${ICON.mic}</button>` : ''}<p id="vMsg" class="hint">${can ? '' : 'هالمتصفح ما بيسمع مباشرة. اضغط بالخانة واستعمل مايك الكيبورد.'}</p></div>
+  const can = !!SR; openSheet(sheetHead(t) + `<div class="voice">${can ? `<button class="pulse" id="vBtn" data-a="listen" aria-label="تسجيل">${ICON.mic}</button>` : ''}<p id="vMsg" class="hint">${can ? '' : 'هالمتصفح ما بيسمع مباشرة. اضغط بالخانة واستعمل مايك الكيبورد.'}</p></div>
     <input id="vText" placeholder="أو اكتبها هون" autocomplete="off" enterkeyhint="done"><div class="btns">${btn('vGo', 'تابع', '', 'p')}</div>
     <p class="hint" style="margin-top:12px">مثلاً: ${ex.map(x => '«' + x + '»').join('، ')}.</p>`);
-  if(can) startVoice();
-}
-/* المودل الأقوى (Whisper على السيرفر) أول. إذا ما في نت أو خلص الحد اليومي: سمع المتصفح */
-let cloudOff = 0;
-const cloudOk = () => navigator.onLine && Date.now() > cloudOff && typeof MediaRecorder === 'function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-function startVoice(){ return cloudOk() ? record() : window.SpeechRecognition || window.webkitSpeechRecognition ? listen() : void 0; }
-async function record(){
-  stopVoice();
-  const AC = window.AudioContext || window.webkitAudioContext, ac = AC ? new AC() : null;      // لازم ينفتح مع كبسة الإصبع
-  const say = t => { const m = $('#vMsg'); if(m) m.textContent = t; }, live = on => { const b = $('#vBtn'); if(b) b.classList.toggle('live', on); };
-  let s = null, mr = null, tick = 0, spoke = false, dead = false;
-  const free = () => { clearInterval(tick); if(s) s.getTracks().forEach(t => t.stop()); if(ac && ac.state !== 'closed') ac.close().catch(() => {}); live(false); };
-  const me = rec = { abort(){ dead = true; free(); if(mr && mr.state !== 'inactive') mr.stop(); }, stopNow(){ if(mr && mr.state === 'recording') mr.stop(); } };
-  say('لحظة…');
-  try{ s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
-  catch(e){ if(dead) return; rec = null; free(); return say(e && e.name === 'NotAllowedError' ? 'اسمح للمايك من إعدادات المتصفح، أو اكتبها.' : 'ما قدرنا نفتح المايك. اكتبها، أو استعمل مايك الكيبورد.'); }
-  if(dead) return free();
-  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)), parts = [];
-  try{ mr = new MediaRecorder(s, Object.assign({ audioBitsPerSecond: 48000 }, type ? { mimeType: type } : {})); }catch(e){ rec = null; free(); cloudOff = Infinity; return startVoice(); }
-  mr.ondataavailable = e => { if(e.data.size) parts.push(e.data); };
-  mr.onstop = async () => {
-    free(); if(dead) return;
-    if(ac && !spoke){ rec = null; return say('ما سمعت شي. اضغط المايك وجرّب'); }
-    say('عم حوّل كلامك…'); let text = '', fail = false;
-    try{ text = await transcribe(new Blob(parts, { type: mr.mimeType || type })); }catch(e){ fail = true; }
-    if(rec !== me) return; rec = null;
-    if(fail){ cloudOff = Date.now() + 10 * 60000; return say('ما زبط التحويل هالمرة. اضغط المايك وعيدها، أو اكتبها.'); }
-    if(!text) return say('ما فهمت الكلام. اضغط المايك وعيدها');
-    applySpeech(text);
-  };
-  /* بيوقف لحاله بعد سكتة: منقارن الصوت بضجة المكان */
-  const t0 = Date.now(); let last = t0, floor = .02, an = null, buf = null;
-  if(ac){ try{ await ac.resume(); }catch(e){} an = ac.createAnalyser(); an.fftSize = 1024; buf = new Uint8Array(an.fftSize); ac.createMediaStreamSource(s).connect(an); }
-  if(dead) return;
-  if(!ac || ac.state !== 'running') spoke = true;
-  mr.start(); live(true); say('عم اسمعك… اضغط المايك لما تخلص');
-  tick = setInterval(() => {
-    const now = Date.now();
-    if(an && ac.state === 'running'){
-      an.getByteTimeDomainData(buf); let q = 0; for(const v of buf) q += (v - 128) * (v - 128); const lv = Math.sqrt(q / buf.length) / 128;
-      floor = lv < floor ? lv * .3 + floor * .7 : Math.min(.05, floor * 1.002);
-      if(lv > Math.max(.012, floor * 2.2)){ spoke = true; last = now; }
-      if(spoke ? now - last > 1700 : now - t0 > 7000) return me.stopNow();
-    }
-    if(now - t0 > 25000) me.stopNow();
-  }, 80);
-}
-async function transcribe(blob){
-  const id = await tag('room', led.secret);
-  for(let i = 0; i < 2; i++){
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000); let r;
-    try{ r = await fetch('/api/voice/' + id, { method:'POST', cache:'no-store', signal: ctl.signal, headers: { 'Content-Type':'application/octet-stream' }, body: blob }); }finally{ clearTimeout(t); }
-    if(r.status === 200) return (await r.json()).text || '';
-    if(r.status !== 404 || i) throw new Error('HTTP ' + r.status);
-    led.joined = true; store.set('daftar.led', led); await settled();                        // دفتر جديد لسا ما انرفع
-  }
+  if(can) listen();
 }
 /* كل الاحتمالات للجملة: الأولى متل ما انسمعت، وبعدها تبديل قطعة وحدة باحتمالها التاني */
 function heardTexts(results){
@@ -853,7 +798,7 @@ const ACT = {
   editPerson: v => editPerson(person(v)),
   cAdd: v => addLine(prodLine(db.get(v))), cFree: v => addLine({ n:'متفرقات', p: +v, q: 1 }), cMode(v){ cart.mode = v; drawCart(); }, cPick(v){ cart.name = v; drawCart(); }, cSave: saveCart,
   cQty(v){ const [i, d] = v.split(',').map(Number), l = cart.lines[i]; l.q = Math.round((l.q + d) * 1000) / 1000; if(l.q <= 0) cart.lines.splice(i, 1); drawCart(); },
-  listen: () => rec ? rec.stopNow() : startVoice(), vGo(){ const t = $('#vText').value.trim(); if(t) applySpeech(t); },
+  listen: () => rec ? rec.stopNow() : listen(), vGo(){ const t = $('#vText').value.trim(); if(t) applySpeech(t); },
   theme(v){ set.theme = v; store.set('daftar.set', set); theme(); render(); },
   saveShop(){ const name = $('#shopIn').value.trim(); $('#shopIn').blur(); put(Object.assign({}, db.get('shop') || { id:'shop', k:'shop' }, { name, d: undefined })); toast('انحفظ الاسم'); },
   login: () => authForm('login'), register: () => authForm('register'), password: () => authForm('password'),

@@ -9,7 +9,7 @@ module.exports = async function localServer(){
     list: async ({ prefix, start = '', limit = 1e9 }) => new Map([...m].filter(([k]) => k.startsWith(prefix) && k >= start).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, limit)), setAlarm: async () => {}, transaction: fn => fn(s) };
     let lock = Promise.resolve();
     return new W.SyncRoom({ storage: s, blockConcurrencyWhile: fn => (lock = lock.then(fn, fn)) }, env); };
-  const env = { AI: { run: async (m, i) => { module.exports.heard = i; return { text: 'تنين كولا' }; } }, ROOM: { getByName: n => { if(!rooms.has(n)) rooms.set(n, mk()); return rooms.get(n); } },
+  const env = { ROOM: { getByName: n => { if(!rooms.has(n)) rooms.set(n, mk()); return rooms.get(n); } },
     ASSETS: { fetch: async r => { const u = new URL(r.url).pathname, p = path.join(PUB, u === '/' ? 'index.html' : u === '/c' ? 'c.html' : u);
       if(!fs.existsSync(p)) return new Response('', { status: 404 });
       return new Response(fs.readFileSync(p), { headers: { 'content-type': p.endsWith('.html') ? 'text/html' : p.endsWith('.js') ? 'text/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }); } } };

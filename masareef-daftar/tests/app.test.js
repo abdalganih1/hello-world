@@ -143,12 +143,8 @@ function barcodeVideo(code){
   await p2.evaluate(() => { set.theme = 'dark'; theme(); }); await shot(p2, '20-dark');
   await p2.context().setOffline(false);
   if(process.argv[2]) await p2.evaluate(async () => { const o = await tag('owner', led.secret); await api('account/' + await tag('phone', led.phone), { op:'delete', owner: o }); await api('sync/' + await tag('room', led.secret), null, 'DELETE'); });
-  // المودل الأقوى: تسجيل حقيقي من مايك وهمي (صفّارة) لدفتر جديد لسا مو على السيرفر
-  const v = await dev(S.base, { permissions: ['camera', 'microphone'] }, true); await v.evaluate(() => put({ id:'k', k:'prod', name:'كولا', price: 7500, code:'' })); await nav(v, 'sales');
-  const res = v.waitForResponse(r => r.url().includes('/api/voice/') && r.status() !== 404); await v.click('#mic'); await v.waitForSelector('.pulse.live'); await v.waitForTimeout(2500); await v.click('#vBtn'); assert.equal((await res).status(), 200);
-  if(S.srv){ await has(v, '#toast', /كولا ×2، 15,000/); assert.ok(local.heard.audio.length > 500 && local.heard.language === 'ar'); }
-  else await v.evaluate(async () => { await settled(); await api('sync/' + await tag('room', led.secret), null, 'DELETE'); });
-  assert.equal(await v.evaluate(async () => (await fetch('/api/voice/' + 'x'.repeat(32), { method:'POST', body: new Uint8Array(500) })).status), 404);
+  // الصوت من الجهاز نفسه بس: ما في خدمة صوت عالسيرفر
+  assert.equal(await p2.evaluate(async () => (await fetch('/api/voice/' + 'x'.repeat(32), { method:'POST', body: new Uint8Array(500) })).status), 404);
   const w = await dev(S.base, { viewport: { width: 1280, height: 800 } }); await shot(w, '21-desktop');
   assert.deepEqual(errs, []); console.log('app ok'); await b.close(); if(S.srv) S.srv.close();
 })().catch(e => { console.error(e); process.exit(1); });
