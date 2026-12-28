@@ -56,7 +56,7 @@ function theme(){
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
 
 const VIEWS = { home:['الرئيسية','home'], debts:['الديون','debts'], sales:['المبيعات','sales'], buys:['المشتريات','buys'], prods:['المنتجات','prods'] };
-const st = { v:'home', pid:'', q:'', tab:{ debts:'acc', buys:'buys' }, per:'day', bar:null };
+const st = { v:'home', pid:'', q:'', tab:{ debts:'acc', buys:'buys' }, per:'day', bar:null, rec:{ m:'month', b:0 }, supRec:{ m:'all', b:0 } };
 function go(v, pid, back){
   st.v = v; st.pid = pid || ''; st.q = '';
   if(!back) history.pushState({ v, pid: st.pid }, '');
@@ -99,6 +99,16 @@ function render(){
 const dayStart = (ts, back) => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (back || 0)).getTime(); };
 const sum = (l, f) => l.reduce((s, r) => s + f(r), 0);
 const saleLeft = r => r.a - (r.paid || 0);
+/* سجل بفترات: يوم، أسبوع (٧ أيام آخرها اليوم)، أو شهر. b = كم فترة لورا */
+function period(R){
+  const n = new Date(), day = b => new Date(n.getFullYear(), n.getMonth(), n.getDate() - b).getTime(), dm = t => { const d = new Date(t); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
+  if(R.m === 'all') return { from: 0, to: Infinity, t:'' };
+  if(R.m === 'day') return { from: day(R.b), to: day(R.b - 1), t: fmtDay(day(R.b)) };
+  if(R.m === 'week') return { from: day(R.b * 7 + 6), to: day(R.b * 7 - 1), t: R.b ? dm(day(R.b * 7 + 6)) + ' – ' + dm(day(R.b * 7)) : 'آخر أسبوع' };
+  const s = new Date(n.getFullYear(), n.getMonth() - R.b, 1); return { from: s.getTime(), to: new Date(s.getFullYear(), s.getMonth() + 1, 1).getTime(), t: MONTHS[s.getMonth()] + (s.getFullYear() !== n.getFullYear() ? ' ' + s.getFullYear() : '') };
+}
+const PERIODS = [['day','يومي'],['week','أسبوعي'],['month','شهري']];
+const periodBar = (k, R, opts) => seg('recMode', opts.map(([m, t]) => [k + ',' + m, t]), k + ',' + R.m) + (R.m === 'all' ? '' : `<div class="per"><button class="ib" data-a="recStep" data-v="${k},1" aria-label="الفترة اللي قبل">${ICON.back}</button><b>${period(R).t}</b><button class="ib" data-a="recStep" data-v="${k},-1" aria-label="الفترة اللي بعد" ${R.b ? '' : 'disabled'}>${ICON.next}</button></div>`);
 const PAGES = {
   home(){
     const now = Date.now(), t0 = dayStart(now), sales = all('sale'), today = sales.filter(r => r.at >= t0);
@@ -141,10 +151,11 @@ const PAGES = {
     const p = person(st.pid), d = due(p.id), cust = p.role === 'cust', S = statement(led$().rows.get(p.id) || []).reverse(), w = unread(p.id);
     const word = d === 0 ? 'الحساب مسدّد' : cust ? (d > 0 ? 'باقي عليه' : 'إلو معنا') : (d > 0 ? 'باقي إلو عنا' : 'إلنا معه');
     const pays = r => r.k === 'pay' || r.k === 'spay', took = sum(S, x => pays(x.r) ? 0 : x.r.a), gave = sum(S, x => pays(x.r) ? x.r.a : x.r.paid || 0);
+    const Pd = period(st.supRec), V = cust ? S : S.filter(x => x.r.at >= Pd.from && x.r.at < Pd.to);
     return `<section class="hero"><div>${word}</div><div class="big">${money(Math.abs(d))}</div><div class="sub"><span>${cust ? 'تديّن' : 'اشترينا'} ${money(took)}</span><span>${cust ? 'دفع' : 'دفعناله'} ${money(gave)}</span></div></section>
     <div class="btns">${cust ? btn('newDebt', '+ دين', p.id, 'd') + btn('newPay', '+ دفعة', p.id, 'g') : btn('newBuy', '+ شراء', p.id, 'd') + btn('newSpay', '+ دفعناله', p.id, 'g')}</div>
     ${p.guest ? `<div class="btns">${btn('toAccount', 'حوّله لحساب جاري', p.id)}</div>` : cust ? `<div class="btns">${btn('chat', ICON.chat + 'محادثة' + (w ? ` <span class="badge">${w}</span>` : ''), p.id)}${btn('linkSheet', ICON.link + 'رابط العميل', p.id)}</div>` : ''}
-    <div class="day">الحركات</div>` + (S.length ? list(S.slice(0, 300).map(({ r, delta, bal }) => row('edit', r.id, title(r), fmtAt(r.at) + (r.k === 'sale' ? ' · فاتورة ' + fmt(r.a) + (r.paid ? '، دفع منها ' + fmt(r.paid) : '') : r.k === 'buy' && r.paid ? ' · من أصل ' + fmt(r.a) : ''), (delta < 0 ? 'دفعة ' : '') + money(Math.abs(delta)), delta > 0 ? 'out' : 'in', '', 'الباقي ' + fmt(bal)))) : empty('ما في حركات بعد.'));
+    ${cust ? '<div class="day">الحركات</div>' : periodBar('supRec', st.supRec, [['all','الكل'], ...PERIODS]) + (st.supRec.m === 'all' ? '' : `<div class="day"><span>اشترينا ${fmt(sum(V, x => pays(x.r) ? 0 : x.r.a))}</span><span>دفعنا ${fmt(sum(V, x => pays(x.r) ? x.r.a : x.r.paid || 0))}</span></div>`)}` + (V.length ? list(V.slice(0, 300).map(({ r, delta, bal }) => row('edit', r.id, title(r), fmtAt(r.at) + (r.k === 'sale' ? ' · فاتورة ' + fmt(r.a) + (r.paid ? '، دفع منها ' + fmt(r.paid) : '') : r.k === 'buy' && r.paid ? ' · من أصل ' + fmt(r.a) : ''), !delta ? 'مدفوعة' : (delta < 0 ? 'دفعة ' : '') + money(Math.abs(delta)), delta > 0 ? 'out' : 'in', '', 'الباقي ' + fmt(bal)))) : empty(S.length ? 'ما في حركات بهالفترة.' : 'ما في حركات بعد.'));
   },
   sales(){
     const now = Date.now(), from = { day: dayStart(now), yes: dayStart(now, 1), week: dayStart(now, 6), month: new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), all: 0 }[st.per], to = st.per === 'yes' ? dayStart(now) : Infinity;
@@ -171,9 +182,10 @@ const PAGES = {
       return h;
     }
     const B = all('buy').map(r => ({ r, p: r.pid && person(r.pid) })).filter(({ r, p }) => !q || norm(r.note || '').includes(q) || p && norm(p.name).includes(q)).sort((a, b) => b.r.at - a.r.at);
-    const m0 = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-    return h + `<div class="day"><span>مشتريات هالشهر</span><span>${money(sum(all('buy').filter(r => r.at >= m0), r => r.a))}</span></div>` +
-      (B.length ? list(B.slice(0, 200).map(({ r, p }) => row('edit', r.id, title(r), (p ? esc(p.name) + ' · ' : '') + fmtAt(r.at), money(r.a), '', '', saleLeft(r) > 0 ? (r.paid ? 'دفعنا ' + fmt(r.paid) : 'دين') : 'مدفوعة'))) : empty('اضغط + وسجّل شو اشتريت، ممن، وقديش دفعت.'));
+    /* البحث بيدوّر بكل السجل، وبلا بحث منعرض الفترة المختارة */
+    const Pd = period(st.rec), Bp = q ? B : B.filter(({ r }) => r.at >= Pd.from && r.at < Pd.to), tot = sum(Bp, x => x.r.a), paid = sum(Bp, x => x.r.paid || 0);
+    return h + (q ? '' : periodBar('rec', st.rec, PERIODS)) + `<section class="hero"><div>${fmt(Bp.length)} عملية شراء</div><div class="big">${money(tot)}</div><div class="sub"><span>دفعنا ${money(paid)}</span><span>دين ${money(tot - paid)}</span></div></section>` +
+      (Bp.length ? list(Bp.slice(0, 300).map(({ r, p }) => row('edit', r.id, title(r), (p ? esc(p.name) + ' · ' : '') + fmtAt(r.at), money(r.a), '', '', saleLeft(r) > 0 ? (r.paid ? 'دفعنا ' + fmt(r.paid) : 'دين') : 'مدفوعة'))) : empty(B.length ? 'ما في مشتريات بهالفترة. ارجع لورا بالسهم.' : 'اضغط + وسجّل شو اشتريت، ممن، وقديش دفعت.'));
   },
   prods(){
     const q = norm(st.q), A = all('prod'), P = A.filter(p => !q || norm(p.name).includes(q) || (p.code || '').includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
@@ -197,7 +209,7 @@ const PAGES = {
     <div class="card"><h2>المظهر</h2>${seg('theme', [['light','فاتح'],['auto','تلقائي'],['dark','غامق']], set.theme)}</div>
     <div class="card"><h2>نسخة احتياطية</h2><p class="hint">الاستيراد بيضيف الناقص وما بيمحي شي.</p><div class="btns">${btn('export', 'تنزيل نسخة')}${btn('import', 'استيراد')}</div><input type="file" id="file" accept=".json,application/json" hidden></div>
     ${inst ? '' : `<div class="card"><h2>تثبيت كتطبيق</h2><p class="hint">${ios ? 'من Safari: زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية». اربط الدفتر برقمك أول، لأن التطبيق المثبّت عالآيفون بيبدا فاضي وبدّه دخول.' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</p>${installEvt ? `<div class="btns">${btn('install', 'تثبيت', '', 'p')}</div>` : ''}</div>`}
-    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.1</p>`;
+    <p class="hint" style="text-align:center;margin:18px 0">دفتر مصاريفي · نسخة 1.3</p>`;
   }
 };
 let installEvt = null;
@@ -468,10 +480,65 @@ const speechOpt = () => { const sec = voiceSec(); return { sec: sec === 'home' ?
 function voiceSheet(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, [t, ex] = VOICE[voiceSec()];
   closeSheet();
-  openSheet(sheetHead(t) + `<div class="voice">${SR ? `<button class="pulse" id="vBtn" data-a="listen" aria-label="تسجيل">${ICON.mic}</button>` : ''}<p id="vMsg" class="hint">${SR ? '' : 'هالمتصفح ما بيسمع مباشرة. اضغط بالخانة واستعمل مايك الكيبورد.'}</p></div>
+  const can = SR || cloudOk(); openSheet(sheetHead(t) + `<div class="voice">${can ? `<button class="pulse" id="vBtn" data-a="listen" aria-label="تسجيل">${ICON.mic}</button>` : ''}<p id="vMsg" class="hint">${can ? '' : 'هالمتصفح ما بيسمع مباشرة. اضغط بالخانة واستعمل مايك الكيبورد.'}</p></div>
     <input id="vText" placeholder="أو اكتبها هون" autocomplete="off" enterkeyhint="done"><div class="btns">${btn('vGo', 'تابع', '', 'p')}</div>
     <p class="hint" style="margin-top:12px">مثلاً: ${ex.map(x => '«' + x + '»').join('، ')}.</p>`);
-  if(SR) listen();
+  if(can) startVoice();
+}
+/* المودل الأقوى (Whisper على السيرفر) أول. إذا ما في نت أو خلص الحد اليومي: سمع المتصفح */
+let cloudOff = 0;
+const cloudOk = () => navigator.onLine && Date.now() > cloudOff && typeof MediaRecorder === 'function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function startVoice(){ return cloudOk() ? record() : window.SpeechRecognition || window.webkitSpeechRecognition ? listen() : void 0; }
+async function record(){
+  stopVoice();
+  const AC = window.AudioContext || window.webkitAudioContext, ac = AC ? new AC() : null;      // لازم ينفتح مع كبسة الإصبع
+  const say = t => { const m = $('#vMsg'); if(m) m.textContent = t; }, live = on => { const b = $('#vBtn'); if(b) b.classList.toggle('live', on); };
+  let s = null, mr = null, tick = 0, spoke = false, dead = false;
+  const free = () => { clearInterval(tick); if(s) s.getTracks().forEach(t => t.stop()); if(ac && ac.state !== 'closed') ac.close().catch(() => {}); live(false); };
+  const me = rec = { abort(){ dead = true; free(); if(mr && mr.state !== 'inactive') mr.stop(); }, stopNow(){ if(mr && mr.state === 'recording') mr.stop(); } };
+  say('لحظة…');
+  try{ s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+  catch(e){ if(dead) return; rec = null; free(); return say(e && e.name === 'NotAllowedError' ? 'اسمح للمايك من إعدادات المتصفح، أو اكتبها.' : 'ما قدرنا نفتح المايك. اكتبها، أو استعمل مايك الكيبورد.'); }
+  if(dead) return free();
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)), parts = [];
+  try{ mr = new MediaRecorder(s, Object.assign({ audioBitsPerSecond: 48000 }, type ? { mimeType: type } : {})); }catch(e){ rec = null; free(); cloudOff = Infinity; return startVoice(); }
+  mr.ondataavailable = e => { if(e.data.size) parts.push(e.data); };
+  mr.onstop = async () => {
+    free(); if(dead) return;
+    if(ac && !spoke){ rec = null; return say('ما سمعت شي. اضغط المايك وجرّب'); }
+    say('عم حوّل كلامك…'); let text = '', fail = false;
+    try{ text = await transcribe(new Blob(parts, { type: mr.mimeType || type })); }catch(e){ fail = true; }
+    if(rec !== me) return; rec = null;
+    if(fail){ cloudOff = Date.now() + 10 * 60000; return say('ما زبط التحويل هالمرة. اضغط المايك وعيدها، أو اكتبها.'); }
+    if(!text) return say('ما فهمت الكلام. اضغط المايك وعيدها');
+    applySpeech(text);
+  };
+  /* بيوقف لحاله بعد سكتة: منقارن الصوت بضجة المكان */
+  const t0 = Date.now(); let last = t0, floor = .02, an = null, buf = null;
+  if(ac){ try{ await ac.resume(); }catch(e){} an = ac.createAnalyser(); an.fftSize = 1024; buf = new Uint8Array(an.fftSize); ac.createMediaStreamSource(s).connect(an); }
+  if(dead) return;
+  if(!ac || ac.state !== 'running') spoke = true;
+  mr.start(); live(true); say('عم اسمعك… اضغط المايك لما تخلص');
+  tick = setInterval(() => {
+    const now = Date.now();
+    if(an && ac.state === 'running'){
+      an.getByteTimeDomainData(buf); let q = 0; for(const v of buf) q += (v - 128) * (v - 128); const lv = Math.sqrt(q / buf.length) / 128;
+      floor = lv < floor ? lv * .3 + floor * .7 : Math.min(.05, floor * 1.002);
+      if(lv > Math.max(.012, floor * 2.2)){ spoke = true; last = now; }
+      if(spoke ? now - last > 1700 : now - t0 > 7000) return me.stopNow();
+    }
+    if(now - t0 > 25000) me.stopNow();
+  }, 80);
+}
+async function transcribe(blob){
+  const id = await tag('room', led.secret);
+  for(let i = 0; i < 2; i++){
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000); let r;
+    try{ r = await fetch('/api/voice/' + id, { method:'POST', cache:'no-store', signal: ctl.signal, headers: { 'Content-Type':'application/octet-stream' }, body: blob }); }finally{ clearTimeout(t); }
+    if(r.status === 200) return (await r.json()).text || '';
+    if(r.status !== 404 || i) throw new Error('HTTP ' + r.status);
+    led.joined = true; store.set('daftar.led', led); await settled();                        // دفتر جديد لسا ما انرفع
+  }
 }
 /* كل الاحتمالات للجملة: الأولى متل ما انسمعت، وبعدها تبديل قطعة وحدة باحتمالها التاني */
 function heardTexts(results){
@@ -737,7 +804,7 @@ async function answer(seq, ok, b){
 const ACT = {
   nav(v){ st.tab = { debts:'acc', buys:'buys' }; go(v); }, back: () => history.back(), settings: () => go('settings'), close: closeSheet, del,
   person: v => go('person', v), chat: v => go('chat', v), edit, creditors(){ st.tab.buys = 'supp'; go('buys'); },
-  tabDebts(v){ st.tab.debts = v; st.q = ''; render(); }, tabBuys(v){ st.tab.buys = v; st.q = ''; render(); }, per(v){ st.per = v; render(); }, bar(v){ st.bar = +v; render(); },
+  tabDebts(v){ st.tab.debts = v; st.q = ''; render(); }, tabBuys(v){ st.tab.buys = v; st.q = ''; render(); }, per(v){ st.per = v; render(); }, recMode(v){ const [k, m] = v.split(','); st[k] = { m, b: 0 }; render(); }, recStep(v){ const [k, d] = v.split(','); st[k].b = Math.max(0, st[k].b + +d); render(); }, bar(v){ st.bar = +v; render(); },
   newSale: () => openCart(), scanSale(){ openCart(null, { quiet: true }); openScan(); }, scan: () => openScan(),
   newDebt: v => simpleForm('debt', null, v ? { pid: v, lock: true } : null), newPay: v => simpleForm('pay', null, v ? { pid: v, lock: true } : null), newSpay: v => simpleForm('spay', null, { pid: v, lock: true }), newBuy: v => buyForm(null, v ? { pid: v } : null),
   guestPaid(v){ const r = { id: uid(), k:'pay', pid: v, a: due(v), note:'', at: Date.now() }; if(r.a <= 0) return; put(r); toast('سدّد ' + nameOf(v) + ' ' + fmt(r.a), () => put(Object.assign({}, r, { d: 1 }))); },
@@ -745,7 +812,7 @@ const ACT = {
   editPerson: v => editPerson(person(v)),
   cAdd: v => addLine(prodLine(db.get(v))), cFree: v => addLine({ n:'متفرقات', p: +v, q: 1 }), cMode(v){ cart.mode = v; drawCart(); }, cPick(v){ cart.name = v; drawCart(); }, cSave: saveCart,
   cQty(v){ const [i, d] = v.split(',').map(Number), l = cart.lines[i]; l.q = Math.round((l.q + d) * 1000) / 1000; if(l.q <= 0) cart.lines.splice(i, 1); drawCart(); },
-  listen: () => rec ? rec.stopNow() : listen(), vGo(){ const t = $('#vText').value.trim(); if(t) applySpeech(t); },
+  listen: () => rec ? rec.stopNow() : startVoice(), vGo(){ const t = $('#vText').value.trim(); if(t) applySpeech(t); },
   theme(v){ set.theme = v; store.set('daftar.set', set); theme(); render(); },
   saveShop(){ const name = $('#shopIn').value.trim(); $('#shopIn').blur(); put(Object.assign({}, db.get('shop') || { id:'shop', k:'shop' }, { name, d: undefined })); toast('انحفظ الاسم'); },
   login: () => authForm('login'), register: () => authForm('register'), password: () => authForm('password'),
@@ -765,6 +832,41 @@ document.addEventListener('click', e => {
 $('#bd').onclick = closeSheet; $('#scanX').onclick = closeScan; $('#mic').onclick = voiceSheet;
 $('#fab').innerHTML = ICON.plus; $('#mic').innerHTML = ICON.mic; $('#compForm button').innerHTML = ICON.send;
 $('#fab').onclick = () => ({ debts: () => st.tab.debts === 'guest' ? guestForm() : simpleForm('debt'), sales: () => openCart(), buys: () => buyForm(), prods: () => prodForm() }[st.v] || (() => {}))();
+
+/* ================= آلة حاسبة عائمة: زر بينسحب لوين ما بدك وبيلزق عالطرف ================= */
+const cb = $('#cb'), cal = { e:'', done: false, to: null };
+cb.innerHTML = ICON.calc;
+$('#calc').innerHTML = `<div class="scr"><div class="ex" id="cEx"></div><div class="rs" id="cRs">0</div></div><div class="ks">${['C','⌫','%','÷','7','8','9','×','4','5','6','-','1','2','3','+','000','0','.','='].map(k => `<button data-k="${k}" class="${k === '=' ? 'eq' : /[C⌫%÷×+-]/.test(k) ? 'o' : ''}" aria-label="${{ C:'مسح الكل', '⌫':'مسح رقم', '÷':'تقسيم', '×':'ضرب', '-':'ناقص', '+':'زائد', '=':'يساوي', '%':'بالمية' }[k] || k}">${k === '-' ? '−' : k}</button>`).join('')}</div><div class="ft"><button class="btn p" data-k="use" id="cUse">استعمل الناتج</button><button class="btn" data-k="copy">نسخ</button><button class="btn" data-k="x">إغلاق</button></div>`;
+function cbPlace(p, move){ const m = 8, w = 52; cb.classList.toggle('mv', !!move); cb.style.left = (p.r ? innerWidth - w - m : m) + 'px'; cb.style.top = Math.min(Math.max(p.y * innerHeight, 64), innerHeight - w - 90) + 'px'; }
+let cbPos = store.get('daftar.calc', { r: 0, y: .42 }), drag = null; cbPlace(cbPos);
+addEventListener('resize', () => cbPlace(cbPos));
+cb.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: cb.offsetLeft, t: cb.offsetTop, on: false }; cb.classList.remove('mv'); try{ cb.setPointerCapture(e.pointerId); }catch(x){} });
+cb.addEventListener('pointermove', e => { if(!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if(!drag.on && Math.hypot(dx, dy) < 7) return; drag.on = true; cb.style.left = drag.l + dx + 'px'; cb.style.top = drag.t + dy + 'px'; });
+const drop = () => { if(drag && drag.on){ cbPos = { r: cb.offsetLeft + 26 > innerWidth / 2 ? 1 : 0, y: cb.offsetTop / innerHeight }; store.set('daftar.calc', cbPos); cbPlace(cbPos, true); cal.skip = Date.now(); } drag = null; };
+cb.addEventListener('pointerup', drop); cb.addEventListener('pointercancel', drop);
+cb.addEventListener('click', () => { if(Date.now() - (cal.skip || 0) < 350) return; openCalc($('#calc').hidden); });
+/* آخر خانة مبلغ كان واقف عليها: الناتج بينحط فيها */
+document.addEventListener('focusin', e => { const i = e.target; if(i.matches && i.matches('[data-t=amt],.pr,#cQ')) cal.to = i; else if(i.tagName === 'INPUT') cal.to = null; });
+const calcTo = () => { if(cal.to && cal.to.isConnected && cal.to.offsetParent && getComputedStyle(cal.to).visibility === 'visible') return cal.to; return $('#sheet').classList.contains('show') ? $$('#sheet input[data-t=amt]').find(i => i.offsetParent) || $('#cQ') : null; };
+function openCalc(on){ $('#calc').hidden = !on; if(!on) return; const t = calcTo(); if(document.activeElement) document.activeElement.blur(); cal.to = t; if(cal.done) cal.e = ''; cal.done = false; drawCalc(); }
+function drawCalc(){
+  const v = calc(cal.e), nice = s => s.replace(/\d+(\.\d*)?/g, n => { const [a, b] = n.split('.'); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (b !== undefined ? '.' + b : ''); }).replace(/-/g, '−');
+  $('#cEx').textContent = nice(cal.e); $('#cRs').textContent = v === null ? (cal.e ? '—' : '0') : new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(v).replace('-', '−'); $('#cUse').hidden = !calcTo();
+}
+async function calcKey(k){
+  const v = calc(cal.e);
+  if(k === 'x') return openCalc(false);
+  if(k === 'copy'){ if(v !== null) try{ await navigator.clipboard.writeText(String(v)); toast('انتسخ ' + fmt(v)); }catch(e){} return; }
+  if(k === 'use'){ const t = calcTo(); if(!t || !(v > 0)) return toast('الناتج لازم يكون أكبر من صفر'); t.value = fmt(v); cal.done = true; openCalc(false); t.dispatchEvent(new Event('input', { bubbles: true })); if(t.dataset.price) t.dispatchEvent(new Event('change', { bubbles: true })); else t.focus(); return; }
+  if(k === 'C') cal.e = ''; else if(k === '⌫') cal.e = cal.done ? '' : cal.e.slice(0, -1);
+  else if(k === '='){ if(v !== null){ cal.e = String(v); cal.done = true; } return drawCalc(); }
+  else if(/[+×÷-]/.test(k)){ if(cal.e || k === '-') cal.e = cal.e.replace(/[+×÷-]+$/, '') + k; if(cal.e === '+' || cal.e === '×' || cal.e === '÷') cal.e = ''; }
+  else if(k === '%'){ if(/\d$/.test(cal.e)) cal.e += k; }
+  else { if(cal.done) cal.e = ''; if(cal.e.length > 60 || /%$/.test(cal.e) || k === '.' && /\.\d*$/.test(cal.e) || k === '000' && !/\d$/.test(cal.e)) return; cal.e = (cal.e + k).replace(/(^|[+×÷-])0+(?=\d)/, '$1'); }
+  cal.done = false; drawCalc();
+}
+$('#calc').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(b) calcKey(b.dataset.k); });
+addEventListener('keydown', e => { if($('#calc').hidden || /INPUT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; const k = { Enter:'=', '*':'×', '/':'÷', Backspace:'⌫', Escape:'x', Delete:'C' }[e.key] || e.key; if(/^([\d.+%×÷=⌫xC]|-)$/.test(k)){ e.preventDefault(); e.stopPropagation(); calcKey(k); } });
 
 /* ================= تشغيل ================= */
 theme(); render();

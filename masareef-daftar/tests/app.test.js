@@ -15,9 +15,10 @@ function barcodeVideo(code){
 (async () => {
   const S = process.argv[2] ? { base: process.argv[2] } : await local(), errs = [];
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + barcodeVideo('6223001234562')] });
-  const dev = async (url = S.base, o = {}) => {
+  const dev = async (url = S.base, o = {}, cloud) => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SH ? 2 : 1, permissions: ['camera'], ...o }), p = await c.newPage(); p.setDefaultTimeout(9000);
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if(m.type() === 'error' && !/40[1349]|410|DISCONNECTED/.test(m.text())) errs.push(m.text()); }); p.on('dialog', d => { errs.push('dialog'); d.dismiss(); });
+    if(!cloud) await p.addInitScript(() => { delete window.MediaRecorder; });
     await p.addInitScript(() => { window.webkitSpeechRecognition = window.SpeechRecognition = class { start(){ setTimeout(() => { if(!window.__say) { this.onerror({ error:'not-allowed' }); return this.onend(); } this.onresult({ results: [[].concat(window.__say).map(transcript => ({ transcript }))] }); this.onend(); }, 150); } abort(){} stop(){} }; });
     await p.goto(url); return p;
   };
@@ -47,6 +48,13 @@ function barcodeVideo(code){
   await p.click('#main .row'); await p.click('[data-a=newSpay]'); await p.fill('[name=a]', '10000'); await save(p); await has(p, '.hero', /باقي إلو عنا\s+50,000[\s\S]*دفعناله 50,000/); await shot(p, '06-creditor');
   await nav(p, 'buys'); await p.click('[data-a=tabBuys][data-v=buys]'); await p.click('#fab'); await p.fill('[name=a]', '5'); await p.click('[data-seg=how][data-v=debt]'); await save(p); await has(p, '#fErr', /اكتب اسم/); await p.click('[data-a=close]');
 
+  // سجل يومي وأسبوعي وشهري
+  await p.evaluate(() => { const n = new Date(), D = (d, a, note) => ({ id:'b' + d, k:'buy', pid: findPerson('أبو أحمد','supp').id, a, paid: a, note, at: new Date(n.getFullYear(), n.getMonth(), n.getDate() - d, 9).getTime() }); put([D(3, 11000, 'شاي'), D(9, 22000, 'طحين')]); });
+  await nav(p, 'buys'); await p.click('[data-v="rec,day"]'); await has(p, '.hero', /1 عملية[\s\S]*100,000/); await p.click('[data-a=recStep][data-v="rec,1"]'); await has(p, '.empty', /بهالفترة/);
+  await p.click('[data-v="rec,week"]'); await has(p, '.hero', /2 عملية[\s\S]*111,000[\s\S]*دين 60,000/); await shot(p, '06b-week'); await p.click('[data-a=recStep][data-v="rec,1"]'); await has(p, '.hero', /1 عملية[\s\S]*22,000/);
+  await p.fill('#q', 'شاي'); await has(p, '#main .row', /شاي/); await p.click('[data-a=tabBuys][data-v=supp]'); await p.click('#main .row'); await p.click('[data-v="supRec,week"]'); await has(p, '#main .day', /اشترينا 111,000\s+دفعنا 61,000/); await shot(p, '06c-supplier'); await p.click('[data-v="supRec,all"]');
+  await p.evaluate(() => put(['b3', 'b9'].map(i => Object.assign({}, db.get(i), { d: 1 }))));
+
   // 4: منتجات، قارئ كمبيوتر (كيبورد عربي)، تعديل السعر
   const scanner = async c => { for(const ch of c) await p.keyboard.press('Digit' + ch); await p.keyboard.press('Enter'); };
   await nav(p, 'prods'); await scanner('5449000000996'); assert.equal(await p.inputValue('[name=code]'), '5449000000996'); await p.fill('[name=name]', 'كولا'); await p.fill('[name=a]', '6000'); await save(p);
@@ -62,6 +70,11 @@ function barcodeVideo(code){
   await has(p, '#main .hero', /30,000[\s\S]*كاش 10,000[\s\S]*عالدين 20,000/); await shot(p, '09-sales');
   // باركود مجهول بنص الفاتورة: بيسجّل المنتج وبيرجع لنفس الفاتورة
   await p.click('#fab'); await p.fill('#cQ', '250'); await p.keyboard.press('Enter'); await scanner('111122223333'); await p.fill('[name=name]', 'علكة'); await p.fill('[name=a]', '750'); await save(p); await has(p, '#cSum', /1,000/); await p.click('[data-a=cSave]');
+
+  // آلة حاسبة عائمة: فوق النموذج، والناتج بينحط بالمبلغ، والزر بينسحب
+  await nav(p, 'debts'); await p.click('#fab'); await p.fill('[name=name]', 'محمد'); await p.click('[name=a]'); await p.click('#cb'); for(const k of ['1','2','000','×','3','+','5','0','0']) await p.click(`#calc [data-k="${k}"]`); await has(p, '#cRs', /36,500/); await shot(p, '07b-calc'); await p.click('#cUse'); assert.equal(await p.inputValue('[name=a]'), '36,500'); await p.click('#sheet [data-a=close]');
+  await p.waitForTimeout(300); const box = await p.locator('#cb').boundingBox(); await p.mouse.move(box.x + 20, box.y + 20); await p.mouse.down(); await p.mouse.move(300, 300, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(450); assert.ok((await p.locator('#cb').boundingBox()).x > 320); assert.equal(await p.locator('#calc').isHidden(), true);
+  await p.click('#cb'); assert.equal(await p.locator('#cUse').isHidden(), true); await p.keyboard.type('10/4', { delay: 80 }); await p.keyboard.press('Enter'); await has(p, '#cRs', /2.5/); await p.click('#calc [data-k=x]');
 
   // 5: الصوت
   const say = async t => { await p.evaluate(t => { window.__say = t; }, t); await p.click('#mic'); };
@@ -117,6 +130,12 @@ function barcodeVideo(code){
   await p2.evaluate(() => { set.theme = 'dark'; theme(); }); await shot(p2, '20-dark');
   await p2.context().setOffline(false);
   if(process.argv[2]) await p2.evaluate(async () => { const o = await tag('owner', led.secret); await api('account/' + await tag('phone', led.phone), { op:'delete', owner: o }); await api('sync/' + await tag('room', led.secret), null, 'DELETE'); });
+  // المودل الأقوى: تسجيل حقيقي من مايك وهمي (صفّارة) لدفتر جديد لسا مو على السيرفر
+  const v = await dev(S.base, { permissions: ['camera', 'microphone'] }, true); await v.evaluate(() => put({ id:'k', k:'prod', name:'كولا', price: 7500, code:'' })); await nav(v, 'sales');
+  const res = v.waitForResponse(r => r.url().includes('/api/voice/') && r.status() !== 404); await v.click('#mic'); await v.waitForSelector('.pulse.live'); await v.waitForTimeout(2500); await v.click('#vBtn'); assert.equal((await res).status(), 200);
+  if(S.srv){ await has(v, '#toast', /كولا ×2، 15,000/); assert.ok(local.heard.audio.length > 500 && local.heard.language === 'ar'); }
+  else await v.evaluate(async () => { await settled(); await api('sync/' + await tag('room', led.secret), null, 'DELETE'); });
+  assert.equal(await v.evaluate(async () => (await fetch('/api/voice/' + 'x'.repeat(32), { method:'POST', body: new Uint8Array(500) })).status), 404);
   const w = await dev(S.base, { viewport: { width: 1280, height: 800 } }); await shot(w, '21-desktop');
   assert.deepEqual(errs, []); console.log('app ok'); await b.close(); if(S.srv) S.srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -34,6 +34,7 @@ const ICON = {
   back: P('<path d="M9 5l7 7-7 7"/>'), next: P('<path d="M15 5l-7 7 7 7"/>'), x: P('<path d="M6 6l12 12M18 6L6 18"/>'), plus: P('<path d="M12 5v14M5 12h14"/>'),
   scan: P('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M13.500 9v6M16 9v6"/>'),
   chat: P('<path d="M4 5h16v11H10l-4.500 4V16H4z"/>'), link: P('<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>'),
+  calc: P('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>'),
   send: P('<path d="M20 4L3 11l6 3 3 6z"/>'), search: P('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>')
 };
 
@@ -46,6 +47,18 @@ function num(s){
   const t = latin(s).replace(/[,،\s]/g, '');
   const n = /^\d+(\.\d+)?$|^\.\d+$/.test(t) ? Number(t) : 0;
   return isFinite(n) && n <= 1e13 ? Math.round(n * 100) / 100 : 0;
+}
+
+/* حساب جملة الآلة الحاسبة بلا eval: + − × ÷ و%. «1000+10%» = 1100. null إذا ناقصة أو قسمة على صفر */
+function calc(e){
+  const T = String(e).match(/\d+\.?\d*|\.\d+|[+\-×÷%]/g) || []; if(!T.length) return null;
+  while(T.length && /^[+\-×÷]$/.test(T[T.length - 1])) T.pop();
+  let i = 0;
+  const atom = () => { let s = 1; while(T[i] === '-'){ s = -s; i++; } const n = Number(T[i++]); let p = false; while(T[i] === '%'){ p = true; i++; } return { v: p ? s * n / 100 : s * n, p }; };
+  const term = () => { const a = atom(); while(T[i] === '×' || T[i] === '÷'){ const o = T[i++], b = atom(); a.v = o === '×' ? a.v * b.v : a.v / b.v; a.p = false; } return a; };
+  let v = term().v;
+  while(i < T.length){ const o = T[i++]; if(o !== '+' && o !== '-') return null; const b = term(), x = b.p ? v * b.v : b.v; v = o === '+' ? v + x : v - x; }
+  return Number.isFinite(v) ? Number(v.toFixed(6)) : null;
 }
 
 /* ---------- نصوص ---------- */
@@ -393,4 +406,4 @@ function threadState(msgs){
 }
 function msgAmount(b){ const n = Number(b && b.a); return Number.isFinite(n) && n > 0 && n <= 1e13 ? Math.round(n * 100) / 100 : 0; }
 
-if(typeof module !== 'undefined') module.exports = { parseSpeech, bestSpeech, numberRuns, norm, mergeRecs, canonical, ledger, statement, lineSum, num, threadState };
+if(typeof module !== 'undefined') module.exports = { calc, parseSpeech, bestSpeech, numberRuns, norm, mergeRecs, canonical, ledger, statement, lineSum, num, threadState };

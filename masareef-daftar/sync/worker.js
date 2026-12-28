@@ -112,6 +112,16 @@ export class SyncRoom {
     return J(200, { ok: true, seq });
   }
 
+  /* عدّاد التسجيلات الصوتية باليوم. doc: لازم يكون الدفتر موجود على السيرفر */
+  async voice(b) {
+    const s = this.ctx.storage, day = new Date().toISOString().slice(0, 10), v = await s.get('voice');
+    if(b.doc) { const d = await this.read(); if(!d || d.deleted) return J(404, { error: 'not_found' }); }
+    const n = v && v.day === day ? v.n : 0;
+    if(n >= b.max) return J(429, { error: 'voice_limit' });
+    await s.put('voice', { day, n: n + 1 });
+    return J(200, { ok: true });
+  }
+
   /* لوحة تنبيه لكل دفتر: آخر رقم رسالة من كل زبون، حتى يسأل الجهاز سؤال واحد بدل ما يسأل عن كل زبون */
   async hub(b) {
     const s = this.ctx.storage;
@@ -184,6 +194,7 @@ export class SyncRoom {
     const request = input instanceof Request ? input : new Request(input, init);
     const url = new URL(request.url);
     if(url.pathname === '/link') return this.ctx.blockConcurrencyWhile(async () => this.link(await request.json(), url.searchParams.get('id')));
+    if(url.pathname === '/voice') return this.ctx.blockConcurrencyWhile(async () => this.voice(await request.json()));
     if(url.pathname === '/hub') return request.method === 'POST' ? this.hub(await request.json()) : this.hub(null);
     if(url.pathname === '/acct') return this.ctx.blockConcurrencyWhile(async () => this.account(await request.json()));
     if(url.pathname !== '/doc') return J(404, { error: 'not_found' });
@@ -294,6 +305,31 @@ async function handleLink(request, env) {
   } catch (e) { console.error('link error:', (e && e.message) || e); return J(500, { error: 'internal' }); }
 }
 
+/* الصوت إلى نص: Whisper على Workers AI. بس لدفتر موجود، وبحد يومي للدفتر وللتطبيق كله (الاستعمال على حساب صاحب التطبيق).
+   المقطع ما بينحفظ، ونصه بيرجع للجهاز بس. */
+export const VOICE_BYTES = 900000, VOICE_LEDGER = 200, VOICE_TOTAL = 1000;
+const VOICE_PROMPT = 'دفتر محل بالليرة السورية: سجّل دين، اشطب من حساب، دفعة، بعت، اشتريت، كيلو رز، ألفين ليرة، خمسة آلاف.';
+async function handleVoice(request, env) {
+  const m = new URL(request.url).pathname.match(/^\/api\/voice\/([^/]+)$/);
+  if(!m || !ID_RE.test(m[1])) return J(400, { error: 'bad_id' });
+  if(request.method !== 'POST') return J(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+  if(!env.AI) return J(503, { error: 'unavailable' });
+  if(!ipAllowed(request.headers.get('CF-Connecting-IP') || 'unknown')) return J(429, { error: 'rate_limited' }, { 'retry-after': '60' });
+  if(Number(request.headers.get('content-length')) > VOICE_BYTES) return J(413, { error: 'too_large' });
+  try {
+    const u = new Uint8Array(await request.arrayBuffer());
+    if(u.length > VOICE_BYTES) return J(413, { error: 'too_large' });
+    if(u.length < 200) return J(400, { error: 'bad_request' });
+    for(const [room, b] of [[m[1], { doc: true, max: VOICE_LEDGER }], ['voice:total', { max: VOICE_TOTAL }]]) {
+      const r = await roomStub(env, room).fetch('https://room.internal/voice', { method: 'POST', body: JSON.stringify(b) });
+      if(!r.ok) return r;
+    }
+    let s = ''; for(let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192));
+    const out = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(s), task: 'transcribe', language: 'ar', vad_filter: true, initial_prompt: VOICE_PROMPT });
+    return J(200, { text: String(out && out.text || '').trim().slice(0, 1000) });
+  } catch (e) { console.error('voice error:', (e && e.message) || e); return J(502, { error: 'voice_failed' }); }
+}
+
 const ACCT_FIELDS = { register: ['auth','owner','wrapped'], login: ['auth'], password: ['auth','owner','wrapped'], delete: ['owner'] };
 async function handleAccount(request, env) {
   const m = new URL(request.url).pathname.match(/^\/api\/account\/([^/]+)$/);
@@ -321,6 +357,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if(url.pathname.startsWith('/api/link/') || url.pathname.startsWith('/api/hub/')) return handleLink(request, env);
+    if(url.pathname.startsWith('/api/voice/')) return handleVoice(request, env);
     if(url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
     if(url.pathname.startsWith('/api/')) {
       return url.pathname.startsWith('/api/sync') ? handleSync(request, env) : J(404, { error: 'not_found' });
