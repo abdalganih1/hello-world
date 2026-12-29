@@ -1,0 +1,16 @@
+// Writes ../webapp/circuit3d.js (viewer), ../webapp/parts/*.webp (pictures) and ../webapp/circuit-parts.js (their sizes and pin positions)
+import { createRequire } from 'module'; import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), web = path.join(here, '../webapp'), lib = process.env.LIB3D, { build } = createRequire(lib + '/')('esbuild'), { chromium } = createRequire('/opt/')(process.env.PW || 'playwright'), LAYOUT = createRequire(import.meta.url)('../webapp/circuit-layout.js');
+const common = { bundle: true, nodePaths: [lib + '/node_modules'], logLevel: 'error', minify: true };
+await build({ ...common, entryPoints: [path.join(here, 'viewer.js')], format: 'esm', outfile: path.join(web, 'circuit3d.js'), legalComments: 'eof' });
+const js = await build({ ...common, stdin: { contents: "import * as I from './index.js'; import * as S from './stage.js'; window.I=I; window.S=S;", resolveDir: here }, write: false, format: 'iife' });
+const shots = {}; for (const a of Object.values(LAYOUT.at)) { const k = a.opts || a.model; shots[k] = { model: a.model, opt: a.opts, px: Math.round(Math.max(a.img[2], a.img[3]) * 2.1) }; }
+const STATES = { nodemcu: [['', { on: false }], ['-on', { on: true }]], relay: [['', {}], ['-on', { ch1: true, ch2: true }]], iron: [['', { on: false }], ['-on', { on: true }]], led: [['', { on: false }], ['-on', { on: true }]], phone: [['', { on: false }], ['-on', { on: true }]], fan: [['', 'body'], ['-rotor', 'rotor']] };
+const list = Object.entries(shots).flatMap(([k, v]) => (STATES[v.model] || [['', null]]).map(([suf, st]) => ({ k, suf, st, ...v }))), dir = path.join(web, 'parts'), meta = {}; fs.mkdirSync(dir, { recursive: true });
+const work = async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', (e) => console.log('ERROR', e.message)); await p.setContent('<canvas id=c></canvas>'); await p.addScriptTag({ content: js.outputFiles[0].text });
+  for (let q; (q = list.shift());) { const r = await p.evaluate((q) => { const s = (window.st ??= S.studio(document.getElementById('c'), 1)), P = I.PARTS[q.model], part = P.build(I.OPTS[q.opt] || {}); if (typeof q.st === 'object' && q.st) part.set?.(q.st);
+      if (typeof q.st === 'string') { const rot = part.group.getObjectByName('rotor'), keep = new Set(); rot.traverse((o) => keep.add(o)); part.group.traverse((o) => { if (o.isMesh && keep.has(o) !== (q.st === 'rotor')) o.layers.set(5); }); }
+      const i = S.still(s, part, P.view, q.px); i.url = document.getElementById('c').toDataURL('image/webp', 0.9); s.scene.remove(part.group); return i; }, q);
+    fs.writeFileSync(path.join(dir, q.k + q.suf + '.webp'), Buffer.from(r.url.split(',')[1], 'base64')); if (!q.suf) meta[q.k] = { w: r.w, h: r.h, pins: r.pins }; } await b.close(); };
+await Promise.all([work(), work(), work()]);
+fs.writeFileSync(path.join(web, 'circuit-parts.js'), '// written by models3d/bundle.mjs: size (mm) of each picture and where its pins are (0..1)\nconst SPRITES = ' + JSON.stringify(Object.fromEntries(Object.keys(shots).map((k) => [k, meta[k]]))) + ';\n');

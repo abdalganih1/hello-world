@@ -84,10 +84,13 @@ Tested in headless Chromium with a fake microphone and a mocked Worker. Not test
 The Worker is unchanged and still serves its own older dashboard at `/`.
 
 ## 6c. Circuit page `/circuit`
-`circuit.html/.css/.js`, `circuit-data.js` (parts, pins, wires, texts: edit here), `circuit-layout.js` (positions + automatic wire router), `circuit-art.js` (drawings and inside views).
+`circuit.html/.css/.js`, `circuit-data.js` (parts, pins, wires, texts: edit here), `circuit-layout.js` (positions + automatic wire router), `circuit-art.js` (the "how it works" drawings).
 Read only; polls `/api/status` every 3 s. Pins match the firmware. `node tests/circuit_check.js` checks that every wire is routed pin to pin, over no part.
 To add the recommended fuses later: add the part and its wires to the data, one position line to the layout (`fuse` / `thermal` drawings exist), and remove the heater `note`.
 Deployed. Confirmed by the owner: JD-VCC jumper removed (VCC on 3V3, JD-VCC on the 5V buck output), 220 ohm resistors on 3V3, 12V 3A adapter. The buzzer + is on 5V as built (drawn that way, with a warning recommending 3V3).
+Update: the relays switch the NEGATIVE side: 12V goes from the switch straight to heater + and fan +; GND goes to COM1/COM2; NO1/NO2 go to heater - / fan -. The heater is a 24V soldering-iron head run on 12V. The adapter plugs into a female DC jack (own part `jack`).
+The part pictures and the 3D views come from `models3d/` (three.js, one file per part, all procedural). Rebuild with `node models3d/bundle.mjs` (see `models3d/README.md`): writes `webapp/circuit3d.js`, `webapp/parts/*.webp`, `webapp/circuit-parts.js`. After a rebuild raise the `?v=` numbers in `circuit.html` / `circuit.js`. The 3D file loads only when a part is opened; without WebGL the picture stays.
+Board layouts (relay, buck, small parts on the NodeMCU) are typical ones, not traced from the owner's boards.
 
 ## 7. Open items / next steps
 - Real-phone test of mic recording (play video on phone A, record on phone B, ≥10 s, close, loud). If wrong: get the saved recording and tune.
