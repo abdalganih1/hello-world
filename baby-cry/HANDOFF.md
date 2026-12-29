@@ -77,6 +77,12 @@ Cache-busting versions to bump on change: `index.html` loads `known.js?v=6`, `ap
   (wrangler was installed in the session scratchpad; Cloudflare auth comes from the environment).
 - After `python src/known_clips.py`, run `python src/eval_known.py` so taus/lock are calibrated in the JSON.
 
+## 6b. Unified site (2026-12-29)
+The owner asked for one link: incubator dashboard + 24 h listening on the home screen, test tools under Settings.
+`index.html` + `app.css` (UI), `home.js` (listener, incubator API, screen), `app.js` (model loading + test tools), `mic-worklet.js`.
+Tested in headless Chromium with a fake microphone and a mocked Worker. Not tested: a real phone, a real board, a real `USER_KEY`, a full 24 h run.
+The Worker is unchanged and still serves its own older dashboard at `/`.
+
 ## 7. Open items / next steps
 - Real-phone test of mic recording (play video on phone A, record on phone B, ≥10 s, close, loud). If wrong: get the saved recording and tune.
 - Optional: mic matching for <5 s recordings is weak in far/noisy conditions (honest limitation, shown as "general model").

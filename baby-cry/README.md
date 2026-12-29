@@ -22,9 +22,14 @@ from the 3 reference videos (`data/known_clips/segments.csv`) and returns the la
 This is recognition of the same recording, not generalisation. See `reports/05_known_clips.md`.
 Add a new reference video: put it in `data/known_clips/`, add its rows to `segments.csv`, run `python src/known_clips.py && python src/eval_known.py`.
 
-## Web app (`webapp/`)
-- Record from the microphone (up to 30 s) or upload any audio/video file (e.g. a YouTube clip you downloaded).
-- **Live mode:** the uploaded video/recording plays in the page and the label, bars, cry meter and a coloured timeline update in real time with the playback (tap the timeline to seek).
+## Web app (`webapp/`): one link for the whole incubator
+- **Home screen:** what the microphone hears right now, temperature / humidity / target / heater / fan, mute, and today's cries by hour.
+- **Always-on listening (`home.js`):** one device stays next to the incubator, on its charger, with the page open. Every 2 s the last 5 s go through the model; two windows in a row above the threshold count as a cry, and the last 12 s are checked against the known recordings. The board is told through the Worker (`POST /api/cmd`). Browsers stop the microphone when the screen locks or another app is opened.
+- The **reason** is shown only for a known recording; any other cry is shown as "بكاء".
+- Sensitivity (single windows on ESC-50, 40 cries / 1960 other sounds): high 0.03 = 97% caught, 18 false; medium 0.05 = 95%, 11 false; low 0.15 = 82%, 3 false.
+- `model.onnx` has a third output `tags` (527 AudioSet classes), used for the "سامع: …" line (dog, knock, speech…). Added after `export_web.py` as an Identity on the sigmoid output.
+- Other phones only view and control; they do not download the model. The control key is typed once per device, or passed after `#k=` in the copied link.
+- **Settings > test tools:** record, upload with live playback analysis, test log, Gemini.
 - Runs `model.onnx` (24 MB) in the browser via onnxruntime-web. **No audio leaves the phone.**
 - 🧪 **Test log:** pick the "true reason" stated by the expert in the video, analyse, and the app keeps a running score. You can export it as CSV.
   This is how to run the plan's external YouTube test (downloading YouTube from the cloud machine was blocked).

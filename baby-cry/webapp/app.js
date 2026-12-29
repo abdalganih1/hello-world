@@ -2,10 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const SR = 32000, WIN = 5 * SR, HOP = 2.5 * SR;
 let cfg, session, busy = false;
-ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;   // self-hosted (same origin) — Safari-safe
-ort.env.wasm.numThreads = 1;
-ort.env.wasm.proxy = false;
-const MODEL_URL = 'model.onnx?v=1';
+const MODEL_URL = 'model.onnx?v=2';
 const MB = (n) => (n / 1048576).toFixed(1);
 
 function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
@@ -34,7 +31,7 @@ async function getModelBytes(url, onProgress) {
   for (let k = 0; k < 3; k++) {
     try {
       const bytes = await xhrGet(url + (k ? '&r=' + k : ''), onProgress);
-      try { const c = await withTimeout(caches.open('cry-model-v2'), 3000); withTimeout(c.put(url, new Response(bytes.slice(0))), 20000).catch(() => {}); } catch {}
+      try { const c = await withTimeout(caches.open('cry-model-v2'), 3000); withTimeout(c.put(url, new Response(bytes.slice(0))).then(() => c.keys()).then((ks) => ks.forEach((k) => { if (!k.url.endsWith(url)) c.delete(k); })), 20000).catch(() => {}); } catch {}
       return bytes;
     } catch (e) { err = e; status(`إعادة محاولة التنزيل (${k + 2}/3)…`, 0); await new Promise((r) => setTimeout(r, 1000 * (k + 1))); }
   }
@@ -50,34 +47,47 @@ function status(t, p) {
   $('status').textContent = t;
   $('prog').style.display = p == null ? 'none' : 'block';
   if (p != null) $('prog').firstElementChild.style.width = Math.round(p * 100) + '%';
+  if (!session && window.Home) Home.loading(t, p);
 }
 
-async function init() {
-  let step = 'الإعدادات';
-  try {
-    if (typeof ort === 'undefined') { step = 'مكتبة التحليل'; throw new Error('ما تحمّلت ملفات المكتبة'); }
-    if (typeof WebAssembly !== 'object') { step = 'المتصفح'; throw new Error('المتصفح ما بيدعم WebAssembly — حدّث iOS/المتصفح'); }
-    cfg = await (await fetch('config.json?v=2', { cache: 'no-cache' })).json();
-    $('ver').textContent = `النموذج: ${cfg.model_name} · ${cfg.version}`;
-    for (const c of cfg.classes) { const o = document.createElement('option'); o.value = c; o.textContent = cfg.ar[c]; $('truth').appendChild(o); }
-    step = 'تنزيل النموذج (24MB)';
-    status('جاري تنزيل النموذج (24MB، مرة وحدة بس)…', 0);
-    const bytes = await getModelBytes(MODEL_URL, (got, tot) => status(tot ? `جاري تنزيل النموذج… ${Math.round(100 * got / tot)}% (${MB(got)}/${MB(tot)}MB)` : `جاري تنزيل النموذج… ${MB(got)}MB`, tot ? got / tot : null));
-    step = 'مكتبة الأصوات المعروفة'; Known.load().catch((e) => console.warn('known clips', e));
-    step = 'تشغيل محرك التحليل';
-    status('جاري تجهيز محرك التحليل…', 1);
-    session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-    status('جاهز. سجّل بكاء أو اختار ملف (يوتيوب منزّل، تسجيل، …).');
-  } catch (e) {
-    console.error(e);
-    status(`تعذّر التحميل بمرحلة «${step}»: ${e && e.message ? e.message : e}. جرّب تحدّث الصفحة على واي فاي، ولو بقيت المشكلة ابعتلي هالرسالة مع نوع الموبايل وإصدار iOS/أندرويد.`);
-    const b = document.createElement('button'); b.className = 'ghost'; b.style.marginTop = '8px'; b.textContent = '🔄 إعادة المحاولة'; b.onclick = () => location.reload();
-    $('status').after(b);
-  }
+async function boot() {      // light start: a phone that only views the incubator never downloads the model
+  cfg = await (await fetch('config.json?v=2', { cache: 'no-cache' })).json();
+  $('ver').textContent = `النموذج: ${cfg.model_name} · ${cfg.version}`;
+  for (const c of cfg.classes) { const o = document.createElement('option'); o.value = c; o.textContent = cfg.ar[c]; $('truth').appendChild(o); }
   $('gkey').value = store.get('gkey', '');
   $('gkey').addEventListener('change', () => store.set('gkey', $('gkey').value.trim()));
   renderLog();
 }
+let modelP = null;
+function ensureModel() {
+  if (session) return Promise.resolve(session);
+  if (modelP) return modelP;
+  modelP = (async () => {
+    let step = 'مكتبة التحليل';
+    try {
+      if (typeof WebAssembly !== 'object') throw new Error('المتصفح ما بيدعم WebAssembly، حدّث المتصفح');
+      if (typeof ort === 'undefined') await new Promise((res, rej) => { const e = document.createElement('script'); e.src = 'ort/ort.wasm.min.js?v=1.20.1'; e.onload = res; e.onerror = () => { e.remove(); rej(new Error('ما تحمّلت ملفات المكتبة')); }; document.head.append(e); });
+      ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;   // self-hosted (same origin), Safari-safe
+      ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
+      step = 'تنزيل النموذج';
+      status('جاري تنزيل النموذج (24MB، مرة وحدة بس)…', 0);
+      const bytes = await getModelBytes(MODEL_URL, (got, tot) => status(tot ? `جاري تنزيل النموذج ${Math.round(100 * got / tot)}%` : `جاري تنزيل النموذج ${MB(got)}MB`, tot ? got / tot : null));
+      step = 'تشغيل التحليل'; status('جاري تجهيز التحليل…', 1);
+      const s = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      session = s; status('جاهز.');
+      if (window.Home) Home.loading('', null);
+      return s;
+    } catch (e) {
+      console.error(e); modelP = null;
+      const m = `ما اكتمل التحميل (${step}): ${e && e.message ? e.message : e}. تأكد من الإنترنت وجرّب مرة تانية.`;
+      status(m); throw new Error(m);
+    }
+  })();
+  return modelP;
+}
+// one inference at a time: the listener and the test tools share the session
+let runQ = Promise.resolve();
+function runModel(w) { const p = runQ.then(() => session.run({ wav: new ort.Tensor('float32', w, [1, WIN]) })); runQ = p.catch(() => {}); return p; }
 
 async function decodeToMono(arrayBuffer) {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -153,7 +163,8 @@ function setupPlayer(file, kind) {
 }
 
 async function analyse(arrayBuffer, sourceName, file, kind) {
-  if (busy || !session) return; busy = true;
+  if (busy) return; busy = true;
+  try { await ensureModel(); await Known.load(); } catch (e) { busy = false; return; }
   $('result').classList.add('hidden');
   const player = file ? setupPlayer(file, kind) : null;
   live = { player, dur: 0, model: [], known: { wins: [], n: 0, prog: 0, done: false }, modelProg: 0, dirty: true, segs: [] };
@@ -170,7 +181,7 @@ async function analyse(arrayBuffer, sourceName, file, kind) {
     const ws = windows(yy); const res = [];
     for (let i = 0; i < ws.length; i++) {
       const w = rmsNormalize(Float32Array.from(ws[i].w));
-      const out = await session.run({ wav: new ort.Tensor('float32', w, [1, WIN]) });
+      const out = await runModel(w);
       const r = { t: ws[i].t, len: ws[i].len, cry: out.cry.data[0], probs: Array.from(out.probs.data) };
       res.push(r); live.model.push(r); live.modelProg = (i + 1) / ws.length; live.dirty = true;
       status(`جاري التحليل… النموذج ${Math.round(100 * live.modelProg)}% · المطابقة ${Math.round(100 * live.known.prog)}%`, (live.modelProg + live.known.prog) / 2);
@@ -183,7 +194,6 @@ async function analyse(arrayBuffer, sourceName, file, kind) {
     const known = { matched: segs.length > 0, segments: segs, refs: [...new Set(hits.map((w) => w.ref))].map((id) => ({ id, source: Known.sourceOf(id) })),
                     maxNcc: Math.max(0, ...live.known.wins.map((w) => w.ncc)), tau: (live.known.wins[0] || {}).tau || 0 };
     show(res, yy, sourceName, known);
-    { const m = incFromResult(res, known); if (m) incSend(m[0], m[1]); }
     status(`تم. مدة المقطع ${(yy.length / SR).toFixed(1)} ثانية — شغّل المقطع لتشوف التحليل لحظة بلحظة.`);
   } catch (e) {
     console.error(e); status('ما قدرت حلّل الملف: ' + (e.message || e) + ' — جرّب صيغة mp3/m4a/wav.');
@@ -228,7 +238,7 @@ function renderLive(t) {
   const dur = live.dur || (live.player && live.player.duration) || 1;
   $('nowTime').textContent = `${t.toFixed(1)} / ${dur.toFixed(1)} s`;
   const st = stateAt(t);
-  if (live.player && !live.player.paused) { const m = incFromState(st); if (m) incSend(m[0], m[1]); }
+  if (live.player && !live.player.paused) Home.fromTest(st);
   const setBar = (c, v, txt) => { const r = $('lb_' + c); if (!r) return; r.querySelector('i').style.width = (100 * v).toFixed(1) + '%'; r.querySelector('.v').textContent = txt; r.classList.toggle('on', v > 0 && txt !== '–'); };
   const cryv = st.model ? st.model.cry : 0;
   $('cryBar').style.width = Math.min(100, 100 * Math.min(1, cryv / Math.max(cfg.cry_threshold * 10, 0.1))).toFixed(0) + '%';
@@ -351,14 +361,14 @@ $('recBtn').onclick = async () => {
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop()); clearInterval(recTimer);
-      $('recBtn').className = 'primary'; $('recBtn').textContent = '🎙️ سجّل من المايك'; rec = null;
+      $('recBtn').className = 'primary'; $('recBtn').textContent = 'سجّل مقطع'; rec = null;
       const blob = new Blob(chunks, { type: chunks[0] && chunks[0].type });
       const dl = $('recDl'); if (dl) { if (dl.href) URL.revokeObjectURL(dl.href); dl.href = URL.createObjectURL(blob); dl.download = 'mic-recording.' + ((blob.type || '').includes('mp4') ? 'm4a' : 'webm'); dl.classList.remove('hidden'); }
       analyse(await blob.arrayBuffer(), 'تسجيل مايك', blob, 'audio');
     };
     rec.start(); let s = 0;
-    $('recBtn').className = 'rec'; $('recBtn').textContent = '⏹️ وقّف (0 ث)';
-    recTimer = setInterval(() => { s++; $('recBtn').textContent = `⏹️ وقّف (${s} ث)`; if (s >= 30) rec && rec.stop(); }, 1000);
+    $('recBtn').className = 'rec'; $('recBtn').textContent = 'وقّف (0 ث)';
+    recTimer = setInterval(() => { s++; $('recBtn').textContent = `وقّف (${s} ث)`; if (s >= 30) rec && rec.stop(); }, 1000);
   } catch (e) { status('ما في صلاحية للمايك: ' + e.message); }
 };
 
@@ -394,7 +404,6 @@ async function geminiDecision(key, y, segs) {
   } catch (e) { box.innerHTML = `<div class="small">Gemini Decision 1: فشل الطلب — ${esc(e.message || e)}</div>`; }
 }
 
-init();
 
 // timeline click / drag -> seek
 (() => {
@@ -402,58 +411,4 @@ init();
   const seek = (e) => { if (!live || !live.player) return; const r = tl.getBoundingClientRect(); const x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width; live.player.currentTime = Math.max(0, Math.min(1, x)) * (live.dur || live.player.duration || 0); live.dirty = true; };
   tl.addEventListener('pointerdown', (e) => { seek(e); tl.setPointerCapture && tl.setPointerCapture(e.pointerId); tl.onpointermove = seek; });
   tl.addEventListener('pointerup', () => { tl.onpointermove = null; });
-})();
-
-
-// ---------------- link with the smart incubator (Cloudflare Worker -> ESP8266) ----------------
-const INC_DEFAULT = 'https://incubator.abdalganih1.workers.dev';
-const INC_SHORT = { hungry: 'جوع', tired: 'نعاس', burping: 'تجشؤ', belly_pain: 'مغص', discomfort: 'انزعاج' };   // short: the board keeps 40 bytes
-const inc = { last: '', lastAt: 0, anyAt: 0 };
-const incUrl = () => (store.get('incUrl', '') || INC_DEFAULT).replace(/\/+$/, '');
-function incStatus(t, bad) { const e = $('incSt'); if (e) { e.textContent = t; e.style.color = bad ? '#c0392b' : ''; } }
-async function incSend(type, conf, force) {
-  if (!force && !store.get('incOn', false)) return;
-  const key = store.get('incKey', ''); if (!key) { incStatus('حط مفتاح الاستخدام لتنبعت النتائج للحاضنة.', true); return; }
-  const now = Date.now();
-  if (!force && ((type === inc.last && now - inc.lastAt < 10000) || now - inc.anyAt < 3000)) return;
-  inc.last = type; inc.lastAt = inc.anyAt = now;
-  try {
-    const r = await fetch(incUrl() + '/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': key },
-      body: JSON.stringify({ cry: { type, confidence: Math.max(0, Math.min(1, +conf || 0)) } }) });
-    if (r.status === 401) incStatus('المفتاح غلط (USER_KEY).', true);
-    else if (!r.ok) incStatus('السيرفر رجّع خطأ ' + r.status, true);
-    else incStatus(`انبعت للحاضنة: ${type} · ${new Date().toLocaleTimeString('ar')} (بيوصل للبورد خلال ~4 ثواني)`);
-  } catch (e) { incStatus('ما قدرت أوصل لسيرفر الحاضنة.', true); }
-}
-// what to send for the current moment of playback, and for a finished analysis
-function incFromState(st) {
-  if (st.known) return [INC_SHORT[st.known.label] || st.known.label, st.known.ncc];
-  if (st.model && st.model.cry >= cfg.cry_threshold) return ['بكاء', Math.min(1, st.model.cry)];
-  return null;
-}
-function incFromResult(res, known) {
-  if (known && known.matched && known.segments.length) {
-    const d = {}; for (const g of known.segments) d[g.label] = (d[g.label] || 0) + g.end - g.start;
-    const lab = Object.keys(d).sort((a, b) => d[b] - d[a])[0];
-    return [INC_SHORT[lab], Math.max(...known.segments.filter((g) => g.label === lab).map((g) => g.ncc))];
-  }
-  const mx = Math.max(0, ...res.map((r) => r.cry));
-  return mx >= cfg.cry_threshold ? ['بكاء', Math.min(1, mx)] : null;
-}
-(() => {
-  if (!$('incUrl')) return;
-  $('incUrl').value = store.get('incUrl', '') || INC_DEFAULT; $('incKey').value = store.get('incKey', ''); $('incOn').checked = store.get('incOn', false);
-  $('incOpen').href = incUrl();
-  $('incUrl').addEventListener('change', () => { store.set('incUrl', $('incUrl').value.trim()); $('incOpen').href = incUrl(); });
-  $('incKey').addEventListener('change', () => store.set('incKey', $('incKey').value.trim()));
-  $('incOn').addEventListener('change', () => store.set('incOn', $('incOn').checked));
-  $('incTest').onclick = async () => {
-    store.set('incUrl', $('incUrl').value.trim()); store.set('incKey', $('incKey').value.trim());
-    try {
-      const s = await (await fetch(incUrl() + '/api/status')).json();
-      const dev = !s.status ? 'السيرفر شغّال، بس البورد لسا ما بعت بيانات.' : (s.online ? `البورد متصل · الحرارة ${s.status.temp ?? '--'}°C` : `البورد غير متصل (آخر تحديث قبل ${s.age_s} ث)`);
-      incStatus(dev);
-      if ($('incKey').value.trim()) await incSend('تجربة', 1, true);
-    } catch (e) { incStatus('ما قدرت أوصل لسيرفر الحاضنة. تأكد من الرابط.', true); }
-  };
 })();
