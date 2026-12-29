@@ -19,7 +19,7 @@
   // rendered picture of the part, its leads to the pins on the edge of the box, and a tag per pin
   function picture(p, a) {
     const key = a.opts || a.model, m = SPRITES[key]; if (!m) return plain(p, a); const [bx, by, bw, bh] = a.img, k = Math.min(bw / m.w, bh / m.h), w = m.w * k, h = m.h * k, x = bx + (bw - w) / 2, y = by + (bh - h) / 2;
-    const im = (suf, cls = '', e = '') => `<image href="parts/${key}${suf}.webp?v=2" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${cls && ` class="${cls}"`} ${e}/>`;
+    const im = (suf, cls = '', e = '') => `<image href="parts/${key}${suf}.webp?v=3" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${cls && ` class="${cls}"`} ${e}/>`;
     const net = (n) => { const q = CIRCUIT.wires.find((v) => v.from === p.id + '.' + n || v.to === p.id + '.' + n); return q ? CIRCUIT.nets[q.net] : null; };
     let leads = '', tags = '';
     for (const n of p.pins) { const [dx, dy] = a.pins[n], c = net(n), s = m.pins[n], side = dx === 0 ? 0 : dx === a.w ? 1 : 2, txt = n === '-' ? '−' : n.replace(/(IN|OUT)-$/, '$1−'), tw = Math.max(26, txt.length * 14 + 10), tx = side === 0 ? 5 : side === 1 ? a.w - tw - 5 : dx - tw / 2, ty = side === 2 ? dy - 40 : dy - 14;
@@ -75,12 +75,14 @@
   new ResizeObserver(() => { if (cur && part[cur]) focusPart(cur, true); else if (!cur) go(zoneBox(tab), true); }).observe($('stage'));
 
   // ---------- open / close (the address holds what is open, so Back closes it) ----------
+  // opened inside the dashboard (home.js keeps this page ready in a frame): no reload when switching, polling only while shown
+  const host = window.parent !== window && window.parent.circuitHost || null; let shown = !host; const idle = () => document.hidden || !shown;
   let cur = null, pushed = false, tour = -1, back = null;
   const valid = (id) => part[id] || CIRCUIT.wires.some((w) => w.id === id);
   function open(id) { if (id === cur) return; if (!cur) back = document.activeElement; if (location.hash.length > 1) history.replaceState(null, '', '#' + id); else { history.pushState(null, '', '#' + id); pushed = true; } sync(); }
   function close() { if (!cur) return; if (pushed) history.back(); else { history.replaceState(null, '', location.pathname + location.search); sync(); } }
   function sync() {
-    const id = decodeURIComponent(location.hash.slice(1)), next = valid(id) ? id : null; if (next === cur) return; cur = next;
+    const id = decodeURIComponent(location.hash.slice(1)), next = valid(id) ? id : null; if (next === cur) return; cur = next; if (host) host.hash(cur ? '#' + cur : '');
     if (!cur) { pushed = false; tour = -1; drop3(); dropLab(); }
     document.body.classList.toggle('open', !!cur); $('info').hidden = !cur; mark();
     if (cur) { if (tour >= 0 && TOUR[tour] !== cur) tour = -1; part[cur] ? partPanel(part[cur]) : wirePanel(CIRCUIT.wires.find((w) => w.id === cur)); $('info').scrollTop = 0; $('iName').focus({ preventScroll: true }); if (part[cur]) focusPart(cur); else focusWire(cur); scrollTo(0, 0); }
@@ -119,7 +121,7 @@
     const kind = INSIDE[p.id] || INSIDE[at[p.id].model], tall = p.id === 'mcu', lab = LAB[p.id], T0 = p.id === 'relay' ? null : TRY[p.id];
     const rows = p.pins.flatMap((n) => { const ws = CIRCUIT.wires.filter((w) => w.from === p.id + '.' + n || w.to === p.id + '.' + n); return ws.length ? ws.map((w) => { const o = w.from === p.id + '.' + n ? w.to : w.from; return `<tr><td><bdi dir="ltr">${esc(n)}</bdi></td><td>${goBtn(pid(o), part[pid(o)].name + ' · ' + pin(o)).replace('data-go', `data-wire="${w.id}" data-go`)}</td><td>${netTag(w.net)}</td></tr>`; }) : [`<tr><td><bdi dir="ltr">${esc(n)}</bdi></td><td colspan="2" style="height:44px">غير مستعمل</td></tr>`]; })
       .concat(linksOf(p.id).map((l) => { const o = l.from === p.id ? l.to : l.from; return `<tr><td>لاسلكي</td><td>${goBtn(o, part[o].name)}</td><td>${netTag(l.net)}</td></tr>`; }));
-    $('iBody').innerHTML = `<div class="view v3"><canvas id="c3" aria-label="مجسم ثلاثي الأبعاد: ${esc(p.name)}" role="img"></canvas><img id="s3" src="parts/${at[p.id].opts || at[p.id].model}.webp?v=2" alt=""><p id="m3">جارٍ تحميل المجسم…</p></div><div class="try"><button id="apart" aria-pressed="false" disabled>فكّك القطعة</button></div>` + (lab ? sec(lab.title, '<div id="lab"></div>') : '') + sec('كيف تعمل من الداخل', '') + `<div class="view"><svg id="inside" viewBox="0 0 340 ${tall ? 400 : 210}" role="img" aria-label="${esc(p.inside)}">${kind(p, CIRCUIT.wires, (r) => (pid(r) === 'relay' ? 'الريليه ' + pin(r) : at[pid(r)].label))}</svg></div>` +
+    $('iBody').innerHTML = `<div class="view v3"><canvas id="c3" aria-label="مجسم ثلاثي الأبعاد: ${esc(p.name)}" role="img"></canvas><img id="s3" src="parts/${at[p.id].opts || at[p.id].model}.webp?v=3" alt=""><p id="m3">جارٍ تحميل المجسم…</p></div><div class="try"><button id="apart" aria-pressed="false" disabled>فكّك القطعة</button></div>` + (lab ? sec(lab.title, '<div id="lab"></div>') : '') + sec('كيف تعمل من الداخل', '') + `<div class="view"><svg id="inside" viewBox="0 0 340 ${tall ? 400 : 210}" role="img" aria-label="${esc(p.inside)}">${kind(p, CIRCUIT.wires, (r) => (pid(r) === 'relay' ? 'الريليه ' + pin(r) : at[pid(r)].label))}</svg></div>` +
       (T0 ? `<div class="try">${p.id === 'led_alarm' ? [['solid', 'ثابت'], ['fast', 'رمش سريع'], ['slow', 'رمش بطيء']].map(([c, n]) => `<button data-try="${c}" aria-pressed="false">${n}</button>`).join('') : `<button data-try="${T0[0]}" aria-pressed="false">${T0[1]}</button>`}</div>` : '') +
       (p.live ? '<p class="now" id="now"></p>' : '') + `<p style="margin-top:10px">${rich(p.inside)}</p>` + (p.note ? `<div class="note">${rich(p.note)}</div>` : '') +
       sec('ما هو ومهمته', para(p.job)) + sec('كيف يعمل', para(p.how)) + sec('أين موصول', `<table><thead><tr><th>رجل القطعة</th><th>يذهب إلى</th><th>نوع الخط</th></tr></thead><tbody>${rows.join('')}</tbody></table>`) + sec('مكانه في الحاضنة', para(p.where)) +
@@ -132,7 +134,7 @@
   async function load3(id) {
     drop3(); want = id; const a = at[id];
     if (!a.model) { $('m3').closest('.v3').remove(); $('apart').parentNode.remove(); return; }
-    try { lib3 ??= import('./circuit3d.js?v=2'); const m = await lib3; if (want !== id || cur !== id || !$('c3')) return; v3 = m.mount($('c3'), a.model, a.opts, { still: calm.matches }); $('s3').remove(); $('m3').textContent = 'اسحب لتدويره'; $('apart').disabled = false; paint(); }
+    try { lib3 ??= import('./circuit3d.js?v=3'); const m = await lib3; if (want !== id || cur !== id || !$('c3')) return; v3 = m.mount($('c3'), a.model, a.opts, { still: calm.matches }); $('s3').remove(); $('m3').textContent = 'اسحب لتدويره'; $('apart').disabled = false; paint(); }
     catch (e) { console.warn(e); lib3 = null; if ($('m3') && cur === id) $('m3').textContent = 'المجسم لا يعمل على هذا المتصفح، وهذه صورته.'; }
   }
   function drop3() { want = null; if (v3) { v3.dispose(); v3 = null; } }
@@ -160,7 +162,7 @@
   let R = null, at0 = 0, reach = true, timer = 0, demoT = 0;
   const demo = () => $('demo').checked;
   const age = () => (R && R.age_s != null ? R.age_s + (Date.now() - at0) / 1000 : null);
-  async function poll() { clearTimeout(timer); if (document.hidden) return; try { const r = await fetch(API + '/api/status', { cache: 'no-store' }); if (!r.ok) throw 0; R = await r.json(); at0 = Date.now(); reach = true; } catch { reach = false; } paint(); clearTimeout(timer); timer = setTimeout(poll, 3000); }
+  async function poll() { clearTimeout(timer); if (idle()) return; try { const r = await fetch(API + '/api/status', { cache: 'no-store' }); if (!r.ok) throw 0; R = await r.json(); at0 = Date.now(); reach = true; } catch { reach = false; } paint(); clearTimeout(timer); timer = setTimeout(poll, 3000); }
   function state() {      // null when nothing current is known
     if (demo()) { const al = $('dAlarm').value, fan = $('dFan').checked, cry = $('dCry').checked; return { online: true, age: 0, temp: al === 'sensor' ? null : al === 'over_temp' ? 38.1 : al === 'low_temp' ? 34.2 : 36.3, hum: al === 'sensor' ? null : 58, setpoint: 36.5, heater: $('dHeater').checked && fan && al !== 'sensor' && al !== 'over_temp', fan, alarm: al, muted: $('dMute').checked, cry: cry ? { type: 'بكاء', confidence: 0.86, ago: ((Date.now() - demoT) / 1000) % 15 } : null, uptime: (Date.now() - demoT) / 1000, rssi: -58 }; }
     if (!R || !R.online || !R.status || age() >= 20) return null; const s = R.status, c = s.cry;
@@ -187,8 +189,9 @@
   }
   for (const i of ['demo', 'dHeater', 'dFan', 'dCry', 'dMute', 'dAlarm']) $(i).onchange = () => { if (i === 'demo' || i === 'dCry') demoT = Date.now(); $('demoCtl').hidden = $('demoBar').hidden = !demo(); document.body.classList.toggle('demo', demo()); paint(); };
   $('demo').checked = false;
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { paint(); poll(); } });
-  setInterval(() => { if (!document.hidden) paint(); }, 1000);
+  document.addEventListener('visibilitychange', () => { if (idle()) clearTimeout(timer); else { paint(); poll(); } });
+  if (host) { document.body.classList.add('off'); window.circuitShow = (on, h) => { shown = on; document.body.classList.toggle('off', !on); if (!on) return clearTimeout(timer); if (h != null && valid(h) && h !== cur) open(h); paint(); poll(); }; document.querySelector('.nav a[href="/"]').onclick = (e) => { e.preventDefault(); host.home(); }; }
+  setInterval(() => { if (!idle()) paint(); }, 1000);
 
   // ---------- start ----------
   showTab(phone.matches ? 'control' : 'all', true);

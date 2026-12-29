@@ -25,9 +25,9 @@ const LAYOUT = (() => {
     led_heat: { model: 'led', opts: 'led_heat', live: [150, 154], label: 'ليد السخان', x: 1530, y: 360, w: 210, h: 165, img: [38, 40, 166, 92], pins: led },
     r_alarm: { model: 'resistor', label: 'مقاومة 220Ω', x: 1290, y: 570, w: 180, h: 105, img: [32, 40, 116, 40], pins: res },
     led_alarm: { model: 'led', opts: 'led_alarm', live: [150, 154], label: 'ليد الإنذار', x: 1530, y: 555, w: 210, h: 165, img: [38, 40, 166, 92], pins: led },
-    btn_menu: { model: 'button', opts: 'btn_menu', label: 'زر MENU', x: 1260, y: 765, w: 150, h: 150, img: [28, 34, 94, 78], pins: btn },
-    btn_minus: { model: 'button', opts: 'btn_minus', label: 'زر الناقص', x: 1425, y: 765, w: 150, h: 150, img: [28, 34, 94, 78], pins: btn },
-    btn_plus: { model: 'button', opts: 'btn_plus', label: 'زر الزائد', x: 1590, y: 765, w: 150, h: 150, img: [28, 34, 94, 78], pins: btn },
+    btn_menu: { model: 'button', label: 'زر MENU', x: 1260, y: 765, w: 150, h: 150, img: [20, 33, 110, 78], pins: btn },
+    btn_minus: { model: 'button', label: 'زر الناقص', x: 1425, y: 765, w: 150, h: 150, img: [20, 33, 110, 78], pins: btn },
+    btn_plus: { model: 'button', label: 'زر الزائد', x: 1590, y: 765, w: 150, h: 150, img: [20, 33, 110, 78], pins: btn },
     cloud: { model: 'cloud', live: [127, 200], label: 'Cloudflare', x: 1845, y: 45, w: 255, h: 210, img: [20, 36, 215, 142], pins: {} },
     phone: { model: 'phone', live: [127, 318], label: 'الموبايل', x: 1845, y: 420, w: 255, h: 330, img: [40, 38, 175, 254], pins: {} },
   };

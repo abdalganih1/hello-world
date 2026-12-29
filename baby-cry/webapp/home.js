@@ -189,7 +189,7 @@ const Home = window.Home = (() => {
     else if (L.on && L.blocked) { mode = 'off'; big = 'الاستماع واقف'; sub = 'المتصفح بدو ضغطة منك ليكمّل.'; }
     else if (L.on) { mode = 'calm'; big = 'هادي'; sub = L.sound ? `سامع: ${L.sound}` : 'عم اسمع. ما في بكاء.'; }
     else { mode = 'off'; big = 'الاستماع مطفي'; sub = 'شغّله على جهاز بيضل جنب الحاضنة وعلى الشاحن.'; }
-    document.body.dataset.mode = mode; set('big', big); set('sub', sub);
+    document.body.dataset.mode = mode; set('cAlert', big + '. افتح لوحة التحكم'); set('big', big); set('sub', sub);
     const b = $('listenBtn'); b.disabled = L.starting;
     b.textContent = L.starting ? (L.prog != null ? `${Math.round(L.prog * 100)}%` : 'لحظة…') : L.on && !L.blocked && !L.err ? 'وقّف الاستماع' : L.on || L.err ? 'كمّل الاستماع' : 'شغّل الاستماع';
     b.classList.toggle('quiet', L.on && !L.blocked);
@@ -251,7 +251,16 @@ const Home = window.Home = (() => {
     $('listenBtn').onclick = () => listen(!(L.on && !L.blocked && !L.err) );
     $('muteBtn').onclick = async () => { if (await cmd({ mute: true })) { H.quiet = now() + 300000; toast('انبعت. بيسكت البازر خلال ثواني.'); } };
     $('minus').onclick = () => nudge(-0.1); $('plus').onclick = () => nudge(0.1);
-    $('toCircuit').onclick = (e) => { if (!L.on) return; e.preventDefault(); sure('الاستماع بيوقف وإنت بصفحة المخطط، وبيرجع لحاله بس ترجع لهون.', 'افتح المخطط', () => { location.href = '/circuit'; }); };
+    // the circuit page lives in a frame next to the dashboard: switching is instant and listening goes on
+    let frame = null, inC = false;
+    const hold = () => { if (frame) return; frame = document.createElement('iframe'); frame.id = 'cFrame'; frame.title = 'مخطط الدارة'; frame.src = '/circuit'; frame.onload = () => { const w = frame.contentWindow; for (const ev of ['pointerdown', 'keydown']) w.addEventListener(ev, () => { touched = now(); $('dim').hidden = true; }, true); if (inC) view(); }; $('cWrap').prepend(frame); };
+    const view = () => { const was = inC; inC = location.pathname.startsWith('/circuit'); if (inC) hold(); $('cWrap').classList.toggle('on', inC); document.documentElement.classList.toggle('inC', inC); for (const m of ['home', 'settings']) if ($(m)) $(m).inert = inC; document.title = inC ? 'مخطط الدارة' : title; const w = frame && frame.contentWindow; if (w && w.circuitShow) w.circuitShow(inC, was || !inC ? null : decodeURIComponent(location.hash.slice(1))); if (was && !inC) $('toCircuit').focus({ preventScroll: true }); };
+    const title = document.title;
+    window.circuitHost = { home: () => { history.pushState(null, '', '/'); view(); }, hash: (h) => { if (inC) history.replaceState(null, '', '/circuit' + h); } };
+    $('toCircuit').onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); history.pushState(null, '', '/circuit'); view(); };
+    $('cAlert').onclick = () => window.circuitHost.home();
+    addEventListener('popstate', view);
+    const warm = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(hold), 1200); if (document.readyState === 'complete') warm(); else addEventListener('load', warm);
     $('keyBtn').onclick = $('keyNoteBtn').onclick = () => askKey();
     $('keyForm').onsubmit = (e) => { e.preventDefault(); const v = $('keyIn').value.trim(); if (!v) return; store.set('incKey', v); store.set('keyBad', false); saved = true; $('keyDlg').close(); draw(); };
     document.querySelectorAll('dialog [data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });

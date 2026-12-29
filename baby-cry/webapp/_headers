@@ -7,3 +7,21 @@
   Content-Type: application/wasm
 /ort/*.mjs
   Content-Type: text/javascript
+/circuit-*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/circuit3d.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/circuit.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/circuit.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/app.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/app.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/home.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/known.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/parts/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000

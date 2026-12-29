@@ -121,3 +121,7 @@ dialog{border:0;border-radius:22px;padding:22px;width:min(92vw,400px);background
 #lab .filebtn{margin:0;color:var(--ink);font-size:16px}
 #lab .card{padding:14px}
 #lab .primary{background:#17606a;color:#fff}
+
+/* the circuit page, kept ready in a frame (home.js) */
+#cWrap{position:fixed;inset:0;z-index:5;visibility:hidden;pointer-events:none;background:#17606a;padding-top:env(safe-area-inset-top)}#cWrap.on{visibility:visible;pointer-events:auto}#cWrap iframe{width:100%;height:100%;border:0;display:block;background:var(--bg,#fff)}.inC{overflow:hidden}
+#cAlert{display:none;position:absolute;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1;background:#c8431f;color:#fff}body[data-mode=cry] #cWrap.on #cAlert,body[data-mode=alarm] #cWrap.on #cAlert{display:block}
