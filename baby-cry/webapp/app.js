@@ -183,6 +183,7 @@ async function analyse(arrayBuffer, sourceName, file, kind) {
     const known = { matched: segs.length > 0, segments: segs, refs: [...new Set(hits.map((w) => w.ref))].map((id) => ({ id, source: Known.sourceOf(id) })),
                     maxNcc: Math.max(0, ...live.known.wins.map((w) => w.ncc)), tau: (live.known.wins[0] || {}).tau || 0 };
     show(res, yy, sourceName, known);
+    { const m = incFromResult(res, known); if (m) incSend(m[0], m[1]); }
     status(`تم. مدة المقطع ${(yy.length / SR).toFixed(1)} ثانية — شغّل المقطع لتشوف التحليل لحظة بلحظة.`);
   } catch (e) {
     console.error(e); status('ما قدرت حلّل الملف: ' + (e.message || e) + ' — جرّب صيغة mp3/m4a/wav.');
@@ -227,6 +228,7 @@ function renderLive(t) {
   const dur = live.dur || (live.player && live.player.duration) || 1;
   $('nowTime').textContent = `${t.toFixed(1)} / ${dur.toFixed(1)} s`;
   const st = stateAt(t);
+  if (live.player && !live.player.paused) { const m = incFromState(st); if (m) incSend(m[0], m[1]); }
   const setBar = (c, v, txt) => { const r = $('lb_' + c); if (!r) return; r.querySelector('i').style.width = (100 * v).toFixed(1) + '%'; r.querySelector('.v').textContent = txt; r.classList.toggle('on', v > 0 && txt !== '–'); };
   const cryv = st.model ? st.model.cry : 0;
   $('cryBar').style.width = Math.min(100, 100 * Math.min(1, cryv / Math.max(cfg.cry_threshold * 10, 0.1))).toFixed(0) + '%';
@@ -400,4 +402,58 @@ init();
   const seek = (e) => { if (!live || !live.player) return; const r = tl.getBoundingClientRect(); const x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width; live.player.currentTime = Math.max(0, Math.min(1, x)) * (live.dur || live.player.duration || 0); live.dirty = true; };
   tl.addEventListener('pointerdown', (e) => { seek(e); tl.setPointerCapture && tl.setPointerCapture(e.pointerId); tl.onpointermove = seek; });
   tl.addEventListener('pointerup', () => { tl.onpointermove = null; });
+})();
+
+
+// ---------------- link with the smart incubator (Cloudflare Worker -> ESP8266) ----------------
+const INC_DEFAULT = 'https://incubator.abdalganih1.workers.dev';
+const INC_SHORT = { hungry: 'جوع', tired: 'نعاس', burping: 'تجشؤ', belly_pain: 'مغص', discomfort: 'انزعاج' };   // short: the board keeps 40 bytes
+const inc = { last: '', lastAt: 0, anyAt: 0 };
+const incUrl = () => (store.get('incUrl', '') || INC_DEFAULT).replace(/\/+$/, '');
+function incStatus(t, bad) { const e = $('incSt'); if (e) { e.textContent = t; e.style.color = bad ? '#c0392b' : ''; } }
+async function incSend(type, conf, force) {
+  if (!force && !store.get('incOn', false)) return;
+  const key = store.get('incKey', ''); if (!key) { incStatus('حط مفتاح الاستخدام لتنبعت النتائج للحاضنة.', true); return; }
+  const now = Date.now();
+  if (!force && ((type === inc.last && now - inc.lastAt < 10000) || now - inc.anyAt < 3000)) return;
+  inc.last = type; inc.lastAt = inc.anyAt = now;
+  try {
+    const r = await fetch(incUrl() + '/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': key },
+      body: JSON.stringify({ cry: { type, confidence: Math.max(0, Math.min(1, +conf || 0)) } }) });
+    if (r.status === 401) incStatus('المفتاح غلط (USER_KEY).', true);
+    else if (!r.ok) incStatus('السيرفر رجّع خطأ ' + r.status, true);
+    else incStatus(`انبعت للحاضنة: ${type} · ${new Date().toLocaleTimeString('ar')} (بيوصل للبورد خلال ~4 ثواني)`);
+  } catch (e) { incStatus('ما قدرت أوصل لسيرفر الحاضنة.', true); }
+}
+// what to send for the current moment of playback, and for a finished analysis
+function incFromState(st) {
+  if (st.known) return [INC_SHORT[st.known.label] || st.known.label, st.known.ncc];
+  if (st.model && st.model.cry >= cfg.cry_threshold) return ['بكاء', Math.min(1, st.model.cry)];
+  return null;
+}
+function incFromResult(res, known) {
+  if (known && known.matched && known.segments.length) {
+    const d = {}; for (const g of known.segments) d[g.label] = (d[g.label] || 0) + g.end - g.start;
+    const lab = Object.keys(d).sort((a, b) => d[b] - d[a])[0];
+    return [INC_SHORT[lab], Math.max(...known.segments.filter((g) => g.label === lab).map((g) => g.ncc))];
+  }
+  const mx = Math.max(0, ...res.map((r) => r.cry));
+  return mx >= cfg.cry_threshold ? ['بكاء', Math.min(1, mx)] : null;
+}
+(() => {
+  if (!$('incUrl')) return;
+  $('incUrl').value = store.get('incUrl', '') || INC_DEFAULT; $('incKey').value = store.get('incKey', ''); $('incOn').checked = store.get('incOn', false);
+  $('incOpen').href = incUrl();
+  $('incUrl').addEventListener('change', () => { store.set('incUrl', $('incUrl').value.trim()); $('incOpen').href = incUrl(); });
+  $('incKey').addEventListener('change', () => store.set('incKey', $('incKey').value.trim()));
+  $('incOn').addEventListener('change', () => store.set('incOn', $('incOn').checked));
+  $('incTest').onclick = async () => {
+    store.set('incUrl', $('incUrl').value.trim()); store.set('incKey', $('incKey').value.trim());
+    try {
+      const s = await (await fetch(incUrl() + '/api/status')).json();
+      const dev = !s.status ? 'السيرفر شغّال، بس البورد لسا ما بعت بيانات.' : (s.online ? `البورد متصل · الحرارة ${s.status.temp ?? '--'}°C` : `البورد غير متصل (آخر تحديث قبل ${s.age_s} ث)`);
+      incStatus(dev);
+      if ($('incKey').value.trim()) await incSend('تجربة', 1, true);
+    } catch (e) { incStatus('ما قدرت أوصل لسيرفر الحاضنة. تأكد من الرابط.', true); }
+  };
 })();

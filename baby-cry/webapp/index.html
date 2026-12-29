@@ -51,7 +51,7 @@ input[type=file]{display:none}
 .timeline i.no{background:var(--bar2)}
 .small{font-size:.8rem;color:var(--mut)}
 details summary{cursor:pointer;font-weight:500}
-select,input[type=text],input[type=password]{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+select,input[type=text],input[type=password],input[type=url]{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:.8rem}
 td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
@@ -75,6 +75,8 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
 #playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);transform:translateX(-1px)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 4px;font-size:.8rem;color:var(--mut)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:600}.chk input{width:20px;height:20px}
+#incCard label[for]{display:block;margin-top:8px}.btnlink{display:inline-flex;align-items:center;text-decoration:none}
 footer{color:var(--mut);font-size:.75rem;text-align:center;margin-top:24px}
 footer a{color:inherit}
 .hidden{display:none}
@@ -143,6 +145,20 @@ footer a{color:inherit}
   </details>
 </section>
 
+<section class="card" id="incCard">
+  <details id="incDet">
+    <summary>🔗 الربط مع الحاضنة</summary>
+    <p class="small">لما يطلع بكاء، التطبيق بيبعت النتيجة للحاضنة (عن طريق سيرفر Cloudflare)، فبتضوي لمبة الإنذار وبيزمّر البازر، وبتطلع النتيجة بلوحة الحاضنة. أثناء تشغيل الفيديو بيبعت كل ما يتغيّر السبب. المفتاح بينحفظ على هالجهاز بس.</p>
+    <label class="chk"><input id="incOn" type="checkbox"> ابعت البكاء للحاضنة تلقائياً</label>
+    <label for="incUrl">رابط الحاضنة</label>
+    <input id="incUrl" type="url" dir="ltr" autocomplete="off" placeholder="https://incubator.abdalganih1.workers.dev">
+    <label for="incKey">مفتاح الاستخدام (USER_KEY)</label>
+    <input id="incKey" type="password" dir="ltr" autocomplete="off">
+    <div class="btns" style="margin-top:10px"><button class="ghost" id="incTest">جرّب الاتصال</button><a id="incOpen" class="ghost btnlink" target="_blank" rel="noopener">افتح لوحة الحاضنة</a></div>
+    <div class="small" id="incSt" style="margin-top:8px"></div>
+  </details>
+</section>
+
 <section class="card">
   <details>
     <summary>⚙️ متقدم: مقارنة مع Gemini Decision 1 (أونلاين)</summary>
@@ -156,6 +172,6 @@ footer a{color:inherit}
 </main>
 <script src="ort/ort.wasm.min.js?v=1.20.1"></script>
 <script src="known.js?v=6"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
