@@ -251,6 +251,7 @@ const Home = window.Home = (() => {
     $('listenBtn').onclick = () => listen(!(L.on && !L.blocked && !L.err) );
     $('muteBtn').onclick = async () => { if (await cmd({ mute: true })) { H.quiet = now() + 300000; toast('انبعت. بيسكت البازر خلال ثواني.'); } };
     $('minus').onclick = () => nudge(-0.1); $('plus').onclick = () => nudge(0.1);
+    $('toCircuit').onclick = (e) => { if (!L.on) return; e.preventDefault(); sure('الاستماع بيوقف وإنت بصفحة المخطط، وبيرجع لحاله بس ترجع لهون.', 'افتح المخطط', () => { location.href = '/circuit'; }); };
     $('keyBtn').onclick = $('keyNoteBtn').onclick = () => askKey();
     $('keyForm').onsubmit = (e) => { e.preventDefault(); const v = $('keyIn').value.trim(); if (!v) return; store.set('incKey', v); store.set('keyBad', false); saved = true; $('keyDlg').close(); draw(); };
     document.querySelectorAll('dialog [data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });

@@ -1,0 +1,49 @@
+/* circuit page only; colours, buttons, switches and the nav come from app.css. The drawing itself stays on light paper in both themes. */
+.cpage{--paper:#f4f8f8;--pin:#1c2f33}
+#top{background:var(--field);color:#fff;padding:max(10px,env(safe-area-inset-top)) 16px 12px}
+#top .bar h1{font-size:24px}#top .bar,#top .nav{max-width:1500px;margin-inline:auto}
+#demoBar{position:sticky;top:0;z-index:7;background:var(--sun);color:#2b1c00;text-align:center;font-weight:700;padding:6px}
+.cpage main{max-width:1532px;margin:0 auto;padding:12px 16px 40px}
+.tools{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px}
+.find{position:relative}#q,.pick select{font:inherit;width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+#hits{position:absolute;inset-inline:0;top:52px;z-index:6;margin:0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0003;max-height:50vh;overflow:auto}
+#hits button{width:100%;text-align:start;background:none;font-weight:400}#hits button:hover,#hits button:focus{background:var(--acc2)}#hits p{margin:8px 12px}
+#tabs{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}#tabs button{flex:none;min-height:44px;padding:6px 14px;font-weight:600;font-size:15px}#tabs [aria-pressed=true]{background:#17606a;color:#fff}
+#work{display:flex;gap:14px}
+#stage{flex:1;display:flex;flex-direction:column;height:calc(100dvh - 268px);min-height:360px;background:var(--paper);border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+#svg{width:100%;flex:1;min-height:0;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;direction:ltr;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+.zoom{display:flex;justify-content:center;gap:8px;padding:6px;border-top:1px solid #d3dfe1}.zoom button{width:64px;min-height:44px;height:44px;padding:0;display:grid;place-items:center;font-size:24px;background:#e3f0ef;color:#12292d}
+#info{width:400px;flex:none;height:calc(100dvh - 268px);min-height:360px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;overscroll-behavior:contain}
+.ihead{position:sticky;top:0;z-index:2;background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}.ihead h2{margin:0;font-size:22px;line-height:1.25}.ihead h2:focus{outline:none}.ihead p{margin:0;color:var(--mut);font-size:14px;text-align:end}#iClose{width:48px;padding:0;display:grid;place-items:center;flex:none;border-radius:50%}
+#tourBar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line)}
+#iBody{padding:14px 16px 24px}#iBody h3{font:700 18px "Baloo Bhaijaan 2",sans-serif;margin:18px 0 4px}#iBody p{margin:0 0 6px}#iBody ul{margin:0;padding-inline-start:20px}
+.view{background:var(--paper);border-radius:16px;border:1px solid var(--line);overflow:hidden}.view svg{display:block;width:100%;direction:ltr;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+.try{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.try button{flex:1;min-width:30%;padding-inline:10px}
+#iBody .now{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--soft);font-weight:600}.now[data-off]{color:var(--mut);font-weight:400}
+.note{margin:14px 0 0;background:var(--warnbg);color:var(--ink);border-radius:12px;padding:12px 14px}
+#iBody table{width:100%;border-collapse:collapse;font-size:15px}#iBody th{font-size:14px;color:var(--mut);font-weight:400;text-align:start;padding:4px}#iBody td{border-top:1px solid var(--line);padding:2px 4px}#iBody td button{width:100%;min-height:44px;text-align:start;padding:6px 8px;background:none;color:var(--acc);text-decoration:underline;text-underline-offset:4px;font-size:15px;line-height:1.3}
+.net{display:inline-flex;align-items:center;gap:6px}.net i{width:18px;height:6px;border-radius:3px;flex:none;border:1px solid #8888}
+.under{display:grid;gap:8px 40px;margin-top:20px}.under h2{font-size:21px;margin:8px 0}.under p{color:var(--mut);font-size:15px;margin:8px 0}#legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}#legend i{width:30px}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px}.pick select{width:auto}
+/* diagram */
+.zone{fill:#fff;stroke:#d3dfe1;stroke-width:2}.zone.plain{fill:none;stroke-dasharray:10 8}.zt{font:700 28px "Baloo Bhaijaan 2",sans-serif;fill:#17606a}
+.pt{cursor:pointer;outline:none}.pt .hit{fill:transparent}.pt:focus-visible .hit{stroke:#e08a00;stroke-width:5}.pt .nm{font-weight:700}.pt .lv{font-weight:600}
+.w,.link{fill:none;stroke-width:5;stroke-linejoin:round}.link{stroke-dasharray:14 11}.rail{stroke:#222;stroke-width:9;stroke-linecap:round}.sel .rail{opacity:.14}.jt{stroke:#fff;stroke-width:1.5}.fl{fill:none;stroke:#fff;stroke-width:2.6;stroke-dasharray:5 25;stroke-linecap:round;display:none}
+.sel .w,.sel .pt,.sel .jt,.sel .link,.sel .fl,.sel .lt{opacity:.14}.sel .on{opacity:1}.w.on{stroke-width:8}.pt.main .hit{stroke:#e08a00;stroke-width:5}.far{fill:none;stroke:#e08a00;stroke-width:4}
+/* states, shared by the diagram and the opened view */
+.glow,.wave,.crywave,.led-heat,.led-alarm,.ch1-led,.ch2-led,.field,.onlyon,.bits,.dash{opacity:0}
+.heater .glow,.heater .led-heat,.heater .ch1-led,.fan .ch2-led,.solid .led-alarm,.buz .wave,.cry .crywave,.heater .ch1 .field,.fan .ch2 .field,.closed .onlyon,.run .bits,.run .dash{opacity:1}.run .pulse{animation:glow 1.2s ease-in-out infinite}
+.arm{transform:rotate(-24deg);transition:transform .15s}.heater .ch1 .arm,.fan .ch2 .arm{transform:none}
+.arm2{transform:rotate(-9deg);transition:transform .18s}.heater .ch1 .arm2,.fan .ch2 .arm2{transform:rotate(8deg)}
+.lever{transform-origin:110px 140px;transform:rotate(-22deg);transition:transform .2s}.closed .lever{transform:none}
+.plunger{transition:transform .12s}.pressed .plunger{transform:translateY(17px)}
+.fan .spin{animation:spin .9s linear infinite}.fan .air,.heater.fan .air{animation:air 1s ease-in-out infinite}.heater .glow{animation:glow 1.4s ease-in-out infinite}
+.heater .f-w3,.heater .f-w5,.fan .f-w4,.fan .f-w6{display:block;animation:run 1s linear infinite}
+.fast .led-alarm{animation:blink .3s steps(1) infinite}.slow .led-alarm{animation:blink 1.2s steps(1) infinite}.buz .wave,.cry .crywave{animation:glow .8s ease-in-out infinite}.buz .diaph{animation:shake .09s linear infinite}
+.dash,.dash2{stroke-dasharray:6 8}.run .dash,.closed .dash{animation:run2 .7s linear infinite}.run .dash2{animation:run2 .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes glow{50%{opacity:.45}}@keyframes air{50%{transform:translateX(6px)}}@keyframes run{to{stroke-dashoffset:-30}}@keyframes run2{to{stroke-dashoffset:-14}}@keyframes blink{0%{opacity:1}50%{opacity:0}}@keyframes shake{50%{transform:translateY(-5px)}}
+@media (min-width:821px){.tools{grid-template-columns:minmax(220px,340px) auto 1fr}#tabs{grid-column:auto;justify-content:flex-end;margin:0;padding:0}#stage,#info{height:calc(100dvh - 160px);min-height:772px}.under{grid-template-columns:1fr 1fr}
+#top{display:flex;align-items:center;gap:24px;padding-inline:max(16px,calc(50vw - 750px))}#top .nav{max-width:380px;margin:0}}
+@media (max-width:820px){#stage{height:max(calc(100dvh - 268px),calc(182vw + 56px));margin-inline:-16px;border-radius:0;border-inline:0}#info{position:fixed;inset-inline:0;bottom:0;width:auto;height:58dvh;min-height:0;z-index:6;border-radius:22px 22px 0 0;border-width:1px 0 0;box-shadow:0 -8px 30px #0004;padding-bottom:env(safe-area-inset-bottom)}
+body.open #top,body.open .tools{display:none}body.open main{padding-top:6px}body.open #stage{height:calc(42dvh - 14px);min-height:0}body.open.demo #stage{height:calc(42dvh - 52px)}body.open .zoom{display:none}}
+@media (prefers-reduced-motion:reduce){.cpage *,.cpage *::before{animation:none!important}.fast .led-alarm,.slow .led-alarm{opacity:1}}
