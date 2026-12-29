@@ -87,7 +87,7 @@ The Worker is unchanged and still serves its own older dashboard at `/`.
 `circuit.html/.css/.js`, `circuit-data.js` (parts, pins, wires, texts: edit here), `circuit-layout.js` (positions + automatic wire router), `circuit-art.js` (drawings and inside views).
 Read only; polls `/api/status` every 3 s. Pins match the firmware. `node tests/circuit_check.js` checks that every wire is routed pin to pin, over no part.
 To add the recommended fuses later: add the part and its wires to the data, one position line to the layout (`fuse` / `thermal` drawings exist), and remove the heater `note`.
-**Not deployed yet:** waiting for the owner to confirm JD-VCC jumper / relay VCC, buzzer + on 3V3, the 220 ohm resistors, and the adapter current.
+Deployed. Confirmed by the owner: JD-VCC jumper removed (VCC on 3V3, JD-VCC on the 5V buck output), 220 ohm resistors on 3V3, 12V 3A adapter. The buzzer + is on 5V as built (drawn that way, with a warning recommending 3V3).
 
 ## 7. Open items / next steps
 - Real-phone test of mic recording (play video on phone A, record on phone B, ≥10 s, close, loud). If wrong: get the saved recording and tune.

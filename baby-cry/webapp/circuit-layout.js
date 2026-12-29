@@ -15,7 +15,7 @@ const LAYOUT = (() => {
     switch: { zone: 'power', art: 'switch', label: 'سويتش التشغيل', x: 300, y: 30, w: 180, h: 165, pins: { IN: [45, 165], OUT: [135, 165] } },
     buck: { zone: 'power', art: 'buck', label: 'محوّل خفض 5V', x: 105, y: 330, w: 315, h: 180, pins: { 'IN+': [0, 75], 'IN-': [0, 135], 'OUT+': [315, 75], 'OUT-': [315, 135] } },
     mcu: { live: [150, 422], zone: 'control', art: 'mcu', label: 'NodeMCU ESP8266', x: 690, y: 75, w: 300, h: 540, pins: { VIN: [0, 495], GND: [0, 465], '3V3': [300, 225], D0: [300, 75], D1: [300, 105], D2: [300, 135], D3: [300, 165], D4: [300, 195], D5: [300, 285], D6: [300, 315], D7: [300, 345], D8: [300, 375] } },
-    relay: { live: [320, 64], zone: 'control', art: 'relay', label: 'لوحة الريليه', x: 600, y: 705, w: 495, h: 240, pins: { GND: [135, 0], IN1: [210, 0], IN2: [285, 0], VCC: [360, 0], NO1: [45, 240], COM1: [120, 240], NC1: [195, 240], NO2: [285, 240], COM2: [360, 240], NC2: [435, 240] } },
+    relay: { live: [320, 64], zone: 'control', art: 'relay', label: 'لوحة الريليه', x: 600, y: 705, w: 495, h: 240, pins: { GND: [135, 0], IN1: [210, 0], IN2: [285, 0], VCC: [360, 0], 'JD-VCC': [435, 0], NO1: [45, 240], COM1: [120, 240], NC1: [195, 240], NO2: [285, 240], COM2: [360, 240], NC2: [435, 240] } },
     heater: { pad: 30, live: [97, 54], zone: 'air', art: 'heater', label: 'سخان PTC', x: 45, y: 615, w: 195, h: 255, pins: { '+': [60, 255], '-': [135, 255] } },
     fan: { pad: 30, live: [97, 54], zone: 'air', art: 'fan', label: 'المروحة', x: 285, y: 615, w: 195, h: 255, pins: { '+': [60, 255], '-': [135, 255] } },
     dht: { pad: 30, live: [105, 54], zone: 'face', art: 'dht', label: 'حساس DHT22', x: 1290, y: 45, w: 210, h: 240, pins: { VCC: [30, 240], DATA: [105, 240], GND: [180, 240] } },
@@ -31,7 +31,7 @@ const LAYOUT = (() => {
     phone: { live: [127, 292], zone: 'net', art: 'phone', label: 'الموبايل', x: 1845, y: 450, w: 255, h: 330, pins: {} },
   };
   const rail = { y: 1050, x1: 30, x2: 1755, from: 'adapter.-', label: 'خط الأرضي المشترك GND' };
-  const order = ['w15','w5','w2','w30','w10','w1','w6','w17','w23','w29','w7','w3','w25','w11','w8','w20','w24','w19','w4','w22','w32','w33','w26','w14','w18','w13','w16','w27','w28','w12','w9','w31','w21'];   // found by search: fewest crossings
+  const order = ['w2','w10','w15','w23','w24','w20','w13','w17','w7','w1','w8','w32','w22','w9','w3','w14','w29','w11','w30','w34','w6','w18','w31','w16','w21','w5','w25','w33','w12','w26','w27','w28','w4','w19'];   // found by search: fewest crossings
   const links = [                                     // WiFi, one per CIRCUIT.links entry
     { d: 'M840 75V-60H1885V126', lx: 1410, ly: -76 },
     { d: 'M1912 505V204', lx: 2016, ly: 355 },
@@ -82,7 +82,7 @@ const LAYOUT = (() => {
           const ob = other(c, n);
           for (let k = 0; k < 4; k++) {
             if (k === (d + 2) % 4 || (k !== d && (ob || c === S))) continue;      // never turn on top of another wire
-            const e = c + D[k][0] + D[k][1] * W, x = e % W, y = (e / W) | 0; if (x < 1 || x > W - 2 || y < 1 || y > H - 2) continue;
+            const e = c + D[k][0] + D[k][1] * W, x = e % W, y = (e / W) | 0; if (x < 1 || x > W - 2 || y < 3 || y > H - 2) continue;
             if (e === T ? k !== td : wall[e]) continue;
             if (stub.has(e) && stub.get(e) !== n) continue;
             const eo = other(e, n); if (eo && eo !== (k % 2 ? 5 : 10)) continue;    // cross only a straight wire, at a right angle
