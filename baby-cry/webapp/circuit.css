@@ -61,3 +61,5 @@ body.open #top,body.open .tools{display:none}body.open main{padding-top:6px}body
 @media (prefers-reduced-motion:reduce){#lab .flow{animation:none!important}#lab .rarm{transition:none}}
 
 body.off *{animation-play-state:paused!important}
+
+.plunger{transform:none!important}.pressed .plunger{transform:translateY(22px)!important}
