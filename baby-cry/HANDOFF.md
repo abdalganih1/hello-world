@@ -90,6 +90,7 @@ To add the recommended fuses later: add the part and its wires to the data, one 
 Deployed. Confirmed by the owner: JD-VCC jumper removed (VCC on 3V3, JD-VCC on the 5V buck output), 220 ohm resistors on 3V3, 12V 3A adapter. The buzzer + is on 5V as built (drawn that way, with a warning recommending 3V3).
 Update: the relays switch the NEGATIVE side: 12V goes from the switch straight to heater + and fan +; GND goes to COM1/COM2; NO1/NO2 go to heater - / fan -. The heater is the bare inner coil of a 24V soldering iron (no tip, no metal sleeve) run on 12V. The adapter plugs into a female DC jack (own part `jack`).
 The part pictures and the 3D views come from `models3d/` (three.js, one file per part, all procedural). Rebuild with `node models3d/bundle.mjs` (see `models3d/README.md`): writes `webapp/circuit3d.js`, `webapp/parts/*.webp`, `webapp/circuit-parts.js`. After a rebuild raise the `?v=` numbers in `circuit.html` / `circuit.js`. The 3D file loads only when a part is opened; without WebGL the picture stays.
+`circuit-lab.js` holds the simulations: relay schematic with switchable inputs and supplies, and the DHT22 frame on the data line. They run in the page only and send nothing. `node tests/dht_frame_check.js` checks the frame maths.
 Board layouts (relay, buck, small parts on the NodeMCU) are typical ones, not traced from the owner's boards.
 
 ## 7. Open items / next steps

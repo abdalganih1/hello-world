@@ -81,7 +81,7 @@
   function close() { if (!cur) return; if (pushed) history.back(); else { history.replaceState(null, '', location.pathname + location.search); sync(); } }
   function sync() {
     const id = decodeURIComponent(location.hash.slice(1)), next = valid(id) ? id : null; if (next === cur) return; cur = next;
-    if (!cur) { pushed = false; tour = -1; drop3(); }
+    if (!cur) { pushed = false; tour = -1; drop3(); dropLab(); }
     document.body.classList.toggle('open', !!cur); $('info').hidden = !cur; mark();
     if (cur) { if (tour >= 0 && TOUR[tour] !== cur) tour = -1; part[cur] ? partPanel(part[cur]) : wirePanel(CIRCUIT.wires.find((w) => w.id === cur)); $('info').scrollTop = 0; $('iName').focus({ preventScroll: true }); if (part[cur]) focusPart(cur); else focusWire(cur); scrollTo(0, 0); }
     else { showTab(tab); if (back && back.isConnected) back.focus({ preventScroll: true }); }
@@ -112,16 +112,19 @@
   let tryOn = '';
   const sec = (h, b) => `<h3>${h}</h3>${b}`, para = (s) => `<p>${rich(s)}</p>`, list = (a) => `<ul>${a.map((s) => `<li>${rich(s)}</li>`).join('')}</ul>`;
   const goBtn = (id, label) => `<button data-go="${id}">${rich(label)}</button>`;
+  let unlab = null; const dropLab = () => { if (unlab) { unlab(); unlab = null; } };
   function partPanel(p) {
+    dropLab();
     tryOn = ''; $('iName').innerHTML = rich(p.name); $('iEn').textContent = p.en;
-    const kind = INSIDE[p.id] || INSIDE[at[p.id].model], tall = p.id === 'mcu', T0 = TRY[p.id];
+    const kind = INSIDE[p.id] || INSIDE[at[p.id].model], tall = p.id === 'mcu', lab = LAB[p.id], T0 = p.id === 'relay' ? null : TRY[p.id];
     const rows = p.pins.flatMap((n) => { const ws = CIRCUIT.wires.filter((w) => w.from === p.id + '.' + n || w.to === p.id + '.' + n); return ws.length ? ws.map((w) => { const o = w.from === p.id + '.' + n ? w.to : w.from; return `<tr><td><bdi dir="ltr">${esc(n)}</bdi></td><td>${goBtn(pid(o), part[pid(o)].name + ' · ' + pin(o)).replace('data-go', `data-wire="${w.id}" data-go`)}</td><td>${netTag(w.net)}</td></tr>`; }) : [`<tr><td><bdi dir="ltr">${esc(n)}</bdi></td><td colspan="2" style="height:44px">غير مستعمل</td></tr>`]; })
       .concat(linksOf(p.id).map((l) => { const o = l.from === p.id ? l.to : l.from; return `<tr><td>لاسلكي</td><td>${goBtn(o, part[o].name)}</td><td>${netTag(l.net)}</td></tr>`; }));
-    $('iBody').innerHTML = `<div class="view v3"><canvas id="c3" aria-label="مجسم ثلاثي الأبعاد: ${esc(p.name)}" role="img"></canvas><img id="s3" src="parts/${at[p.id].opts || at[p.id].model}.webp?v=2" alt=""><p id="m3">جارٍ تحميل المجسم…</p></div><div class="try"><button id="apart" aria-pressed="false" disabled>فكّك القطعة</button></div>` + sec('كيف تعمل من الداخل', '') + `<div class="view"><svg id="inside" viewBox="0 0 340 ${tall ? 400 : 210}" role="img" aria-label="${esc(p.inside)}">${kind(p, CIRCUIT.wires, (r) => (pid(r) === 'relay' ? 'الريليه ' + pin(r) : at[pid(r)].label))}</svg></div>` +
+    $('iBody').innerHTML = `<div class="view v3"><canvas id="c3" aria-label="مجسم ثلاثي الأبعاد: ${esc(p.name)}" role="img"></canvas><img id="s3" src="parts/${at[p.id].opts || at[p.id].model}.webp?v=2" alt=""><p id="m3">جارٍ تحميل المجسم…</p></div><div class="try"><button id="apart" aria-pressed="false" disabled>فكّك القطعة</button></div>` + (lab ? sec(lab.title, '<div id="lab"></div>') : '') + sec('كيف تعمل من الداخل', '') + `<div class="view"><svg id="inside" viewBox="0 0 340 ${tall ? 400 : 210}" role="img" aria-label="${esc(p.inside)}">${kind(p, CIRCUIT.wires, (r) => (pid(r) === 'relay' ? 'الريليه ' + pin(r) : at[pid(r)].label))}</svg></div>` +
       (T0 ? `<div class="try">${p.id === 'led_alarm' ? [['solid', 'ثابت'], ['fast', 'رمش سريع'], ['slow', 'رمش بطيء']].map(([c, n]) => `<button data-try="${c}" aria-pressed="false">${n}</button>`).join('') : `<button data-try="${T0[0]}" aria-pressed="false">${T0[1]}</button>`}</div>` : '') +
       (p.live ? '<p class="now" id="now"></p>' : '') + `<p style="margin-top:10px">${rich(p.inside)}</p>` + (p.note ? `<div class="note">${rich(p.note)}</div>` : '') +
       sec('ما هو ومهمته', para(p.job)) + sec('كيف يعمل', para(p.how)) + sec('أين موصول', `<table><thead><tr><th>رجل القطعة</th><th>يذهب إلى</th><th>نوع الخط</th></tr></thead><tbody>${rows.join('')}</tbody></table>`) + sec('مكانه في الحاضنة', para(p.where)) +
       (p.specs.length ? sec('المواصفات', list(p.specs)) : '') + sec('كيف أختبره', para(p.test)) + sec('أعطال شائعة', list(p.faults));
+    if (lab) unlab = lab.mount($('lab'), (v) => { tryOn = v; paint(); });
     load3(p.id);
   }
   // 3D view, loaded the first time a part is opened
@@ -134,7 +137,7 @@
   }
   function drop3() { want = null; if (v3) { v3.dispose(); v3 = null; } }
   function wirePanel(w) {
-    drop3();
+    drop3(); dropLab();
     tryOn = ''; $('iName').textContent = 'سلك ' + NET[w.net]; $('iEn').textContent = w.from + ' → ' + w.to;
     const n = routes.node(w), same = CIRCUIT.wires.filter((o) => o !== w && routes.node(o) === n);
     $('iBody').innerHTML = `<p>${netTag(w.net)}</p>` + sec('طرفا السلك', [w.from, w.to].map((r) => `<table><tbody><tr><td><bdi dir="ltr">${esc(pin(r))}</bdi></td><td>${goBtn(pid(r), part[pid(r)].name)}</td></tr></tbody></table>`).join('')) +
