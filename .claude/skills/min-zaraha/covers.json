@@ -40,5 +40,11 @@
   "en": "Rice Myth",
   "folder": "seed-04-rice-10s",
   "cut": "10s"
+ },
+ {
+  "ep": 5,
+  "title": "التنصّت 👂",
+  "en": "Phone Listening Myth",
+  "folder": "seed-05-listening"
  }
 ]
