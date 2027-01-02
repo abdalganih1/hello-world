@@ -1,0 +1,111 @@
+/* صمّم · «افتح متجرك»: 4 خطوات بمعاينة حيّة جنبها */
+
+.st-hero { position: relative; padding: calc(104px + env(safe-area-inset-top, 0px)) 0 28px; overflow: hidden; }
+.st-hero::before { content: ""; position: absolute; inset: -40% -10% auto; height: 120%; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 50% at 70% 40%, color-mix(in srgb, var(--p-accent) 18%, transparent), transparent 70%), radial-gradient(30% 40% at 20% 30%, color-mix(in srgb, var(--p-teal) 14%, transparent), transparent 70%); }
+.st-kicker { display: inline-block; font-size: 13px; font-weight: 700; color: var(--p-accent); padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--p-accent) 12%, transparent); margin-bottom: 14px; }
+.st-hero h1 { font-size: clamp(34px, 5.4vw, 64px); font-weight: 800; letter-spacing: -.02em; }
+.st-hero h1 em { font-style: normal; color: var(--p-accent); }
+.st-hero > .pw > p { color: var(--p-muted); font-size: clamp(15px, 1.3vw, 18px); max-width: 62ch; margin-top: 12px; line-height: 1.9; }
+.st-steps { list-style: none; padding: 0; margin: 26px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; counter-reset: s; }
+.st-steps button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 0; background: var(--p-surface); box-shadow: inset 0 0 0 1px var(--p-line); cursor: pointer; text-align: start; color: var(--p-muted); font-size: 14px; font-weight: 600; }
+.st-steps button:disabled { cursor: default; }
+.st-steps i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px; background: var(--p-line); color: var(--p-ink); }
+.st-steps .on button { color: var(--p-ink); box-shadow: inset 0 0 0 2px var(--p-accent); }
+.st-steps .on i, .st-steps .done i { background: var(--p-accent); color: var(--p-accent-ink); }
+.st-steps .done button { color: var(--p-ink); }
+.st-steps span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .st-steps { grid-template-columns: repeat(4, auto); } .st-steps li:not(.on) span { display: none; } .st-steps .on { grid-column: span 1; } }
+
+.st-body-in { padding: 18px 0 80px; scroll-margin-top: 12px; }
+.st-head { display: grid; gap: 6px; margin-bottom: 18px; }
+.st-head h2 { font-size: clamp(24px, 2.6vw, 34px); }
+.st-head p { color: var(--p-muted); max-width: 64ch; }
+
+/* الخطوة 1: أنواع المتاجر */
+.st-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.st-kind { position: relative; display: grid; gap: 4px; align-content: start; justify-items: start; text-align: start; padding: 18px; min-height: 168px; border-radius: var(--p-r); border: 0; cursor: pointer; background: var(--p-surface); box-shadow: inset 0 0 0 1px var(--p-line); transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; color: var(--p-ink); }
+.st-kind svg { width: 38px; height: 38px; color: var(--p-accent); margin-bottom: 8px; transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+.st-kind b { font-family: var(--p-display); font-size: 18px; }
+.st-kind small { color: var(--p-muted); font-size: 13px; line-height: 1.6; }
+.st-kind:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 50%, transparent), var(--p-shadow); }
+.st-kind:hover svg { transform: scale(1.1) rotate(-4deg); }
+.st-kind.on { box-shadow: inset 0 0 0 2px var(--p-accent); }
+.st-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.st-tags em { font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--p-ink) 6%, transparent); color: var(--p-muted); }
+
+/* الخطوتين 2 و3: خيارات + معاينة */
+.st-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
+.st-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.st-tpls { display: grid; gap: 8px; }
+.st-tpl { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; border: 0; background: var(--p-surface); box-shadow: inset 0 0 0 1px var(--p-line); cursor: pointer; text-align: start; color: var(--p-ink); font-size: 15px; transition: box-shadow .25s; }
+.st-tpl b { flex: 1; font-weight: 600; }
+.st-tpl em { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--p-accent); color: var(--p-accent-ink); }
+.st-tpl em.soft { background: color-mix(in srgb, var(--p-accent) 14%, transparent); color: var(--p-accent); }
+.st-tpl.on { box-shadow: inset 0 0 0 2px var(--p-accent); }
+.st-sw { display: inline-flex; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--p-line); flex: none; }
+.st-sw i { width: 14px; height: 30px; }
+.st-pals { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--p-muted); }
+.st-pals button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 14px; border-radius: 999px; border: 0; background: var(--p-surface); box-shadow: inset 0 0 0 1px var(--p-line); cursor: pointer; color: var(--p-ink); font-size: 13px; }
+.st-pals button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--p-accent); }
+.st-pals i { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1px var(--p-line); }
+.st-nav { display: flex; gap: 10px; justify-content: space-between; margin-top: 8px; }
+.st-nav .pbtn.accent { flex: 1; max-width: 280px; }
+
+.st-prev { position: sticky; top: 16px; display: grid; gap: 8px; justify-items: center; min-width: 0; }
+.st-prev-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.st-url { font-size: 13px; color: var(--p-muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-views { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--p-surface); box-shadow: inset 0 0 0 1px var(--p-line); }
+.st-views button { border: 0; background: none; cursor: pointer; padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--p-muted); }
+.st-views button[aria-pressed="true"] { background: var(--p-ink); color: var(--p-bg); }
+.st-screen { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--p-line), var(--p-shadow); transition: width .4s cubic-bezier(.2,.8,.2,1), height .4s cubic-bezier(.2,.8,.2,1), border-radius .4s; }
+.st-prev.phone .st-screen { width: min(360px, 100%); height: min(720px, 76vh); border-radius: 36px; border: 8px solid #111; }
+.st-prev.desk .st-screen { width: 100%; height: auto; aspect-ratio: 1280 / 880; border-radius: 16px; }
+.st-screen iframe { position: absolute; top: 0; left: 0; border: 0; background: #fff; }
+.st-prev.phone iframe { width: 100%; height: 100%; }
+.st-prev.desk iframe { width: 1280px; height: 880px; transform-origin: 0 0; transform: scale(var(--k, .5)); }
+.st-load { position: absolute; inset: 0; display: grid; place-items: center; background: var(--p-surface); color: var(--p-muted); font-size: 14px; }
+.st-note { font-size: 12px; color: var(--p-muted); text-align: center; }
+
+/* الخطوة 3: النموذج */
+.st-f { display: grid; gap: 6px; }
+.st-f > span { font-weight: 700; font-size: 15px; } .st-f > span small { font-weight: 400; color: var(--p-muted); }
+.st-f input { height: 52px; border-radius: 14px; border: 1px solid var(--p-line); background: var(--p-surface); padding: 0 16px; font-size: 16px; outline: none; transition: border-color .2s, box-shadow .2s; width: 100%; }
+.st-f input:focus { border-color: var(--p-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--p-accent) 16%, transparent); }
+.st-f > small { color: var(--p-muted); font-size: 13px; }
+.st-slug { display: flex; align-items: center; direction: ltr; border-radius: 14px; border: 1px solid var(--p-line); background: var(--p-surface); overflow: hidden; }
+.st-slug input { border: 0; border-radius: 0; height: 50px; box-shadow: none !important; flex: 1; min-width: 0; }
+.st-slug b { padding: 0 14px; color: var(--p-muted); font-weight: 600; font-size: 15px; white-space: nowrap; }
+.st-slug:focus-within { border-color: var(--p-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--p-accent) 16%, transparent); }
+.st-msg { min-height: 1.2em; font-size: 13px; color: var(--p-muted); } .st-msg.ok { color: var(--p-teal); } .st-msg.bad { color: #d4412f; }
+.st-logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; } .st-logo small { font-weight: 400; color: var(--p-muted); }
+.st-logo-in { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; cursor: pointer; background: var(--p-surface); box-shadow: inset 0 0 0 1.5px var(--p-line); font-size: 24px; color: var(--p-muted); overflow: hidden; }
+.st-logo-in img { width: 100%; height: 100%; object-fit: contain; }
+.st-link { border: 0; background: none; color: var(--p-accent); font-weight: 700; cursor: pointer; padding: 4px; font-size: 14px; }
+.st-err { color: #d4412f; font-weight: 600; min-height: 1.2em; }
+.st-fine { font-size: 13px; color: var(--p-muted); line-height: 1.8; }
+.st-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; animation: st-r .8s linear infinite; }
+@keyframes st-r { to { transform: rotate(1turn); } }
+
+/* الخطوة 4: تم */
+.st-done { display: grid; place-items: center; }
+.st-done-card { width: min(620px, 100%); display: grid; gap: 14px; justify-items: center; text-align: center; padding: clamp(24px, 4vw, 40px); border-radius: 28px; background: var(--p-surface); box-shadow: inset 0 0 0 1px var(--p-line), var(--p-shadow); }
+.st-ok { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--p-teal); animation: st-pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes st-pop { from { transform: scale(.3); opacity: 0; } }
+.st-done-card h2 { font-size: clamp(24px, 3vw, 32px); }
+.st-live { font-family: var(--p-display); font-size: 18px; color: var(--p-accent); text-decoration: none; font-weight: 700; word-break: break-all; }
+.st-done-card > p { color: var(--p-muted); line-height: 1.9; max-width: 48ch; }
+.pbtn.big { min-height: 58px; font-size: 18px; padding: 0 30px; width: min(100%, 380px); }
+.st-pass { width: 100%; display: grid; gap: 6px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--p-ink) 4%, transparent); font-size: 14px; }
+.st-pass small { color: var(--p-muted); }
+.st-pass-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.st-pass code { font-size: 22px; font-weight: 700; letter-spacing: .06em; }
+.st-done-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+
+@media (max-width: 900px) {
+  .st-split { grid-template-columns: minmax(0, 1fr); }
+  .st-prev { position: static; order: -1; }
+  .st-split > .st-side { order: 0; }
+  .st-prev.phone .st-screen { height: 560px; }
+}
+@media (max-width: 900px) { .st-split:has(.st-form) .st-prev { order: 1; } }

@@ -4,7 +4,7 @@
    - POST /api/write : نفس الشي، بس لكتابة نصوص الموقع أول مرة من فكرة الزبون
    الموديل: Z.ai مباشرة (السر ZAI_API_KEY)، واحتياط OpenRouter أو المزود القديم. بدون Workers AI. */
 
-const EDITABLE = ["hero", "marquee", "about", "services", "menu", "process", "gallery", "team", "testimonials", "pricing", "products", "rack", "craft", "showcase", "faq", "cta", "contact"];
+const EDITABLE = ["hero", "marquee", "about", "services", "menu", "process", "gallery", "team", "testimonials", "pricing", "products", "rack", "vitrine", "craft", "showcase", "faq", "cta", "contact"];
 // الأقسام اللي بتنحفظ بمحتوى الموقع (الذكاء الاصطناعي ما بيعدّل catalog، بس لوحة الإدارة)
 const CONTENT_TYPES = () => [...EDITABLE, "catalog"];
 const PALETTES = ["luxe", "calm", "bold", "olive", "sea", "rose", "sand", "night", "ruby"];
@@ -23,7 +23,8 @@ const SYSTEM = `إنت محرر مواقع بمنصة "صمّم". بيوصلك �
 - الأسعار: حافظ على العملة الموجودة، وإذا ما في أسعار لا تخترع.
 - خيارات المنتجات (بقسم products و menu): كل منتج فيه يكون إلو "options" إذا طبيعته بتحتاج اختيار، بهالشكل: "options":[{"name":"اللون","kind":"color","values":["أسود","أبيض"]},{"name":"المقاس","kind":"size","values":["S","M","L"]}].
   اختار الخيارات حسب نوع المحل: ألبسة = المقاس واللون، أحذية = النمرة واللون، ألبسة أطفال = العمر، سجاد وستائر وأثاث = القياس واللون، موبايلات ولابتوبات = السعة أو الذاكرة واللون، عطور = الحجم (مل)، أكل ومشروبات = الحجم أو الإضافات، هدايا وطباعة = اللون أو القياس.
-  من 1 لـ 3 خيارات، ومن 2 لـ 8 قيم لكل خيار، قيم واقعية وقصيرة. المنتج اللي ما إلو خيارات طبيعية (متل خدمة أو قطعة وحيدة) ما تحطله options. ما تكتب "variants" ولا "stock"، هدول صاحب المحل بيعبّيهن من لوحة التحكم.`;
+  من 1 لـ 3 خيارات، ومن 2 لـ 8 قيم لكل خيار، قيم واقعية وقصيرة. المنتج اللي ما إلو خيارات طبيعية (متل خدمة أو قطعة وحيدة) ما تحطله options. ما تكتب "variants" ولا "stock"، هدول صاحب المحل بيعبّيهن من لوحة التحكم.
+- المواصفات (بقسم products): إذا المنتجات فيها "specs" بهالشكل [{"k":"اسم المواصفة","v":"القيمة"}]، خلّي k من مواصفات نوع المحل: سيارات = سنة الصنع، الممشى، ناقل الحركة، الوقود، المحرك، الحالة، اللون. مجوهرات = المعدن، الوزن، الحجر. عطور = العائلة، التركيز، لمين. موبايلات = الحالة، الكفالة، الشاشة، البطارية. ألبسة = الخامة، القصة. وإذا بقسم products في "kind" غيّرو لنوع المحل (cars, jewelry, perfume, electronics, clothes, shoes, furniture, food, handmade, general). ما تكتب "video".`;
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
@@ -251,7 +252,7 @@ async function serveSite(req, env, slug, ctx) {
   // لوحة إدارة الموقع (لكل موقع لوحته، بكلمة سر جاهزة)
   if (url.pathname === "/admin" || url.pathname === "/admin/") return adminShell(env, url);
   if (url.pathname.startsWith("/admin/api/")) return handleSiteAdmin(req, env, ctx, slug, url);
-  if (url.pathname.startsWith("/m/")) return serveMedia(env, slug, url.pathname.slice(3));
+  if (url.pathname.startsWith("/m/")) return serveMedia(env, slug, url.pathname.slice(3), req);
   // ملفات المحرك (engine/ templates/) بتنخدم من نفس الـ Worker
   if (url.pathname !== "/" && url.pathname !== "/index.html") {
     if (/^\/(engine|templates|media|site-admin)\//.test(url.pathname)) return env.ASSETS.fetch(req);
@@ -332,7 +333,8 @@ async function handleSubmit(req, env, ctx) {
   // المراجعة بالذكاء الاصطناعي بالخلفية: الموقع بينفتح فوراً، وإذا طلع مخالف بيتوقف
   if (ctx) ctx.waitUntil(moderate(env, slug).catch((e) => console.warn("moderation failed:", e.message)));
   const url = `https://${slug}.${env.SITE_DOMAIN}`;
-  return json({ ok: true, slug, owner, url, liveUntil: rec.liveUntil, days, admin: { url: url + "/admin", password: rec.adminPass } });
+  const exp = Date.now() + 2 * 3600000;
+  return json({ ok: true, slug, owner, url, liveUntil: rec.liveUntil, days, admin: { url: url + "/admin", password: rec.adminPass, login: `${url}/admin#k=${await loginToken(env, rec, exp)}` } });
 }
 
 async function handleSlug(url, env) {
@@ -418,6 +420,11 @@ async function sessionOk(req, env, rec) {
   return eqSafe(sig, await hmac(env, `${rec.slug}|${exp}|${rec.adminPass}`));
 }
 const MEDIA_TYPES = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
+// فيديو المنتجات (سيارات، ألبسة…): بيترفع متل ما هو، وبينخدم بـ Range حتى يشتغل عالآيفون ويتقدّم فيه
+const VIDEO_TYPES = { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" };
+const VIDEO_MAX = 60_000_000;
+// رابط دخول لمرة وحدة من صفحة «افتح متجرك» للوحة مباشرة (بينتهي بعد ساعتين، وبيبطل إذا تغيّرت كلمة السر)
+const loginToken = async (env, rec, exp) => `${exp}.${await hmac(env, `login|${rec.slug}|${exp}|${rec.adminPass}`)}`;
 
 async function handleSiteAdmin(req, env, ctx, slug, url) {
   const p = url.pathname.slice("/admin/api/".length);
@@ -431,6 +438,15 @@ async function handleSiteAdmin(req, env, ctx, slug, url) {
     const n = env.LIMITS ? parseInt((await env.LIMITS.get(lk)) || "0", 10) : 0;
     if (n >= 8) return json({ error: "limit", reply: "محاولات كتير. استنى ربع ساعة وجرّب." }, 429);
     let b; try { b = await req.json(); } catch { b = {}; }
+    const tk = String(b.token || "");
+    if (tk) {
+      const [texp] = tk.split(".");
+      if (!(Number(texp) > Date.now()) || !eqSafe(tk, await loginToken(env, rec, texp))) {
+        if (env.LIMITS) await env.LIMITS.put(lk, String(n + 1), { expirationTtl: 1000 });
+        return json({ error: "wrong", reply: "رابط الدخول انتهى. ادخل بكلمة السر." }, 401);
+      }
+      b.password = rec.adminPass;
+    }
     const pass = String(b.password || "").trim();
     // بنتجاهل الأحرف الكبيرة والصغيرة والشرطات والفراغات (كيبورد الموبايل بيكبّر أول حرف)
     const norm = (x) => String(x).replace(/[\s-]/g, "").toLowerCase();
@@ -472,24 +488,39 @@ async function handleSiteAdmin(req, env, ctx, slug, url) {
   }
   if (p === "upload" && req.method === "POST") {
     const type = (req.headers.get("content-type") || "").split(";")[0].trim();
-    if (!MEDIA_TYPES[type]) return json({ error: "type", reply: "الصورة لازم تكون JPG أو PNG أو WEBP." }, 415);
+    const isVid = !!VIDEO_TYPES[type];
+    if (!MEDIA_TYPES[type] && !isVid) return json({ error: "type", reply: "الملف لازم يكون صورة (JPG أو PNG أو WEBP) أو فيديو (MP4 أو MOV)." }, 415);
+    if (isVid && Number(req.headers.get("content-length") || 0) > VIDEO_MAX) return json({ error: "too large", reply: "الفيديو أكبر من 60 ميغا. قصّره أو صوّره بدقة أقل." }, 413);
     const buf = await req.arrayBuffer();
-    if (buf.byteLength > 2_500_000) return json({ error: "too large", reply: "الصورة كبيرة كتير." }, 413);
+    if (buf.byteLength > (isVid ? VIDEO_MAX : 2_500_000)) return json({ error: "too large", reply: isVid ? "الفيديو أكبر من 60 ميغا. قصّره أو صوّره بدقة أقل." : "الصورة كبيرة كتير." }, 413);
     if (buf.byteLength < 100) return json({ error: "empty" }, 400);
     const dk = `upl:${slug}:${new Date().toISOString().slice(0, 10)}`;
     if (env.LIMITS) { const n = parseInt((await env.LIMITS.get(dk)) || "0", 10); if (n >= 300) return json({ error: "limit", reply: "وصلت لحد رفع الصور اليوم." }, 429); await env.LIMITS.put(dk, String(n + 1), { expirationTtl: 90000 }); }
-    const name = Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36) + "." + MEDIA_TYPES[type];
+    if (isVid && env.LIMITS) { const vk = `vid:${slug}:${new Date().toISOString().slice(0, 10)}`, n = parseInt((await env.LIMITS.get(vk)) || "0", 10); if (n >= 30) return json({ error: "limit", reply: "وصلت لحد رفع الفيديو اليوم (30)." }, 429); await env.LIMITS.put(vk, String(n + 1), { expirationTtl: 90000 }); }
+    const name = Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36) + "." + (MEDIA_TYPES[type] || VIDEO_TYPES[type]);
     await env.SITES.put(`media/${slug}/${name}`, buf, { httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" } });
     return json({ ok: true, url: `${url.origin}/m/${name}` });
   }
   return json({ error: "not found" }, 404);
 }
 
-async function serveMedia(env, slug, file) {
-  if (!/^[a-z0-9]+\.(webp|jpg|png)$/.test(file)) return new Response("Not found", { status: 404 });
-  const o = await env.SITES.get(`media/${slug}/${file}`);
+async function serveMedia(env, slug, file, req) {
+  if (!/^[a-z0-9]+\.(webp|jpg|png|mp4|webm|mov)$/.test(file)) return new Response("Not found", { status: 404 });
+  const key = `media/${slug}/${file}`;
+  // Range: سفاري ما بيشغّل فيديو بدونه، وبيخلي التقديم بالفيديو سريع
+  const m = /^bytes=(\d*)-(\d*)$/.exec((req && req.headers.get("range")) || "");
+  if (m && (m[1] || m[2])) {
+    const head = await env.SITES.head(key);
+    if (!head) return new Response("Not found", { status: 404 });
+    const size = head.size;
+    let start = m[1] ? +m[1] : Math.max(0, size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+    if (start >= size || start > end) return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+    const o = await env.SITES.get(key, { range: { offset: start, length: end - start + 1 } });
+    return new Response(o.body, { status: 206, headers: { "content-type": head.httpMetadata?.contentType || "video/mp4", "content-range": `bytes ${start}-${end}/${size}`, "content-length": String(end - start + 1), "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable", etag: head.httpEtag } });
+  }
+  const o = await env.SITES.get(key);
   if (!o) return new Response("Not found", { status: 404 });
-  return new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "image/webp", "cache-control": "public, max-age=31536000, immutable", etag: o.httpEtag } });
+  return new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "image/webp", "content-length": String(o.size), "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable", etag: o.httpEtag } });
 }
 
 export default {

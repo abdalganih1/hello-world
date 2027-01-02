@@ -432,3 +432,42 @@ html.so-lock { overflow: hidden; }
 .so-acts { display: grid; grid-template-columns: 1fr auto; gap: 10px; } .so-acts .btn { justify-content: center; } .so-acts .so-wa:only-child { grid-column: 1 / -1; }
 .so-wa.off { opacity: .55; }
 .so-pic:empty { display: none; } .so-top:has(.so-pic:empty) { grid-template-columns: 1fr; }
+
+/* ---------- متاجر صمّم: وسائط البطاقة، المواصفات، وصفحة التفاصيل ---------- */
+.pimg video.up { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pbadges { position: absolute; bottom: 10px; inset-inline-end: 10px; z-index: 2; display: flex; gap: 6px; pointer-events: none; }
+.pbadge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(10,10,12,.62); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.pimg-open { position: absolute; inset: 0; z-index: 1; cursor: zoom-in; }
+.pspec { font-size: 13px !important; font-weight: 600; color: var(--ink) !important; opacity: .8; margin: 0 0 4px !important; font-variant-numeric: tabular-nums; }
+.pnp { font-size: 13px; color: var(--muted); font-weight: 600; }
+.prods-empty { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 48px 20px; border-radius: var(--radius); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--muted); }
+.prods-empty b { font-family: var(--font-display); font-size: 20px; color: var(--ink); }
+.prods-empty a { color: var(--accent); font-weight: 700; }
+.s-products.k-cars .pimg { aspect-ratio: 4 / 3; }
+.s-products.k-cars .prods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .s-products.k-cars .prods { grid-template-columns: minmax(0, 1fr); } }
+
+.so-box.big { width: min(880px, 100%); grid-template-columns: minmax(0, 1fr); }
+.so-media { display: grid; gap: 10px; min-width: 0; }
+.so-stage { position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--accent) 10%, var(--bg)); margin-top: 30px; }
+.so-stage img, .so-stage video, .so-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; display: block; background: #000; }
+.so-stage img { object-fit: cover; background: none; animation: so-in .35s ease; }
+@keyframes so-in { from { opacity: 0; transform: scale(1.02); } }
+.so-thumbs button.vt { position: relative; background: #111; }
+.so-thumbs button.vt i { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 18px; background: rgba(0,0,0,.35); }
+.so-ttl.big { padding-inline-end: 0; }
+.so-ttl.big b { font-size: 24px; }
+.so-desc { margin: 0; color: var(--muted); line-height: 1.8; font-size: 15px; white-space: pre-line; }
+.so-specs { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.so-specs div { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+.so-specs dt { font-size: 12px; color: var(--muted); }
+.so-specs dd { margin: 2px 0 0; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.so-vlink { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--ink); text-decoration: none; font-weight: 700; }
+.so-vlink i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-style: normal; font-size: 13px; }
+@media (min-width: 900px) {
+  .so-box.big { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 22px; align-content: start; }
+  .so-box.big > .so-media { grid-column: 1; grid-row: 1 / span 12; align-self: start; position: sticky; top: 0; }
+  .so-box.big > .so-media .so-stage { margin-top: 0; }
+  .so-box.big > :not(.so-media):not(.so-x) { grid-column: 2; }
+  .so-box.big > .so-ttl { padding-top: 26px; }
+}
