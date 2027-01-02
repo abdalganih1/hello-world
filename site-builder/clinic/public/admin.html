@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>مواعيد · لوحة صاحب المنصة</title>
+<style>
+body{margin:0;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:#f4f6f7;color:#0f1a1e}
+.w{max-width:1100px;margin:0 auto;padding:24px 16px}h1{font-size:22px;margin:0 0 16px}
+input,button{font:inherit}input{min-height:42px;border-radius:10px;border:1.5px solid #d5dcde;padding:0 12px}
+button{min-height:34px;border-radius:9px;border:0;background:#0e7c86;color:#fff;padding:0 12px;cursor:pointer;font-weight:700;font-size:13px}
+button.g{background:#e7ecee;color:#0f1a1e}button.r{background:#fde8e6;color:#c0392b}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;margin-top:16px;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid #eef1f2;text-align:right;vertical-align:top}th{background:#f8fafa;font-size:12.5px;color:#5f6e73}
+.x{color:#c0392b;font-weight:700}.ok{color:#138a52;font-weight:700}td .row{display:flex;gap:6px;flex-wrap:wrap}
+#msg{margin-top:12px;font-weight:700}
+</style>
+</head>
+<body><div class="w">
+<h1>مواعيد · العيادات</h1>
+<form id="k"><input id="key" type="password" placeholder="مفتاح الإدارة" autocomplete="current-password"> <button>دخول</button></form>
+<div id="msg"></div><div id="t"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let KEY = sessionStorage.getItem("mwk") || "";
+const api = async (p, body) => { const r = await fetch("/api/admin/" + p, { method: body ? "POST" : "GET", headers: { "x-admin-key": KEY, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); const d = await r.json(); if (!r.ok) throw new Error(d.error); return d; };
+const dt = (t) => t ? new Date(t).toLocaleDateString("ar-SY-u-nu-latn") : "-";
+async function load() {
+  try {
+    const d = await api("clinics"); $("#k").hidden = true; sessionStorage.setItem("mwk", KEY);
+    $("#t").innerHTML = `<table><tr><th>العيادة</th><th>الطبيب</th><th>مرضى / مواعيد</th><th>آخر حجز</th><th>فعّالة لحد</th><th>إجراءات</th></tr>${d.clinics.map((c) => `<tr>
+      <td><a href="/${c.slug}/" target="_blank">${esc(c.name)}</a><br><small>/${esc(c.slug)} · ${dt(c.created_at)}</small></td><td>${esc(c.doctor_name)}<br><small dir="ltr">${esc(c.phone)}</small></td>
+      <td>${c.patients} / ${c.appts}</td><td>${dt(c.last_appt)}</td><td class="${c.active_until < Date.now() ? "x" : "ok"}">${dt(c.active_until)}</td>
+      <td><div class="row"><button data-id="${c.id}" data-d="30">+30 يوم</button><button data-id="${c.id}" data-d="365">+سنة</button><button class="r" data-id="${c.id}" data-d="-1">إيقاف</button><button class="g" data-id="${c.id}" data-reset="1">رمز جديد للطبيب</button></div></td></tr>`).join("")}</table>`;
+  } catch (e) { $("#msg").textContent = e.message; $("#k").hidden = false; }
+}
+$("#k").onsubmit = (e) => { e.preventDefault(); KEY = $("#key").value; load(); };
+$("#t").onclick = async (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  try { const r = await api("clinics/" + b.dataset.id, b.dataset.reset ? { reset_doctor: true } : { days: +b.dataset.d }); $("#msg").textContent = r.pin ? `الرمز الجديد للطبيب: ${r.pin}` : "تم ✅"; load(); } catch (x) { $("#msg").textContent = x.message; }
+};
+if (KEY) load();
+</script>
+</body></html>

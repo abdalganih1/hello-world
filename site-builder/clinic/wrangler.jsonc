@@ -1,0 +1,20 @@
+{
+  // مواعيد: نظام حجز مواعيد للعيادات (SaaS). Worker منفصل عن sammem حتى ما يتأثر موقع صمّم.
+  // العيادات على clinic.md2.dev/<slug>/ ، وكل عيادة تطبيق PWA باسمها وشعارها.
+  "name": "mawaid",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-10-01",
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+  "vars": {
+    "TRIAL_DAYS": "14",
+    // المفتاح العام لتنبيهات Web Push (الخاص سر VAPID_PRIVATE)
+    "VAPID_PUBLIC": "BMyRf6t4nXi2LZbCKQOm20PKimR_ftqn1Dr2daShguHSkFD_gAIKviITfU4A07s0cb2Y09lX4WKZIdmfAwa0HPs",
+    "VAPID_SUBJECT": "https://abdalgani.com"
+  },
+  // الأسرار: VAPID_PRIVATE (JWK)، ADMIN_KEY مفتاح لوحة /admin
+  "d1_databases": [{ "binding": "DB", "database_name": "mawaid", "database_id": "920cbf51-9b97-44f5-b00f-40f8063def81" }],
+  "triggers": { "crons": ["*/5 * * * *", "0 1 * * *"] },
+  "routes": [{ "pattern": "clinic.md2.dev/*", "zone_name": "md2.dev" }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}
