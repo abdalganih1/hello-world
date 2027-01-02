@@ -89,3 +89,10 @@ html[style*="color-scheme: dark"] .rk-g, html[style*="color-scheme: dark"] .rk-p
 /* المؤشر الدائري العام بيغطي القطع، فمنخفيه بهالقالب */
 body:has(.rk-site) .cursor { display: none; }
 .s-rack::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 80% at 50% 0%, transparent 55%, rgba(0,0,0,.05)); }
+
+/* متجر جديد لسا بلا قطع: علّاقات فاضية بتتمرجح على خفيف */
+.rk-ghost { pointer-events: none; }
+.rk-ghost .rk-swing { animation: rk-idle 3.2s ease-in-out var(--gd, 0s) infinite alternate; opacity: .75; }
+@keyframes rk-idle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.rk-soon { text-align: center; color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+@media (prefers-reduced-motion: reduce) { .rk-ghost .rk-swing { animation: none; } }

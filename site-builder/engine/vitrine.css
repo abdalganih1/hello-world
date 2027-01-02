@@ -1,0 +1,115 @@
+/* صمّم · قالب «الواجهة»: مسرح مظلم بضو سبوت، المعروضات بتتبدّل بنفس المكان، وشريط تحت */
+
+.s-vt { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; isolation: isolate; background: var(--bg); color: var(--ink); }
+.s-vt::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(70% 60% at 70% 45%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+              radial-gradient(50% 40% at 15% 90%, color-mix(in srgb, var(--accent2) 7%, transparent), transparent 70%); }
+.s-vt::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); }
+
+/* الشريط العلوي */
+.vt-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; padding: 18px max(18px, 4vw); }
+.vt-logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; font-family: var(--font-display); font-size: 20px; }
+.vt-logo img { height: 40px; width: auto; border-radius: 10px; }
+.vt-mark { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; color: var(--on-accent); background: var(--accent); box-shadow: 0 10px 30px -10px var(--accent); }
+.vt-top nav { display: flex; justify-content: center; gap: clamp(14px, 3vw, 40px); }
+.vt-top nav a { color: var(--muted); text-decoration: none; font-size: 14px; letter-spacing: .02em; transition: color .3s; position: relative; }
+.vt-top nav a::after { content: ""; position: absolute; inset-inline: 0; bottom: -6px; height: 1px; background: var(--accent); transform: scaleX(0); transition: transform .4s var(--ease); }
+.vt-top nav a:hover { color: var(--ink); } .vt-top nav a:hover::after { transform: scaleX(1); }
+.vt-wa { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 14px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--line); transition: background .3s; }
+.vt-wa svg { width: 18px; height: 18px; color: #25d366; }
+.vt-wa:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+/* المسرح */
+.vt-main { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr); align-items: center; gap: clamp(24px, 4vw, 64px); padding: clamp(8px, 2vh, 24px) max(18px, 4vw) clamp(16px, 3vh, 36px); min-width: 0; }
+.vt-copy { display: grid; gap: 16px; align-content: center; min-width: 0; }
+.vt-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: .12em; color: var(--accent); font-weight: 700; }
+.vt-eyebrow::before { content: ""; width: 28px; height: 1px; background: currentColor; }
+.vt-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(32px, 4.2vw, 64px); line-height: 1.15; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.vt-title .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; }
+.vt-title .w > span { display: inline-block; }
+.vt-lead { margin: 0; color: var(--muted); font-size: clamp(15px, 1.2vw, 18px); line-height: 1.9; max-width: 44ch; }
+.vt-acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+
+.vt-show { display: grid; gap: 14px; min-width: 0; }
+.vt-frame { --mx: 50%; --my: 40%; position: relative; aspect-ratio: 16 / 10; border-radius: calc(var(--radius) + 6px); overflow: hidden; touch-action: pan-y; user-select: none;
+  background: radial-gradient(90% 80% at 50% 100%, color-mix(in srgb, var(--ink) 9%, var(--surface)), var(--surface));
+  box-shadow: 0 0 0 1px var(--line), 0 40px 90px -40px rgba(0,0,0,.7); }
+.vt-spot { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: background .2s;
+  background: radial-gradient(45% 55% at var(--mx) var(--my), color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); mix-blend-mode: screen; }
+.vt-floor { position: absolute; inset: auto 0 0; height: 26%; z-index: 1; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent); }
+.vt-slide { position: absolute; inset: 0; margin: 0; opacity: 0; transform: scale(1.04); transition: opacity 1s var(--ease), transform 1.6s var(--ease); cursor: zoom-in; }
+.vt-slide.on { opacity: 1; transform: none; z-index: 0; }
+.vt-m { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.vt-slide.on .vt-m.kb { animation: vt-kb 9s ease-out both; }
+@keyframes vt-kb { from { transform: scale(1.08) translate3d(1%, 1%, 0); } to { transform: none; } }
+.vt-ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent); }
+.vt-art { width: min(78%, 560px); height: auto; overflow: visible; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.vt-art [pathLength] { stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+.vt-art.draw [pathLength] { animation: vt-draw 2.2s var(--ease) both; }
+.vt-art.draw [pathLength]:nth-child(2n) { animation-delay: .15s; } .vt-art.draw [pathLength]:nth-child(3n) { animation-delay: .3s; }
+@keyframes vt-draw { from { stroke-dashoffset: 1; } }
+.vt-nav { position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; border: 0; cursor: pointer; font-size: 26px; line-height: 1; color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px var(--line); opacity: 0; transition: opacity .3s, transform .3s; }
+.vt-nav.prev { inset-inline-start: 14px; } .vt-nav.next { inset-inline-end: 14px; }
+.vt-frame:hover .vt-nav { opacity: 1; } .vt-nav:hover { transform: scale(1.08); }
+@media (pointer: coarse) { .vt-nav { display: none; } }
+
+/* الكابشن تحت الإطار: الرقم، الاسم، المواصفات، السعر */
+.vt-cap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start; min-height: 132px; }
+.vt-idx { font-family: var(--font-display); line-height: 1; padding-top: 4px; font-variant-numeric: tabular-nums; }
+.vt-idx b { font-size: 40px; color: var(--accent); } .vt-idx span { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.vt-info { display: grid; gap: 12px; min-width: 0; }
+.vt-info > * { opacity: 0; transform: translateY(10px); }
+.vt-info.in > * { animation: vt-up .7s var(--ease) both; } .vt-info.in > :nth-child(2) { animation-delay: .08s; } .vt-info.in > :nth-child(3) { animation-delay: .16s; }
+@keyframes vt-up { to { opacity: 1; transform: none; } }
+.vt-name { margin: 0; font-family: var(--font-display); font-size: clamp(22px, 2vw, 30px); font-weight: 700; line-height: 1.25; }
+.vt-sub { margin: 0; color: var(--muted); line-height: 1.8; }
+.vt-specs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.vt-specs li { display: grid; gap: 2px; padding: 10px 12px; min-width: 0; } .vt-specs li + li { border-inline-start: 1px solid var(--line); }
+.vt-specs small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-specs b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-buy { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.vt-price { font-family: var(--font-display); font-size: 24px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.vt-price small { font-family: var(--font-body); font-size: 14px; color: var(--muted); }
+.vt-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.vt-btns .btn svg { width: 18px; height: 18px; }
+
+.vt-dots { display: flex; gap: 8px; }
+.vt-dots button { flex: 1; max-width: 90px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
+.vt-dots i { display: block; height: 3px; border-radius: 3px; background: var(--line); position: relative; overflow: hidden; }
+.vt-dots i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: right; }
+.vt-dots [aria-selected="true"] i::after { transform: scaleX(1); }
+.vt-dots .run i::after { animation: vt-bar 6.5s linear both; }
+@keyframes vt-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.vt-ticker { border-top: 1px solid var(--line); overflow: hidden; padding: 14px 0; }
+.vt-tt { display: flex; gap: 48px; width: max-content; animation: vt-tick 38s linear infinite; }
+.vt-tt span { font-size: 13px; letter-spacing: .14em; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 48px; }
+.vt-tt span::after { content: "◆"; font-size: 8px; color: var(--accent); }
+@keyframes vt-tick { to { transform: translateX(50%); } }
+
+/* باقي الموقع بطابع المعرض */
+.vt-site .s-products .prod { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
+.vt-site .s-products .pimg { aspect-ratio: 4 / 3; background: radial-gradient(80% 90% at 50% 100%, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface)); }
+.vt-site .s-products .prods { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.vt-site .pimg .vt-card-ph { inset: 0; display: grid; place-items: center; color: var(--accent); background: none; }
+.vt-site .pimg .vt-card-ph .vt-art { width: 72%; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 45%, transparent)); }
+.vt-site .pspec { color: var(--accent) !important; opacity: 1; }
+
+@media (max-width: 980px) {
+  .vt-main { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .vt-copy { text-align: start; }
+  .vt-title { font-size: clamp(28px, 7vw, 44px); }
+  .vt-top nav { display: none; } .vt-top { grid-template-columns: 1fr auto; }
+  .vt-site .s-products .prods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .vt-frame { aspect-ratio: 4 / 3.2; }
+  .vt-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vt-specs li:nth-child(3) { border-inline-start: 0; } .vt-specs li:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .vt-cap { grid-template-columns: minmax(0, 1fr); gap: 8px; } .vt-idx { display: flex; align-items: baseline; gap: 6px; } .vt-idx b { font-size: 26px; } .vt-idx span { margin: 0; }
+  .vt-buy { display: grid; } .vt-btns { display: grid; grid-template-columns: auto 1fr; } .vt-btns .btn { justify-content: center; }
+  .vt-site .s-products .prods { grid-template-columns: minmax(0, 1fr); }
+  .vt-lead { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .vt-tt { animation: none; } .vt-slide, .vt-slide.on .vt-m.kb { transition: opacity .3s; animation: none; } .vt-art.draw [pathLength] { animation: none; } }

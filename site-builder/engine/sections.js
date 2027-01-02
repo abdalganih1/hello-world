@@ -155,22 +155,36 @@
     // ترتيب الأصناف من لوحة الإدارة (d.cats) إذا موجود، وإلا من ترتيب المنتجات
     const used = new Set((d.items || []).map((it) => it.cat).filter(Boolean));
     const cats = Array.isArray(d.cats) ? [...d.cats.filter((c) => used.has(c)), ...[...used].filter((c) => !d.cats.includes(c))] : [...used];
+    // نوع المتجر (engine/shop-kinds.js): كلمة الطلب، المواصفات عالبطاقة، «السعر عند الاتصال»
+    const SH = window.SAMMEM_SHOP, K = (SH && SH.get(d.kind)) || {};
+    const ctx = { label: d.addLabel || K.add || "اطلب ع واتساب", verb: K.verb, kind: d.kind, noQty: K.noQty, noPrice: K.noPrice };
+    const card = (it) => (SH && K.card ? SH.specsOf(it).slice(0, K.card).map((x) => SH.fmt(x, d.kind)).join(" · ") : "");
+    const media = (it, i) => {
+      const v = SH && it.video ? SH.video(it.video) : null, n = OP() ? OP().imgList(it).length : 0;
+      const art = isUp(it.img) ? upImg(it.img, it.name) : v && v.type === "file" ? `<span class="ph has-up"><video class="up" src="${esc(v.src)}#t=0.5" muted playsinline loop preload="metadata" data-hover-play></video></span>` : v && v.type === "yt" ? upImg(v.thumb, it.name) : ph("", 25 + (i * 23) % 60, 30 + (i * 17) % 40);
+      const badges = (v ? `<span class="pbadge">▶ فيديو</span>` : "") + (n > 1 ? `<span class="pbadge">${n} صور</span>` : "");
+      return art + (badges ? `<span class="pbadges">${badges}</span>` : "");
+    };
+    const verbMsg = (it) => (K.verb && K.verb !== "اطلب" ? orderMsg(site, it, K.verb).replace(/\n\nالكمية: $/, "") : orderMsg(site, it));
+    const items = d.items || [];
     return `
-  <section class="sec s-products" id="${esc(d.id || "products")}">
+  <section class="sec s-products${d.kind ? " k-" + esc(d.kind) : ""}" id="${esc(d.id || "products")}">
     <div class="wrap">
       ${head(d)}
       ${cats.length > 1 ? `<div class="tabs" role="tablist" data-reveal><button class="tab" data-cat="*" aria-selected="true">الكل</button>${cats.map((c) => `<button class="tab" data-cat="${esc(c)}" aria-selected="false">${esc(c)}</button>`).join("")}</div>` : ""}
+      ${items.length ? "" : `<div class="prods-empty" data-reveal><b>${esc(K.items || "المنتجات")} عم تنضاف هلق</b><span>رجاع بعد شوي، أو ${site.brand.whatsapp ? `<a ${waAttrs(waLink(site, `مرحبا ${site.brand.name}، شو عندكم هلق؟`))}>اسألنا ع واتساب</a>` : "تواصل معنا"}.</span></div>`}
       <div class="prods" data-stagger>
-        ${(d.items || []).map((it, i) => `
+        ${items.map((it, i) => { const so = soTag(it, site, ctx), spec = card(it), pr = O(it).price; return `
           <article class="prod" data-c="${esc(it.cat || "")}" data-tilt>
-            <div class="pimg">${isUp(it.img) ? upImg(it.img, it.name) : ph("", 25 + (i * 23) % 60, 30 + (i * 17) % 40)}${O(it).soldOut ? '<span class="ptag so-out">نفدت الكمية</span>' : it.tag ? `<span class="ptag">${esc(it.tag)}</span>` : ""}</div>
+            <div class="pimg">${media(it, i)}${O(it).soldOut ? '<span class="ptag so-out">نفدت الكمية</span>' : it.tag ? `<span class="ptag">${esc(it.tag)}</span>` : ""}${so ? `<a class="pimg-open" href="#"${so} aria-label="تفاصيل ${esc(it.name)}"></a>` : ""}</div>
             <div class="pbody">
               <h3>${esc(it.name)}</h3>
+              ${spec ? `<p class="pspec">${esc(spec)}</p>` : ""}
               ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
               ${chips(it)}
-              <div class="prow"><span class="pprice">${O(it).from ? "<small>من </small>" : ""}${esc(O(it).price)}${it.old && !O(it).from ? ` <s>${esc(it.old)}</s>` : ""}</span><a class="padd${O(it).soldOut ? " out" : ""}" ${waAttrs(waLink(site, O(it).soldOut ? askMsg(site, it) : orderMsg(site, it)))}${soTag(it, site, { label: d.addLabel || "اطلب ع واتساب" })} data-order>${icon("wa")}${esc(O(it).soldOut ? "اسأل عن توفره" : options(it).length ? d.chooseLabel || "اختار واطلب" : d.addLabel || "اطلب ع واتساب")}</a></div>
+              <div class="prow"><span class="pprice">${pr ? `${O(it).from ? "<small>من </small>" : ""}${esc(pr)}${it.old && !O(it).from ? ` <s>${esc(it.old)}</s>` : ""}` : K.noPrice ? `<small class="pnp">${esc(K.noPrice)}</small>` : ""}</span><a class="padd${O(it).soldOut ? " out" : ""}" ${waAttrs(waLink(site, O(it).soldOut ? askMsg(site, it) : verbMsg(it)))}${so} data-order>${icon("wa")}${esc(O(it).soldOut ? "اسأل عن توفره" : options(it).length ? d.chooseLabel || K.choose || "اختار واطلب" : ctx.label)}</a></div>
             </div>
-          </article>`).join("")}
+          </article>`; }).join("")}
       </div>
       ${d.note ? `<p class="lead" style="margin-top:28px;font-size:15px">${esc(d.note)}</p>` : ""}
     </div>

@@ -177,14 +177,15 @@
       <div class="rk-scroll" tabindex="-1">
         <div class="rk-rail" style="--n:${Math.max(1, items.length)}">
           <i class="rk-bar" aria-hidden="true"></i>
-          ${items.map((it, i) => pieceHtml(it, i, site, prods)).join("")}
+          ${items.length ? items.map((it, i) => pieceHtml(it, i, site, prods)).join("") : Array.from({ length: 5 }, (_, i) => `<span class="rk-piece rk-ghost" aria-hidden="true" style="--gd:${i * 0.35}s"><span class="rk-swing">${HANGER}</span></span>`).join("")}
         </div>
       </div>
+      ${items.length ? "" : `<p class="rk-soon">القطع عم تتعلّق عالرف هلق، رجاع بعد شوي</p>`}
       <p class="rk-cap" aria-live="polite"><span class="rk-cap-n"></span><span class="rk-cap-p"></span></p>
     </div>
     <div class="rk-cta" data-hero-in>
       <a class="rk-btn" href="#${esc(d.buttonTarget || "products")}">${esc(d.button || "شوف كل القطع")}</a>
-      ${d.hint ? `<small class="rk-hint">${esc(d.hintTouch && matchMedia("(pointer: coarse)").matches ? d.hintTouch : d.hint)}</small>` : ""}
+      ${d.hint && items.length ? `<small class="rk-hint">${esc(d.hintTouch && matchMedia("(pointer: coarse)").matches ? d.hintTouch : d.hint)}</small>` : ""}
     </div>
     </div>
     ${tick ? `<div class="rk-ticker" aria-hidden="true"><div class="rk-tt">${tick}${tick}${tick}${tick}</div></div>` : ""}
@@ -196,7 +197,7 @@
     const sec = root.querySelector("[data-rack]"); if (!sec) return;
     root.classList.add("rk-site");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pieces = [...sec.querySelectorAll(".rk-piece")];
+    const pieces = [...sec.querySelectorAll(".rk-piece:not(.rk-ghost)")];
     const st = pieces.map(() => ({ a: 0, w: 0, x: 0, vx: 0 })); // a: زاوية المرجحة، x: إزاحة الدخول عالرف
     const cap = sec.querySelector(".rk-cap"), capN = cap.querySelector(".rk-cap-n"), capP = cap.querySelector(".rk-cap-p"), scroller = sec.querySelector(".rk-scroll"), rail = sec.querySelector(".rk-rail");
     let raf = 0, last = 0;

@@ -59,6 +59,9 @@
     return S.data[type];
   }
   function touch(key) { S.dirty.add(key); saveBar(); }
+  // نوع المتجر (engine/shop-kinds.js): مواصفات وخيارات جاهزة حسب شو بيبيع
+  const SHOP = () => window.SAMMEM_SHOP;
+  const KIND = () => (SHOP() && S.catType === "products" ? SHOP().get(data("products").kind) : null);
   const brand = (k) => (S.cfg[k] ? S.cfg[k] : (S.cfg.blank || []).includes(k) ? "" : (S.base.brand || {})[k] || "");
 
   async function load() {
@@ -187,21 +190,26 @@
   function itemsView(p) {
     const m = S.cat, q = S.q.trim();
     const list = m.items.map((it, i) => [it, i]).filter(([it]) => (S.filter === "*" || it.cat === S.filter) && (!q || (it.name + " " + (it.desc || "")).includes(q)));
-    p.innerHTML = `
+    const K = KIND(), word = (K && K.item) || "منتج";
+    const kindBar = SHOP() && S.catType === "products" ? `<div class="kind-bar"><label><span>شو بتبيع؟</span><select data-kind><option value="">اختار نوع متجرك</option>${SHOP().order.map((id) => `<option value="${id}" ${data("products").kind === id ? "selected" : ""}>${esc(SHOP().kinds[id].label)}</option>`).join("")}</select></label><small class="hint">${K ? `كل ${esc(word)} إلها ${K.specs.length ? "مواصفات (" + esc(K.specs.map((x) => x.k).join("، ")) + ")" : "اسم وسعر وصور"}${K.options.length ? " وخيارات (" + esc(K.options.map((x) => x.name).join("، ")) + ")" : ""}، وفيك ترفع فيديو.` : "منه منعرف شو لازم نسألك عن كل منتج (مقاسات، عيار، ممشى…)."}</small></div>` : "";
+    const welcome = S.welcome && !m.items.length ? `<div class="welcome"><b>متجرك صار عالإنترنت 🎉</b><p>هلق ضيف أول ${esc(word)}: صورها، سعرها${K && K.specs.length ? "، ومواصفاتها" : ""}. أول ما تضغط «احفظ وانشر» بتطلع بالمتجر، والطلبات بتوصلك ع واتساب.</p></div>` : "";
+    p.innerHTML = `${welcome}${kindBar}
       <div class="bar"><input class="grow f-in" type="search" placeholder="دوّر على منتج…" value="${esc(S.q)}" data-q style="height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 14px">
-        <button class="btn pri" data-add>${svg("plus")}${S.catType === "menu" ? "صنف جديد بالمنيو" : "منتج جديد"}</button></div>
+        <button class="btn pri" data-add>${svg("plus")}${S.catType === "menu" ? "صنف جديد بالمنيو" : K ? (K.item === "قطعة" || K.item === "سيارة" ? word + " جديدة" : word + " جديد") : "منتج جديد"}</button></div>
       ${m.cats.length ? `<div class="chips">${[["*", "الكل"], ...m.cats.map((c) => [c.id, c.name])].map(([id, n]) => `<button data-f="${esc(id)}" aria-pressed="${S.filter === id}">${esc(n)} <small>${id === "*" ? m.items.length : m.items.filter((it) => it.cat === id).length}</small></button>`).join("")}</div>` : ""}
       ${list.length ? `<div class="items">${list.map(([it, i]) => { const src = thumb(it); return `<button class="item" data-i="${i}">
           <span class="th">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : svg("img")}</span>
           <span class="tx"><b>${it.featured ? '<span class="star">★</span> ' : ""}${esc(it.name || "بلا اسم")}</b><small>${esc(catName(it.cat) || (it.desc || ""))}</small>${optLine(it)}<span class="pr">${OP() && OP().summary(it).from ? "من " : ""}${esc(priceTxt(OP() ? OP().summary(it).price : it.price))}${it.old ? ` <s style="color:var(--muted);font-weight:400">${esc(it.old)}</s>` : ""}</span></span>
-        </button>`; }).join("")}</div>` : `<div class="empty">${m.items.length ? "ما في نتائج." : "لسا ما في منتجات. اضغط «منتج جديد»."}</div>`}
+        </button>`; }).join("")}</div>` : `<div class="empty">${m.items.length ? "ما في نتائج." : K ? `لسا ما في ${esc(K.items)}. اضغط «${esc(K.item === "قطعة" || K.item === "سيارة" ? word + " جديدة" : word + " جديد")}».` : "لسا ما في منتجات. اضغط «منتج جديد»."}</div>`}
       ${headFields(S.catType)}`;
     const qi = $("[data-q]", p); qi.oninput = () => { S.q = qi.value; const pos = qi.selectionStart; itemsView(p); const n = $("[data-q]", p); n.focus(); n.setSelectionRange(pos, pos); };
     $$("[data-f]", p).forEach((b) => (b.onclick = () => { S.filter = b.dataset.f; itemsView(p); }));
+    const ks = $("[data-kind]", p); if (ks) ks.onchange = () => { const d = data("products"), k = SHOP().get(ks.value); d.kind = ks.value; if (k) { d.addLabel = k.add; d.chooseLabel = k.choose; } touch("content.products"); itemsView(p); toast(k ? "صار متجر " + k.label : "تمام"); };
     $$("[data-i]", p).forEach((b) => (b.onclick = () => editItem(+b.dataset.i)));
     $("[data-add]", p).onclick = () => {
       if (S.catType === "menu" && !m.cats.length) m.cats.push({ id: nid(), name: "عام" });
       const it = { name: "", desc: "", price: S.catType === "catalog" ? "" : "", cat: S.filter !== "*" ? S.filter : (m.cats[0] || {}).id || "" };
+      if (K) { const o = clone(K.options.filter((x) => x.values.length)); if (o.length) it.options = o; }
       editItem(-1, it);
     };
     bindHead(p, S.catType);
@@ -214,14 +222,16 @@
     box.innerHTML = `<form class="box" novalidate>
       <h2>${fresh ? "منتج جديد" : "تعديل المنتج"}</h2>
       <div class="gal" data-gal></div>
+      <div class="vid" data-vid></div>
       <label class="f"><span>الاسم</span><input name="name" value="${esc(it.name)}" required></label>
       <label class="f"><span>الوصف</span><textarea name="desc" rows="3">${esc(it.desc)}</textarea></label>
       <div class="row2">
-        <label class="f"><span>السعر${cur() ? " (" + esc(cur()) + ")" : ""}</span><input name="price" inputmode="${type === "catalog" ? "numeric" : "text"}" value="${esc(it.price)}" placeholder="${type === "catalog" ? "مثلاً 250000" : "مثلاً 25,000 ل.س"}"></label>
+        <label class="f"><span>السعر${cur() ? " (" + esc(cur()) + ")" : ""}</span><input name="price" inputmode="${type === "catalog" ? "numeric" : "text"}" value="${esc(it.price)}" placeholder="${type === "catalog" ? "مثلاً 250000" : KIND() && KIND().noPrice ? "فاضي = " + esc(KIND().noPrice) : "مثلاً 25,000 ل.س"}"></label>
         ${type === "products" ? `<label class="f"><span>السعر قبل الخصم (اختياري)</span><input name="old" value="${esc(it.old)}"></label>` : ""}
         ${type !== "catalog" ? `<label class="f"><span>شارة (اختياري، مثلاً: جديد)</span><input name="tag" value="${esc(it.tag)}"></label>` : ""}
         ${m.cats.length || type !== "menu" ? `<label class="f"><span>الصنف</span><select name="cat">${catOpts}</select></label>` : ""}
       </div>
+      ${KIND() && KIND().specs.length ? `<div class="specs"><div class="opt-h"><b>المواصفات</b><small class="hint">بتطلع جدول بصفحة ${esc(KIND().item)}، وأول ${KIND().card || 0} منها عالبطاقة. اللي بتتركه فاضي ما بيطلع.</small></div><div class="spec-grid">${KIND().specs.map((d, j) => { const v = ((it.specs || []).find((x) => x.k === d.k) || {}).v || ""; return `<label class="f"><span>${esc(d.k)}${d.unit ? ` (${esc(d.unit)})` : ""}</span>${d.type === "pick" ? `<select data-spec="${j}"><option value="">—</option>${[...new Set([...d.values, ...(v && !d.values.includes(v) ? [v] : [])])].map((x) => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : `<input data-spec="${j}" value="${esc(v)}" placeholder="${esc(d.ph || "")}" ${d.type === "num" ? 'inputmode="numeric"' : ""}>`}</label>`; }).join("")}</div></div>` : ""}
       ${type === "catalog" ? `<label class="check"><input type="checkbox" name="featured" ${it.featured ? "checked" : ""}> منتج مميّز (بيطلع بالمختارات)</label>` : ""}
       <div class="opts" data-opts></div>
       <p class="err" style="color:var(--danger);margin:0;min-height:1em"></p>
@@ -236,6 +246,7 @@
     $("[data-cancel]", box).onclick = close;
     addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); removeEventListener("keydown", k); } });
     gallery($("[data-gal]", box), it);
+    videoBox($("[data-vid]", box), it);
     optsEditor($("[data-opts]", box), it, () => f.price.value.trim());
     f.onsubmit = (e) => {
       e.preventDefault();
@@ -248,6 +259,7 @@
       if (f.tag) it.tag = f.tag.value.trim();
       if (f.cat) it.cat = f.cat.value;
       if (f.featured) it.featured = f.featured.checked;
+      if (KIND() && KIND().specs.length) { const sp = KIND().specs.map((d, j) => ({ k: d.k, v: String(($(`[data-spec="${j}"]`, box) || {}).value || "").trim() })).filter((x) => x.v); if (sp.length) it.specs = sp; else delete it.specs; }
       tidyOpts(it, type);
       if (fresh) m.items.unshift(it); else m.items[i] = it;
       toSection(); close(); panel(); counts();
@@ -258,6 +270,39 @@
       $("[data-del]", box).onclick = () => { if (!confirm(`تحذف «${m.items[i].name}»؟`)) return; m.items.splice(i, 1); toSection(); close(); panel(); counts(); toast("انحذف"); };
     }
     setTimeout(() => f.name.focus({ preventScroll: true }), 50);
+  }
+
+  /* ---------- فيديو المنتج: ملف من الموبايل (لحد 60 ميغا) أو رابط يوتيوب / إنستغرام / تيك توك ---------- */
+  function videoBox(el, it) {
+    const K = KIND();
+    function draw(pct) {
+      const v = SHOP() && it.video ? SHOP().video(it.video) : null;
+      el.innerHTML = `<div class="gal-h"><b>فيديو (اختياري)</b><small class="hint">${esc((K && K.video) || "فيديو قصير بيبيّن المنتج من كل الجهات بيزيد الطلبات.")}</small></div>
+        ${v ? `<div class="vid-cur">${v.type === "file" ? `<video src="${esc(v.src)}" controls playsinline preload="metadata"></video>` : v.type === "yt" ? `<img src="${esc(v.thumb)}" alt="">` : `<span class="vid-link">${esc(v.site)}</span>`}<div><small dir="ltr">${esc(it.video.length > 48 ? it.video.slice(0, 45) + "…" : it.video)}</small><button type="button" class="btn sm danger" data-vrm>${svg("trash")}شيل الفيديو</button></div></div>`
+        : pct !== undefined ? `<div class="vid-up"><span style="--p:${pct}%"></span><b>عم يترفع… ${pct}%</b></div>`
+        : `<div class="vid-add"><label class="btn sm">${svg("plus")}ارفع فيديو<input class="hidden" type="file" accept="video/mp4,video/quicktime,video/webm,video/*"></label><span>أو</span><input data-vurl dir="ltr" placeholder="رابط يوتيوب أو إنستغرام أو تيك توك" inputmode="url"></div>`}`;
+      const rm = $("[data-vrm]", el); if (rm) rm.onclick = () => { delete it.video; draw(); };
+      const u = $("[data-vurl]", el); if (u) u.onchange = () => { const x = u.value.trim(); if (!x) return; if (!SHOP().video(x)) { toast("الرابط لازم يبلّش بـ https://"); return; } it.video = x; draw(); };
+      const inp = $("input[type=file]", el); if (inp) inp.onchange = async () => {
+        const file = inp.files[0]; if (!file) return;
+        if (file.size > 60_000_000) { toast("الفيديو أكبر من 60 ميغا. قصّره أو صوّره بدقة أقل."); return; }
+        const type = /quicktime|mov$/i.test(file.type || file.name) ? "video/quicktime" : /webm/i.test(file.type) ? "video/webm" : "video/mp4";
+        draw(0);
+        try { it.video = await uploadRaw(file, type, (p) => { const b = $(".vid-up", el); if (b) { b.querySelector("span").style.setProperty("--p", p + "%"); b.querySelector("b").textContent = `عم يترفع… ${p}%`; } }); toast("انرفع الفيديو ✓"); }
+        catch (e) { toast(e.message); }
+        draw();
+      };
+    }
+    draw();
+  }
+  function uploadRaw(file, type, onp) {
+    return new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open("POST", API + "upload"); x.setRequestHeader("content-type", type); x.withCredentials = true;
+      x.upload.onprogress = (e) => e.lengthComputable && onp(Math.round((e.loaded / e.total) * 100));
+      x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch (e) {} if (x.status === 401) { showLogin("انتهت الجلسة، فوت من جديد."); return rej(new Error("auth")); } x.status < 300 && d.url ? res(d.url) : rej(new Error(d.reply || "ما انرفع الفيديو، جرّب كمان مرة.")); };
+      x.onerror = () => rej(new Error("انقطع الاتصال، جرّب كمان مرة."));
+      x.send(file);
+    });
   }
 
   /* ---------- صور المنتج: أول صورة هي الرئيسية ---------- */
@@ -291,7 +336,9 @@
     { id: "vol", label: "حجم", name: "الحجم", kind: "", sugg: ["صغير", "وسط", "كبير"] },
     { id: "other", label: "خيار تاني", name: "", kind: "", sugg: [] },
   ];
-  const suggFor = (o) => { const p = OPT_PRESETS.find((x) => x.name && x.name === o.name) || (o.kind === "color" ? OPT_PRESETS[0] : null); return p ? p.sugg : []; };
+  // خيارات نوع المتجر (السعة، الحجم، الوزن…) بتنضاف للخيارات الجاهزة
+  const presets = () => { const k = KIND(); const extra = k ? k.options.filter((o) => !OPT_PRESETS.some((p) => p.name === o.name)).map((o, i) => ({ id: "k" + i, label: o.name, name: o.name, kind: o.kind || "", sugg: o.values })) : []; return [...extra, ...OPT_PRESETS]; };
+  const suggFor = (o) => { const P = presets(); const k = KIND(), ko = k && k.options.find((x) => x.name === o.name); const p = P.find((x) => x.name && x.name === o.name) || (o.kind === "color" ? OPT_PRESETS[0] : null); return [...new Set([...(ko ? ko.values : []), ...(p ? p.sugg : [])])]; };
   const normOpts = (it) => { it.options = (Array.isArray(it.options) ? it.options : []).map((o) => ({ name: o.name || "", kind: o.kind || (OP().isColorOpt(o) ? "color" : ""), values: (o.values || []).map((x) => (typeof x === "object" ? Object.assign({}, x) : { v: String(x) })) })); return it.options; };
   const OP = () => window.SAMMEM.opts;
 
@@ -314,7 +361,7 @@
             <input class="val-in" data-addv placeholder="${o.values.length ? "قيمة تانية…" : "اكتب قيمة واضغط Enter"}" enterkeyhint="done" aria-label="أضف قيمة"></div>
           ${suggFor(o).filter((v) => !o.values.some((x) => x.v === v)).length ? `<div class="sugg">${suggFor(o).filter((v) => !o.values.some((x) => x.v === v)).map((v) => `<button type="button" data-sugg="${esc(v)}">+ ${esc(v)}</button>`).join("")}</div>` : ""}
         </div>`).join("")}
-        ${opts.length < 3 ? `<div class="opt-add"><span>${opts.length ? "خيار كمان:" : "ضيف:"}</span>${OPT_PRESETS.filter((p) => !p.name || !opts.some((o) => o.name === p.name)).map((p) => `<button type="button" class="btn sm" data-preset="${p.id}">${svg("plus")}${esc(p.label)}</button>`).join("")}</div>` : ""}
+        ${opts.length < 3 ? `<div class="opt-add"><span>${opts.length ? "خيار كمان:" : "ضيف:"}</span>${presets().filter((p) => !p.name || !opts.some((o) => o.name === p.name)).map((p) => `<button type="button" class="btn sm" data-preset="${p.id}">${svg("plus")}${esc(p.label)}</button>`).join("")}</div>` : ""}
         ${R.length ? `<div class="vt">
           <div class="vt-h"><b>السعر والكمية لكل ${R.length > 1 ? "تركيبة" : esc(R[0].name)}</b><small class="hint">السعر الفاضي = سعر المنتج${basePrice() ? ` (${esc(basePrice())})` : ""}. الكمية الفاضية = بلا عدّ. ${total > 150 ? "<b>أول 150 تركيبة بس.</b>" : ""}</small></div>
           <div class="vt-bulk"><input data-bp placeholder="سعر للكل" inputmode="${isCat ? "numeric" : "text"}"><input data-bs placeholder="كمية للكل" inputmode="numeric"><button type="button" class="btn sm" data-bulk>طبّق عالكل</button></div>
@@ -332,7 +379,7 @@
     el.addEventListener("click", (e) => {
       const t = e.target, box = t.closest("[data-k]"), o = box && opts[+box.dataset.k];
       const pre = t.closest("[data-preset]");
-      if (pre) { const p = OPT_PRESETS.find((x) => x.id === pre.dataset.preset); opts.push({ name: p.name, kind: p.kind, values: [] }); draw(); keepFocus(`[data-k="${opts.length - 1}"] ${p.name ? "[data-addv]" : "[data-name]"}`); return; }
+      if (pre) { const p = presets().find((x) => x.id === pre.dataset.preset); opts.push({ name: p.name, kind: p.kind, values: [] }); draw(); keepFocus(`[data-k="${opts.length - 1}"] ${p.name ? "[data-addv]" : "[data-name]"}`); return; }
       if (t.closest("[data-delopt]")) { if (o.values.length && !confirm(`تشيل خيار «${o.name || "بلا اسم"}» بكل قيمه؟`)) return; opts.splice(+box.dataset.k, 1); draw(); return; }
       const rv = t.closest("[data-rmv]"); if (rv) { o.values.splice(+rv.dataset.rmv, 1); draw(); keepFocus(`[data-k="${box.dataset.k}"] [data-addv]`); return; }
       const sg = t.closest("[data-sugg]"); if (sg) { addVals(o, sg.dataset.sugg); draw(); return; }
@@ -552,5 +599,9 @@
   }
   addEventListener("beforeunload", (e) => { if (S.dirty.size) { e.preventDefault(); e.returnValue = ""; } });
 
-  load().catch((e) => { if (e.message !== "auth") app.innerHTML = `<div class="login"><form><h1>ما قدرنا نفتح اللوحة</h1><p>${esc(e.message)}</p><button class="btn" type="button" onclick="location.reload()">جرّب كمان مرة</button></form></div>`; });
+  // دخول مباشر من صفحة «افتح متجرك» (#k=رمز لمرة وحدة)
+  const hk = (location.hash.match(/[#&]k=([\w.-]+)/) || [])[1];
+  if (hk) history.replaceState(null, "", location.pathname);
+  (hk ? api("login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: hk }) }).then(() => { S.welcome = true; }).catch((e) => toast(e.message)) : Promise.resolve())
+  .then(() => load()).catch((e) => { if (e.message !== "auth") app.innerHTML = `<div class="login"><form><h1>ما قدرنا نفتح اللوحة</h1><p>${esc(e.message)}</p><button class="btn" type="button" onclick="location.reload()">جرّب كمان مرة</button></form></div>`; });
 })();

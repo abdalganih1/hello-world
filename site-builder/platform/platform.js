@@ -318,7 +318,16 @@
   }
 
   /* ---------- المعاينة ---------- */
-  function cfg() { return { t: st.t, palette: st.palette, name: st.name.trim(), tagline: st.tagline.trim(), phone: st.phone.trim(), whatsapp: st.whatsapp.trim(), off: st.off, logo: st.logo, images: st.images, content: st.content }; }
+  // نوع المتجر من الفكرة (لقالب «الواجهة»: سيارات، مجوهرات، عطور…) حتى تطلع مواصفات المنتجات الصح
+  const KIND_RE = [["cars", /سيار|معرض|دراج|موتور/], ["jewelry", /مجوهر|ذهب|فضة|ألماس|الماس|ساعات|خواتم|إكسسوار|اكسسوار/], ["perfume", /عطر|عطور|تجميل|مكياج/], ["electronics", /موبايل|جوال|لابتوب|إلكترون|الكترون/], ["clothes", /ألبسة|البسة|أزياء|ازياء|ملابس|بوتيك/], ["shoes", /أحذية|احذية|شنط|حقائب/], ["furniture", /أثاث|اثاث|موبيليا|ديكور|سجاد/], ["food", /حلويات|مونة|أكل|اكل|بن |قهوة/], ["handmade", /هدايا|يدوي|شموع/]];
+  function withKind(content) {
+    const tp = TPL[st.t], ps = tp && tp.sections.find((x) => x.type === "products");
+    if (!ps || !ps.data.kind || !st.idea) return content;
+    const k = (KIND_RE.find(([, re]) => re.test(st.idea)) || [])[0];
+    if (!k || k === ps.data.kind) return content;
+    return Object.assign({}, content, { products: Object.assign({}, content.products || {}, { kind: k }) });
+  }
+  function cfg() { return { t: st.t, palette: st.palette, name: st.name.trim(), tagline: st.tagline.trim(), phone: st.phone.trim(), whatsapp: st.whatsapp.trim(), off: st.off, logo: st.logo, images: st.images, content: withKind(st.content) }; }
   function siteUrl() { const c = cfg(), q = new URLSearchParams(); Object.entries(c).forEach(([k, v]) => { if (Array.isArray(v) ? v.length : v) q.set(k, Array.isArray(v) ? v.join(",") : v); }); return "site.html?" + q.toString(); }
 
   function preview() {
