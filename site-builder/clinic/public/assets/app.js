@@ -120,6 +120,8 @@
   }
 
   // ---------- الدخول ----------
+  const DEMO = [["doctor", "الطبيب", "0900000001"], ["secretary", "السكرتيرة", "0900000002"], ["patient", "مريض", "0900000003"]];
+  let demoRole = ["doctor", "secretary", "patient"].includes(new URLSearchParams(location.search).get("as")) ? new URLSearchParams(location.search).get("as") : "doctor";
   function loginView(mode) {
     const k = new URLSearchParams(location.search).get("k");
     mode = mode || (k ? "k" : "login");
@@ -134,6 +136,7 @@
           <div class="err" id="e"></div><button class="btn block mt">دخول</button></form>
           <p class="c mt sm"><a href="${BASE}" id="other">مو أنا؟ ادخل برقم الهاتف</a></p>`
         : `${CL.allow_signup ? `<div class="tabs2"><button type="button" class="${mode === "login" ? "on" : ""}" data-m="login">عندي حساب</button><button type="button" class="${mode === "signup" ? "on" : ""}" data-m="signup">مريض جديد</button></div>` : ""}
+          ${SLUG === "demo" && mode === "login" ? `<p class="sm mut" style="margin:10px 0 6px">عيادة تجريبية: اختار الدور وانكتب الرقم والرمز لحالهن</p><div class="row wrap" id="demo">${DEMO.map(([r, l]) => `<button type="button" class="btn sm ${r === demoRole ? "" : "soft"}" data-dr="${r}">${l}</button>`).join("")}</div>` : ""}
           <form id="f">
             ${mode === "signup" ? `<label class="f"><span>اسمك الكامل</span><input class="in-t" name="name" autocomplete="name" required maxlength="60"></label>` : ""}
             <label class="f"><span>رقم الموبايل</span><input class="in-t ltr" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" required dir="ltr" style="text-align:right"></label>
@@ -146,6 +149,10 @@
         <span style="opacity:.7">نظام مواعيد من <a href="https://clinic.md2.dev/" target="_blank" rel="noopener">صمّم</a></span></div>
     </div>`;
     $$("[data-m]").forEach((b) => (b.onclick = () => loginView(b.dataset.m)));
+    if (SLUG === "demo" && mode === "login") {
+      const fill = (r) => { demoRole = r; const d = DEMO.find((x) => x[0] === r); $("#f").phone.value = d[2]; $("#f").pin.value = "1234"; $$("[data-dr]").forEach((b) => b.classList.toggle("soft", b.dataset.dr !== r)); };
+      $$("[data-dr]").forEach((b) => (b.onclick = () => fill(b.dataset.dr))); fill(demoRole);
+    }
     const other = $("#other"); if (other) other.onclick = (e) => { e.preventDefault(); history.replaceState(null, "", BASE); loginView("login"); };
     $("#f").onsubmit = (e) => {
       e.preventDefault(); const f = e.target, btn = f.querySelector("button:last-of-type"), err = $("#e"); err.textContent = "";

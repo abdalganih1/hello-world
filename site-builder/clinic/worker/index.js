@@ -541,7 +541,7 @@ export default {
         return err("غير موجود", 404);
       }
       if (p === "/" || p === "/index.html" || p === "/admin" || p.startsWith("/assets/") || p.startsWith("/vendor/") || p.startsWith("/img/") || p === "/favicon.ico") {
-        return env.ASSETS.fetch(new Request(new URL(p === "/admin" ? "/admin.html" : p, url), req));
+        return env.ASSETS.fetch(new Request(new URL(p === "/admin" ? "/admin" : p, url), req)); // ملاحظة: الأصول بتخدم admin.html على /admin، وطلب /admin.html بيرجع تحويل لـ /admin
       }
       const m = p.match(/^\/([a-z0-9][a-z0-9-]{1,30})(\/.*)?$/);
       if (m) {
