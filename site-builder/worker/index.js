@@ -263,6 +263,7 @@ async function serveSite(req, env, slug, ctx) {
   if (rec.status === "flagged") return page("الموقع موقوف", `<div class="c"><h1>الموقع موقوف مؤقتاً</h1><p>المراجعة التلقائية لقت بالمحتوى شي لازم نتأكد منه. إذا إنت صاحب الموقع، تواصل معنا ومنحلها بسرعة.</p>${CONTACT(env)}</div>`, 451);
   if (rec.status === "pending") return page("قيد المراجعة", `<div class="c"><h1>الموقع قيد المراجعة</h1><p>«${escH(rec.cfg.name)}» وصلنا، وفريقنا عم يراجعه. رح ينفتح هون خلال 24 ساعة بالعادة.</p></div>`);
   if (rec.status === "live" && Date.now() > rec.liveUntil) return page("انتهت الفترة التجريبية", `<div class="c"><h1>انتهت الفترة التجريبية</h1><p>موقع «${escH(rec.cfg.name)}» خلص تشغيله التجريبي (3 أيام). إذا إنت صاحب الموقع، تواصل معنا لنكمّل ونحددلك التكلفة.</p>${CONTACT(env)}</div>`);
+  if (ctx && rec.adminUpdated && Date.now() - rec.adminUpdated > 300000 && Date.now() - rec.adminUpdated < 7 * DAY) ctx.waitUntil(moderateSoon(env, slug, true));
   const html = await (await env.ASSETS.fetch(new Request(new URL("/site.html", url)))).text();
   const trial = rec.paid ? "" : `<script>window.SAMMEM_TRIAL=${JSON.stringify({ until: rec.liveUntil, days: parseInt(env.TRIAL_DAYS || "3", 10), contact: contactLink(env, rec) }).replace(/</g, "\\u003c")};</script><script src="/engine/trial.js" defer></script>`;
   const inject = `<script>window.SAMMEM_SITE=${JSON.stringify(rec.cfg).replace(/</g, "\\u003c")};</script>` + trial;
@@ -359,7 +360,7 @@ async function handleAdmin(req, env, url) {
       else if (act === "paid") Object.assign(rec, { status: "live", paid: true, liveUntil: Date.now() + 366 * DAY });
       else if (act === "reject") rec.status = "rejected";
       else if (act === "newpass") rec.adminPass = genPass(); // بس من هون: الزبون ما بيقدر يغيّرها
-      if (act === "delete") { await env.SITES.delete(siteKey(slug)); const m = await env.SITES.list({ prefix: `media/${slug}/`, limit: 1000 }); if (m.objects.length) await env.SITES.delete(m.objects.map((o) => o.key)); } else await putSite(env, rec);
+      if (act === "delete") { await env.SITES.delete(siteKey(slug)); for (const pre of [`media/${slug}/`, histPrefix(slug)]) { const m = await env.SITES.list({ prefix: pre, limit: 1000 }); if (m.objects.length) await env.SITES.delete(m.objects.map((o) => o.key)); } } else await putSite(env, rec);
     }
     return Response.redirect(`${url.origin}/admin?key=${encodeURIComponent(key)}`, 303);
   }
@@ -465,6 +466,26 @@ async function handleSiteAdmin(req, env, ctx, slug, url) {
   if (p === "site" && req.method === "GET") {
     return json({ slug, url: url.origin, status: rec.status, liveUntil: rec.liveUntil, paid: !!rec.paid, days, cfg: rec.cfg, updated: rec.updated, contact: contactLink(env, rec) });
   }
+  // السجل: كل حفظ بيحتفظ بالنسخة اللي قبله (وحدة كل 20 ثانية على الأكتر، وآخر 60)، وصاحب الموقع بيقدر يرجع لأي وحدة
+  if (p === "history" && req.method === "GET") {
+    const l = await env.SITES.list({ prefix: histPrefix(slug), limit: 100 });
+    const items = l.objects.map((o) => ({ at: Number(o.key.slice(histPrefix(slug).length).replace(".json", "")), n: Number((o.customMetadata || {}).n || 0), by: (o.customMetadata || {}).by || "" })).filter((x) => x.at).sort((a, b) => b.at - a.at);
+    return json({ items, updated: rec.updated });
+  }
+  if (p === "restore" && req.method === "POST") {
+    if (rec.status === "flagged") return json({ error: "flagged", reply: "الموقع موقوف للمراجعة، تواصل معنا." }, 423);
+    let b; try { b = await req.json(); } catch { b = {}; }
+    const o = await env.SITES.get(histPrefix(slug) + Number(b.at) + ".json");
+    if (!o) return json({ error: "gone", reply: "هالنسخة ما عاد موجودة." }, 404);
+    const old = await o.json();
+    await snapshot(env, rec, "restore", true); // النسخة الحالية بتنحفظ كمان، فالرجوع نفسه بينرجع عنه
+    rec.cfg = cleanCfg(Object.assign({}, old.cfg, { t: rec.cfg.t, palette: rec.cfg.palette }));
+    rec.adminKeys = [...new Set([...(rec.adminKeys || []), ...(old.adminKeys || [])])];
+    Object.assign(rec, { adminUpdated: Date.now(), updated: Date.now() });
+    await putSite(env, rec);
+    if (ctx) ctx.waitUntil(moderateSoon(env, slug));
+    return json({ ok: true, updated: rec.updated, cfg: rec.cfg });
+  }
   if (p === "save" && req.method === "POST") {
     if (rec.status === "flagged") return json({ error: "flagged", reply: "الموقع موقوف للمراجعة، تواصل معنا." }, 423);
     const raw = await req.text();
@@ -472,6 +493,7 @@ async function handleSiteAdmin(req, env, ctx, slug, url) {
     let b; try { b = JSON.parse(raw); } catch { return json({ error: "bad json" }, 400); }
     const inc = b.cfg && typeof b.cfg === "object" ? b.cfg : {};
     if (b.updated && rec.updated && b.updated !== rec.updated) return json({ error: "stale", reply: "الموقع انعدّل من مكان تاني. حدّث الصفحة وجرّب.", updated: rec.updated }, 409);
+    await snapshot(env, rec, "save");
     const next = Object.assign({}, rec.cfg, { t: rec.cfg.t, palette: rec.cfg.palette });
     const touched = new Set(rec.adminKeys || []);
     for (const k of INFO_KEYS) if (k in inc) { next[k] = inc[k]; touched.add(k); }
@@ -481,9 +503,9 @@ async function handleSiteAdmin(req, env, ctx, slug, url) {
     }
     rec.cfg = cleanCfg(next);
     for (const k of ["logo", "images"]) if (k in inc && !inc[k]) delete rec.cfg[k];
-    Object.assign(rec, { adminKeys: [...touched], adminUpdated: Date.now(), updated: Date.now(), moderation: { state: "checking" } });
+    Object.assign(rec, { adminKeys: [...touched], adminUpdated: Date.now(), updated: Date.now() });
     await putSite(env, rec);
-    if (ctx) ctx.waitUntil(moderate(env, slug).catch((e) => console.warn("moderation failed:", e.message)));
+    if (ctx) ctx.waitUntil(moderateSoon(env, slug));
     return json({ ok: true, updated: rec.updated, cfg: rec.cfg });
   }
   if (p === "upload" && req.method === "POST") {
@@ -502,6 +524,33 @@ async function handleSiteAdmin(req, env, ctx, slug, url) {
     return json({ ok: true, url: `${url.origin}/m/${name}` });
   }
   return json({ error: "not found" }, 404);
+}
+
+/* ---------- سجل نسخ الموقع (history/<slug>/<وقت>.json) ---------- */
+const histPrefix = (slug) => `history/${slug}/`;
+const HIST_KEEP = 60, HIST_GAP = 20000;
+async function snapshot(env, rec, by, force) {
+  const l = await env.SITES.list({ prefix: histPrefix(rec.slug), limit: 100 });
+  const keys = l.objects.map((o) => o.key).sort();
+  const last = keys.length ? Number(keys[keys.length - 1].slice(histPrefix(rec.slug).length).replace(".json", "")) : 0;
+  // الحفظ التلقائي بيصير كل كم ثانية: منحتفظ بنسخة وحدة كل 20 ثانية، هيي الحالة قبل أول تعديل فيها
+  if (!force && Date.now() - last < HIST_GAP) return;
+  const items = (rec.cfg.content && (rec.cfg.content.products || rec.cfg.content.catalog || {}).items) || [];
+  await env.SITES.put(histPrefix(rec.slug) + Date.now() + ".json", JSON.stringify({ cfg: rec.cfg, adminKeys: rec.adminKeys || [] }), { httpMetadata: { contentType: "application/json" }, customMetadata: { n: String(items.length), by } });
+  if (keys.length + 1 > HIST_KEEP) await env.SITES.delete(keys.slice(0, keys.length + 1 - HIST_KEEP));
+}
+// المراجعة بالذكاء الاصطناعي مرة كل 5 دقايق على الأكتر (الحفظ التلقائي كتير)، والتعديلات اللي بالنص بتتراجع بالمرة الجاية
+// ما منكتب على سجل الموقع هون (الحفظ التلقائي ممكن يكون عم يكتب بنفس اللحظة): العدّاد بـ KV
+async function moderateSoon(env, slug, onlyDue) {
+  try {
+    if (env.LIMITS) {
+      if (onlyDue && !(await env.LIMITS.get("moddue:" + slug))) return;
+      if (await env.LIMITS.get("mod:" + slug)) { await env.LIMITS.put("moddue:" + slug, "1", { expirationTtl: 86400 }); return; }
+      await env.LIMITS.put("mod:" + slug, "1", { expirationTtl: 300 });
+      await env.LIMITS.delete("moddue:" + slug);
+    } else if (onlyDue) return;
+    await moderate(env, slug);
+  } catch (e) { console.warn("moderation failed:", e.message); }
 }
 
 async function serveMedia(env, slug, file, req) {

@@ -13,7 +13,7 @@
   const I = {
     img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
-    ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+    ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
@@ -58,7 +58,8 @@
     if (!S.data[type]) S.data[type] = clone(Object.assign({}, (baseSec(type) || {}).data || {}, (S.cfg.content || {})[type] || {}));
     return S.data[type];
   }
-  function touch(key) { S.dirty.add(key); saveBar(); }
+  // كل تعديل بينحفظ وبينشر لحاله بعد ثانية، والسيرفر بيحتفظ بالنسخة القديمة بالسجل
+  function touch(key) { S.dirty.add(key); saveBar(); autoSave(); }
   // نوع المتجر (engine/shop-kinds.js): مواصفات وخيارات جاهزة حسب شو بيبيع
   const SHOP = () => window.SAMMEM_SHOP;
   const KIND = () => (SHOP() && S.catType === "products" ? SHOP().get(data("products").kind) : null);
@@ -128,7 +129,7 @@
     if (S.catType) { t.push(["items", S.catType === "menu" ? "المنيو" : "المنتجات", S.cat.items.length]); t.push(["cats", "الأصناف", S.cat.cats.length]); if (window.SAMMEM && window.SAMMEM.opts) t.push(["stock", "المخزون"]); }
     Object.keys(LIST).forEach((k) => has(k) && t.push([k, LIST[k].tab]));
     if (has("about")) t.push(["about", "من نحنا"]);
-    t.push(["info", "معلومات المحل"], ["images", "الشعار والصور"], ["sections", "الأقسام"]);
+    t.push(["info", "معلومات المحل"], ["images", "الشعار والصور"], ["sections", "الأقسام"], ["history", "السجل"]);
     return t;
   }
   function status() {
@@ -145,21 +146,27 @@
     app.innerHTML = `<header class="top"><div class="in">
         <span class="mark">${logo ? `<img src="${esc(logo)}" alt="">` : esc((brand("name").replace(/^ال/, "")[0]) || "م")}</span>
         <div class="who"><h1>${esc(brand("name"))}</h1><div class="st" data-st>${status()}</div></div>
+        <span class="saved" data-save aria-live="polite"></span>
+        <button class="btn sm ico" data-undo title="تراجع عن آخر تعديل" aria-label="تراجع عن آخر تعديل">${svg("undo")}</button>
         <a class="btn sm open-site" href="/?v=${Date.now()}" target="_blank" rel="noopener">${svg("ext")}<span>افتح موقعي</span></a>
         <button class="btn sm ico" data-logout title="خروج" aria-label="خروج">${svg("out")}</button>
       </div>
       <nav class="tabs" role="tablist">${tabs().map(([id, label, n]) => `<button role="tab" data-tab="${id}" aria-selected="${S.tab === id}">${esc(label)}${n !== undefined ? `<b>${n}</b>` : ""}</button>`).join("")}</nav>
     </header>
     <main><div class="panel" data-panel></div></main>
-    <div class="save" data-save><div class="in"><p>عندك تعديلات ما انحفظت لسا.</p><button class="btn" data-undo>تراجع</button><button class="btn pri" data-dosave>احفظ وانشر</button></div></div>`;
+`;
     $$("[data-tab]").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; $$("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b)); panel(); scrollTo({ top: 0 }); }));
-    $("[data-logout]").onclick = async () => { if (S.dirty.size && !confirm("في تعديلات ما انحفظت. أكيد بدك تطلع؟")) return; await fetch(API + "logout", { method: "POST" }); S.dirty.clear(); showLogin(); };
-    $("[data-dosave]").onclick = save;
-    $("[data-undo]").onclick = () => { if (confirm("ترجع كل التعديلات اللي ما انحفظت؟")) { S.dirty.clear(); S.data = {}; S.cat = S.catType ? fromSection(S.catType, data(S.catType)) : null; shell(); } };
+    $("[data-logout]").onclick = async () => { if (S.dirty.size) { clearTimeout(saveT); await save(); } await fetch(API + "logout", { method: "POST" }); S.dirty.clear(); showLogin(); };
+    $("[data-undo]").onclick = undoLast;
     clearInterval(S.stT); S.stT = setInterval(() => { const e = $("[data-st]"); if (e) e.innerHTML = status(); }, 30000);
     panel(); saveBar();
   }
-  function saveBar() { const b = $("[data-save]"); if (b) b.classList.toggle("on", S.dirty.size > 0); }
+  function saveBar() {
+    const b = $("[data-save]"); if (!b) return;
+    const st = S.saveErr ? "err" : S.saving || S.dirty.size ? "busy" : S.savedAt ? "ok" : "";
+    b.className = "saved " + st;
+    b.textContent = st === "err" ? "ما انحفظ، عم نعيد…" : st === "busy" ? "عم نحفظ…" : st === "ok" ? "✓ انحفظ وصار عالموقع" : "";
+  }
   function counts() { $$("[data-tab]").forEach((b) => { const n = b.querySelector("b"); if (!n) return; n.textContent = b.dataset.tab === "items" ? S.cat.items.length : S.cat.cats.length; }); }
 
   function panel() {
@@ -173,6 +180,7 @@
     if (v === "info") return infoView(p);
     if (v === "images") return imagesView(p);
     if (v === "sections") return sectionsView(p);
+    if (v === "history") return historyView(p);
   }
 
   /* حقول عنوان القسم (فوق كل قسم بالموقع) */
@@ -192,7 +200,7 @@
     const list = m.items.map((it, i) => [it, i]).filter(([it]) => (S.filter === "*" || it.cat === S.filter) && (!q || (it.name + " " + (it.desc || "")).includes(q)));
     const K = KIND(), word = (K && K.item) || "منتج";
     const kindBar = SHOP() && S.catType === "products" ? `<div class="kind-bar"><label><span>شو بتبيع؟</span><select data-kind><option value="">اختار نوع متجرك</option>${SHOP().order.map((id) => `<option value="${id}" ${data("products").kind === id ? "selected" : ""}>${esc(SHOP().kinds[id].label)}</option>`).join("")}</select></label><small class="hint">${K ? `كل ${esc(word)} إلها ${K.specs.length ? "مواصفات (" + esc(K.specs.map((x) => x.k).join("، ")) + ")" : "اسم وسعر وصور"}${K.options.length ? " وخيارات (" + esc(K.options.map((x) => x.name).join("، ")) + ")" : ""}، وفيك ترفع فيديو.` : "منه منعرف شو لازم نسألك عن كل منتج (مقاسات، عيار، ممشى…)."}</small></div>` : "";
-    const welcome = S.welcome && !m.items.length ? `<div class="welcome"><b>متجرك صار عالإنترنت 🎉</b><p>هلق ضيف أول ${esc(word)}: صورها، سعرها${K && K.specs.length ? "، ومواصفاتها" : ""}. أول ما تضغط «احفظ وانشر» بتطلع بالمتجر، والطلبات بتوصلك ع واتساب.</p></div>` : "";
+    const welcome = S.welcome && !m.items.length ? `<div class="welcome"><b>متجرك صار عالإنترنت 🎉</b><p>هلق ضيف أول ${esc(word)}: صورها، سعرها${K && K.specs.length ? "، ومواصفاتها" : ""}. أول ما تضغط «تمام» بتنحفظ وبتطلع بالمتجر لحالها، والطلبات بتوصلك ع واتساب.</p></div>` : "";
     p.innerHTML = `${welcome}${kindBar}
       <div class="bar"><input class="grow f-in" type="search" placeholder="دوّر على منتج…" value="${esc(S.q)}" data-q style="height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 14px">
         <button class="btn pri" data-add>${svg("plus")}${S.catType === "menu" ? "صنف جديد بالمنيو" : K ? (K.item === "قطعة" || K.item === "سيارة" ? word + " جديدة" : word + " جديد") : "منتج جديد"}</button></div>
@@ -581,23 +589,69 @@
     return r.url;
   }
 
-  /* ---------- الحفظ ---------- */
+  /* ---------- الحفظ التلقائي ---------- */
+  let saveT = 0;
+  function autoSave(delay = 1200) { clearTimeout(saveT); saveT = setTimeout(save, delay); }
   async function save() {
-    const b = $("[data-dosave]"); b.disabled = true; b.textContent = "عم نحفظ…";
+    if (S.saving) { S.again = true; return; }
+    if (!S.dirty.size) return;
+    const keys = [...S.dirty]; S.dirty.clear();
     const cfg = { content: {} };
-    S.dirty.forEach((k) => { if (k.startsWith("content.")) { const t = k.slice(8), d = Object.assign({}, data(t)); delete d.id; cfg.content[t] = d; } else cfg[k] = S.cfg[k]; });
+    keys.forEach((k) => { if (k.startsWith("content.")) { const t = k.slice(8), d = Object.assign({}, data(t)); delete d.id; cfg.content[t] = d; } else cfg[k] = S.cfg[k]; });
+    S.saving = true; saveBar();
     try {
       const d = await api("save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ updated: S.site.updated, cfg }) });
-      S.site.updated = d.updated; S.cfg = d.cfg; S.dirty.clear(); saveBar();
-      toast("انحفظ ✓ وصار عالموقع");
+      // اللي تعدّل وقت الحفظ بيضل متل ما هو، وبينحفظ بالدفعة الجاية
+      const mine = {}; S.dirty.forEach((k) => { if (!k.startsWith("content.")) mine[k] = S.cfg[k]; });
+      S.site.updated = d.updated; S.cfg = Object.assign(d.cfg, mine); S.savedAt = Date.now(); S.saveErr = 0;
       const o = $(".open-site"); if (o) o.href = "/?v=" + Date.now();
     } catch (e) {
-      if (e.status === 409) { if (confirm(e.message + "\nبدك نحدّث هلق؟ (التعديلات اللي ما انحفظت رح تروح)")) { S.dirty.clear(); load(); } }
-      else if (e.message !== "auth") toast(e.message);
+      keys.forEach((k) => S.dirty.add(k));
+      S.saving = false;
+      if (e.status === 409) { saveBar(); if (confirm(e.message + "\nبدك نحدّث هلق؟")) { S.dirty.clear(); load(); } return; }
+      if (e.message === "auth") return;
+      S.saveErr = (S.saveErr || 0) + 1;
+      if (S.saveErr === 1 || S.saveErr % 5 === 0) toast(e.message);
+      if (e.status !== 413 && e.status !== 423) autoSave(Math.min(30000, 2000 * S.saveErr));
     }
-    b.disabled = false; b.textContent = "احفظ وانشر";
+    S.saving = false; saveBar();
+    if (S.again || (S.dirty.size && !S.saveErr)) { S.again = false; autoSave(300); }
   }
-  addEventListener("beforeunload", (e) => { if (S.dirty.size) { e.preventDefault(); e.returnValue = ""; } });
+  // ↶ تراجع: بيرجع الموقع لآخر نسخة بالسجل (والنسخة الحالية بتنحفظ كمان، فالتراجع بينرجع عنه)
+  async function undoLast() {
+    if (S.dirty.size || S.saving) { clearTimeout(saveT); await save(); }
+    let h; try { h = await api("history"); } catch (e) { if (e.message !== "auth") toast(e.message); return; }
+    const v = (h.items || []).find((x) => x.by !== "restore") || (h.items || [])[0];
+    if (!v) { toast("ما في نسخة قديمة لسا."); return; }
+    if (!confirm(`نرجّع الموقع متل ما كان ${when(v.at)}؟`)) return;
+    restore(v.at);
+  }
+  async function restore(at) {
+    try {
+      const d = await api("restore", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ at }) });
+      S.site.updated = d.updated; S.cfg = d.cfg; S.data = {}; S.dirty.clear(); S.savedAt = Date.now();
+      S.cat = S.catType ? fromSection(S.catType, data(S.catType)) : null;
+      shell(); toast("رجع الموقع للنسخة ✓");
+    } catch (e) { if (e.message !== "auth") toast(e.message); }
+  }
+  function when(at) {
+    const m = Math.round((Date.now() - at) / 60000);
+    if (m < 1) return "من شوي";
+    if (m < 60) return `قبل ${m} دقيقة`;
+    const d = new Date(at), today = new Date().toDateString() === d.toDateString();
+    const t = d.toLocaleTimeString("ar-SY-u-nu-latn", { hour: "numeric", minute: "2-digit" });
+    return today ? `اليوم الساعة ${t}` : d.toLocaleDateString("ar-SY-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }) + " الساعة " + t;
+  }
+  async function historyView(p) {
+    p.innerHTML = '<div class="boot"><span class="spin"></span></div>';
+    let h; try { h = await api("history"); } catch (e) { p.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    if (S.tab !== "history") return;
+    const items = h.items || [];
+    p.innerHTML = `<div class="card"><h2>سجل التعديلات</h2><p class="hint">كل تعديل بينحفظ وبيطلع عالموقع لحاله. هون منحتفظلك بآخر 60 نسخة. اضغط «رجّع» لترجع الموقع متل ما كان، والرجوع نفسه بينحفظ هون فبتقدر ترجع عنه.</p></div>
+      ${items.length ? `<div class="hist">${items.map((x) => `<div class="hrow"><span class="hic">${svg("clock")}</span><span class="htx"><b>${esc(when(x.at))}</b><small>${x.by === "restore" ? "قبل ما رجعت لنسخة قديمة" : "قبل التعديل"}${x.n ? ` · ${x.n} ${S.catType === "menu" ? "صنف" : "منتج"}` : ""}</small></span><button class="btn sm" data-at="${x.at}">رجّع</button></div>`).join("")}</div>` : '<div class="empty">لسا ما في نسخ قديمة. أول ما تعدّل شي، النسخة اللي قبله بتنحفظ هون.</div>'}`;
+    $$("[data-at]", p).forEach((b) => (b.onclick = () => { if (confirm(`نرجّع الموقع متل ما كان ${when(+b.dataset.at)}؟`)) restore(+b.dataset.at); }));
+  }
+  addEventListener("beforeunload", (e) => { if (S.dirty.size || S.saving) { save(); e.preventDefault(); e.returnValue = ""; } });
 
   // دخول مباشر من صفحة «افتح متجرك» (#k=رمز لمرة وحدة)
   const hk = (location.hash.match(/[#&]k=([\w.-]+)/) || [])[1];

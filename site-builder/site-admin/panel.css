@@ -246,3 +246,15 @@ input[type="file"].hidden { position: absolute; width: 1px; height: 1px; opacity
 .vid-up span { position: absolute; inset: 0; width: var(--p, 0%); background: color-mix(in srgb, var(--accent) 35%, transparent); transition: width .2s; }
 .vid-up b { position: relative; font-size: 14px; }
 @media (max-width: 520px) { .vid-cur { grid-template-columns: 1fr; } .vid-cur video, .vid-cur img, .vid-link { width: 100%; } }
+
+/* الحفظ التلقائي والسجل */
+.saved { font-size: 12.5px; color: var(--muted); white-space: nowrap; transition: color .3s; }
+.saved.ok { color: var(--ok); } .saved.err { color: var(--danger); }
+.saved.busy::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-inline-end: 6px; animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .3; } }
+@media (max-width: 560px) { .saved.ok { font-size: 0; } .saved.ok::after { content: "✓ انحفظ"; font-size: 12.5px; } }
+.hist { display: grid; gap: 8px; margin-top: 12px; }
+.hrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
+.hic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); color: var(--muted); flex: none; }
+.hic svg { width: 18px; height: 18px; }
+.htx { flex: 1; display: grid; min-width: 0; } .htx small { color: var(--muted); font-size: 13px; }
